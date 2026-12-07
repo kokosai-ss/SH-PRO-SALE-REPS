@@ -1,0 +1,265 @@
+
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SH Sale Rep Pro</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#07111f;color:#e8f5ff;
+ font-family:Arial,sans-serif;padding:12px;
+}
+header{text-align:center;margin:10px 0 20px}
+header h1{color:#35dfff;font-size:25px;margin:0}
+header p{color:#8299ad;font-size:11px;letter-spacing:2px}
+.date{color:#9cb2c7;font-size:13px;text-align:center;margin-bottom:15px}
+.products{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.card{
+ background:linear-gradient(145deg,#12263b,#0c1929);
+ border:1px solid #23445c;border-radius:15px;padding:11px;min-width:0;
+}
+.card h2{font-size:17px;margin:0 0 12px;color:#39dcff}
+.card.ruby h2{color:#ff647e}
+label{display:block;font-size:11px;color:#a9bfd1;margin:10px 0 5px}
+input{
+ width:100%;min-width:0;background:#071522;
+ border:1px solid #29465e;border-radius:8px;
+ color:white;padding:11px 6px;font-size:14px;outline:none;
+}
+input:focus{border-color:#32dfff}
+.total{
+ margin-top:12px;padding:10px 5px;
+ background:#071522;border-radius:9px;text-align:center;
+}
+.total small{color:#9bb1c5;font-size:11px}
+.total strong{display:block;color:#38e4b1;font-size:17px;margin-top:5px}
+.ruby .total strong{color:#ff8298}
+.section{
+ background:#102238;border:1px solid #24445d;
+ border-radius:15px;padding:13px;margin-top:14px;
+}
+.section h3{margin:0 0 12px;color:#38dfff;font-size:15px}
+.cashrow{
+ display:grid;
+ grid-template-columns:1fr 65px 1fr;
+ align-items:center;gap:7px;margin:10px 0;
+}
+.cashrow span{font-size:12px}
+.cashrow input{text-align:center;padding:10px 3px;font-size:13px}
+.cash-amount{
+ text-align:right;color:#38e9b5;
+ font-size:12px;font-weight:bold;overflow-wrap:anywhere;
+}
+.grand{
+ text-align:center;background:#071522;padding:14px;
+ border-radius:10px;margin-top:10px;
+}
+.grand small{color:#a8bfd0;font-size:11px}
+.grand strong{display:block;font-size:23px;color:#39e9bd;margin-top:5px}
+.result{
+ text-align:center;padding:14px;background:#071522;border-radius:12px;
+}
+.result strong{font-size:23px;display:block;margin-top:8px}
+.status{font-size:14px;font-weight:bold;margin-top:10px}
+.ok{color:#36e9a7}
+.short{color:#ff6379}
+.over{color:#ffca58}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+button{
+ border:0;border-radius:9px;padding:13px;
+ background:#13b9db;color:#00121c;font-weight:bold;font-size:14px;
+}
+button.reset{background:#263b50;color:white}
+footer{text-align:center;color:#627c92;font-size:11px;margin:20px 0}
+@media(max-width:350px){
+ body{padding:7px}
+ .products{gap:5px}
+ .card{padding:8px}
+ .card h2{font-size:14px}
+ .cashrow{grid-template-columns:1fr 55px 1fr;gap:4px}
+ .cash-amount{font-size:11px}
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>SH SALE REP PRO</h1>
+<p>SALES & CASH RECONCILIATION</p>
+</header>
+
+<div class="date" id="today"></div>
+
+<div class="products">
+ <div class="card">
+  <h2>PG</h2>
+  <label>Retail Price</label>
+  <input id="pgRetailPrice" type="number" min="0" placeholder="ဈေးနှုန်း">
+  <label>Retail Qty (တောင့်)</label>
+  <input id="pgRetailQty" type="number" min="0" placeholder="အရေအတွက်">
+  <label>Wholesale Price (WS)</label>
+  <input id="pgWsPrice" type="number" min="0" placeholder="ဈေးနှုန်း">
+  <label>WS Qty (တောင့်)</label>
+  <input id="pgWsQty" type="number" min="0" placeholder="အရေအတွက်">
+  <div class="total">
+   <small>PG TOTAL</small>
+   <strong id="pgTotal">0 Ks</strong>
+  </div>
+ </div>
+
+ <div class="card ruby">
+  <h2>RUBY</h2>
+  <label>Retail Price</label>
+  <input id="rbRetailPrice" type="number" min="0" placeholder="ဈေးနှုန်း">
+  <label>Retail Qty (တောင့်)</label>
+  <input id="rbRetailQty" type="number" min="0" placeholder="အရေအတွက်">
+  <label>Wholesale Price (WS)</label>
+  <input id="rbWsPrice" type="number" min="0" placeholder="ဈေးနှုန်း">
+  <label>WS Qty (တောင့်)</label>
+  <input id="rbWsQty" type="number" min="0" placeholder="အရေအတွက်">
+  <div class="total">
+   <small>RUBY TOTAL</small>
+   <strong id="rbTotal">0 Ks</strong>
+  </div>
+ </div>
+</div>
+
+<div class="section">
+ <h3>CASH COUNT – ငွေစက္ကူစာရင်း</h3>
+ <div id="cashInputs"></div>
+ <div class="grand">
+  <small>CASH TOTAL</small>
+  <strong id="cashTotal">0 Ks</strong>
+ </div>
+</div>
+
+<div class="section">
+ <h3>FINAL BALANCE – စာရင်းတိုက်စစ်ခြင်း</h3>
+ <div class="result">
+  <small>အရောင်းငွေနှင့် လက်ခံငွေ ကွာဟချက်</small>
+  <strong id="difference">0 Ks</strong>
+  <div class="status ok" id="status">OK – စာရင်းကိုက်ညီသည်</div>
+ </div>
+</div>
+
+<div class="section">
+ <div class="grand">
+  <small>GRAND TOTAL – PG + RUBY</small>
+  <strong id="grandTotal">0 Ks</strong>
+ </div>
+</div>
+
+<div class="actions">
+ <button onclick="saveData()">SAVE DATA</button>
+ <button class="reset" onclick="resetData()">RESET</button>
+</div>
+
+<footer>SH SALE REP PRO • VERSION 1.1</footer>
+
+<script>
+const denominations=[10000,5000,1000,500,200,100,50];
+
+const cashInputs=document.getElementById('cashInputs');
+
+denominations.forEach(value=>{
+ const row=document.createElement('div');
+ row.className='cashrow';
+ row.innerHTML=`
+ <span>${value.toLocaleString('en-US')} Ks</span>
+ <input type="number" min="0" step="1" id="cash${value}" placeholder="ရွက်">
+ <div class="cash-amount" id="amount${value}">0 Ks</div>
+ `;
+ cashInputs.appendChild(row);
+});
+
+const ids=[
+'pgRetailPrice','pgRetailQty','pgWsPrice','pgWsQty',
+'rbRetailPrice','rbRetailQty','rbWsPrice','rbWsQty',
+...denominations.map(x=>'cash'+x)
+];
+
+const get=id=>Math.max(0,Number(document.getElementById(id).value)||0);
+const fmt=n=>Math.round(n).toLocaleString('en-US')+' Ks';
+
+function calculate(){
+
+ const pg=get('pgRetailPrice')*get('pgRetailQty')
+        +get('pgWsPrice')*get('pgWsQty');
+
+ const rb=get('rbRetailPrice')*get('rbRetailQty')
+        +get('rbWsPrice')*get('rbWsQty');
+
+ const grand=pg+rb;
+
+ let cash=0;
+
+ denominations.forEach(n=>{
+  const amount=n*get('cash'+n);
+  cash+=amount;
+  document.getElementById('amount'+n).textContent=fmt(amount);
+ });
+
+ const diff=cash-grand;
+
+ document.getElementById('pgTotal').textContent=fmt(pg);
+ document.getElementById('rbTotal').textContent=fmt(rb);
+ document.getElementById('grandTotal').textContent=fmt(grand);
+ document.getElementById('cashTotal').textContent=fmt(cash);
+ document.getElementById('difference').textContent=fmt(Math.abs(diff));
+
+ const status=document.getElementById('status');
+ status.className='status';
+
+ if(diff===0){
+  status.textContent='OK – စာရင်းကိုက်ညီသည်';
+  status.classList.add('ok');
+ }else if(diff<0){
+  status.textContent='အလို – '+fmt(Math.abs(diff));
+  status.classList.add('short');
+ }else{
+  status.textContent='အပို – '+fmt(diff);
+  status.classList.add('over');
+ }
+}
+
+ids.forEach(id=>{
+ document.getElementById(id).addEventListener('input',calculate);
+});
+
+function saveData(){
+ const data={};
+ ids.forEach(id=>data[id]=document.getElementById(id).value);
+ localStorage.setItem('sh_sale_rep_data',JSON.stringify(data));
+ alert('စာရင်း သိမ်းဆည်းပြီးပါပြီ။');
+}
+
+function resetData(){
+ if(!confirm('လက်ရှိစာရင်းအားလုံး ဖျက်မှာသေချာပါသလား?'))return;
+ ids.forEach(id=>document.getElementById(id).value='');
+ localStorage.removeItem('sh_sale_rep_data');
+ calculate();
+}
+
+function loadData(){
+ const saved=localStorage.getItem('sh_sale_rep_data');
+ if(saved){
+  try{
+   const data=JSON.parse(saved);
+   ids.forEach(id=>{
+    if(data[id]!==undefined)
+     document.getElementById(id).value=data[id];
+   });
+  }catch(e){}
+ }
+}
+
+document.getElementById('today').textContent=
+ 'DATE: '+new Date().toLocaleDateString('en-GB');
+
+loadData();
+calculate();
+</script>
+</body>
+</html>
