@@ -2,10 +2,11 @@
 <html lang="my">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>SH Sale Rep Pro</title>
 <style>
 *{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{
  margin:0;background:#07111f;color:#e8f5ff;
  font-family:Arial,sans-serif;padding:12px;
@@ -23,10 +24,10 @@ body{
 }
 .saved-toggle:active{transform:scale(0.97)}
 header{text-align:center;margin:6px 0 18px}
-header h1{color:#35dfff;font-size:25px;margin:0}
+header h1{color:#35dfff;font-size:24px;margin:0}
 header p{color:#8299ad;font-size:11px;letter-spacing:2px;margin:5px 0 0}
 .date{color:#9cb2c7;font-size:13px;text-align:center;margin-bottom:15px}
-.products{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.products{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}
 .card{
  background:linear-gradient(145deg,#12263b,#0c1929);
  border:1px solid #23445c;border-radius:15px;padding:11px;min-width:0;
@@ -37,15 +38,15 @@ label{display:block;font-size:11px;color:#a9bfd1;margin:10px 0 5px}
 input{
  width:100%;min-width:0;background:#071522;
  border:1px solid #29465e;border-radius:8px;
- color:white;padding:11px 6px;font-size:14px;outline:none;
+ color:white;padding:10px 6px;font-size:14px;outline:none;
 }
 input:focus{border-color:#32dfff}
 .total{
  margin-top:12px;padding:10px 5px;
  background:#071522;border-radius:9px;text-align:center;
 }
-.total small{color:#9bb1c5;font-size:11px}
-.total strong{display:block;color:#38e4b1;font-size:17px;margin-top:5px}
+.total small{display:block;color:#9bb1c5;font-size:10px;white-space:nowrap}
+.total strong{display:block;color:#38e4b1;font-size:16px;margin-top:5px;white-space:nowrap}
 .ruby .total strong{color:#ff8298}
 .section{
  background:#102238;border:1px solid #24445d;
@@ -54,7 +55,7 @@ input:focus{border-color:#32dfff}
 .section h3{margin:0 0 12px;color:#38dfff;font-size:15px}
 .cashrow{
  display:grid;
- grid-template-columns:1fr 65px 1fr;
+ grid-template-columns:minmax(0,1fr) 65px minmax(0,1fr);
  align-items:center;gap:7px;margin:10px 0;
 }
 .cashrow span{font-size:12px}
@@ -68,11 +69,11 @@ input:focus{border-color:#32dfff}
  border-radius:10px;margin-top:10px;
 }
 .grand small{color:#a8bfd0;font-size:11px}
-.grand strong{display:block;font-size:23px;color:#39e9bd;margin-top:5px}
+.grand strong{display:block;font-size:22px;color:#39e9bd;margin-top:5px}
 .result{
  text-align:center;padding:14px;background:#071522;border-radius:12px;
 }
-.result strong{font-size:23px;display:block;margin-top:8px}
+.result strong{font-size:22px;display:block;margin-top:8px}
 .status{font-size:14px;font-weight:bold;margin-top:10px}
 .ok{color:#36e9a7}
 .short{color:#ff6379}
@@ -86,7 +87,6 @@ button{
 button.reset{background:#263b50;color:white}
 footer{text-align:center;color:#627c92;font-size:11px;margin:20px 0}
 
-/* Side Drawer for Saved Records */
 .drawer-backdrop{
  position:fixed;inset:0;background:rgba(2,8,16,0.68);
  opacity:0;pointer-events:none;transition:opacity 0.22s ease;
@@ -135,7 +135,6 @@ footer{text-align:center;color:#627c92;font-size:11px;margin:20px 0}
 .mini-btn.load{background:#13b9db;color:#00121c}
 .mini-btn.del{background:#331d29;color:#ff7b90;border:1px solid #632b3c}
 
-/* Toast message */
 .toast{
  position:fixed;left:50%;bottom:20px;
  transform:translate(-50%,16px);
@@ -152,7 +151,7 @@ footer{text-align:center;color:#627c92;font-size:11px;margin:20px 0}
  .products{gap:5px}
  .card{padding:8px}
  .card h2{font-size:14px}
- .cashrow{grid-template-columns:1fr 55px 1fr;gap:4px}
+ .cashrow{grid-template-columns:minmax(0,1fr) 55px minmax(0,1fr);gap:4px}
  .cash-amount{font-size:11px}
 }
 </style>
@@ -237,9 +236,8 @@ footer{text-align:center;color:#627c92;font-size:11px;margin:20px 0}
  <button type="button" class="reset" onclick="resetData()">RESET</button>
 </div>
 
-<footer>SH SALE REP PRO • VERSION 1.2</footer>
+<footer>SH SALE REP PRO • VERSION 1.2.1</footer>
 
-<!-- Slide-out Saved History Drawer -->
 <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawer()"></div>
 <aside class="drawer" id="savedDrawer" aria-label="Saved Records">
  <div class="drawer-head">
