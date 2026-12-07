@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="my">
 <head>
@@ -10,10 +9,22 @@
 body{
  margin:0;background:#07111f;color:#e8f5ff;
  font-family:Arial,sans-serif;padding:12px;
+ overflow-x:hidden;
 }
-header{text-align:center;margin:10px 0 20px}
+.topbar{
+ display:flex;justify-content:flex-end;align-items:center;
+ margin-bottom:4px;
+}
+.saved-toggle{
+ background:#102238;color:#39dcff;
+ border:1px solid #295270;border-radius:999px;
+ padding:7px 14px;font-size:12px;font-weight:bold;
+ cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+}
+.saved-toggle:active{transform:scale(0.97)}
+header{text-align:center;margin:6px 0 18px}
 header h1{color:#35dfff;font-size:25px;margin:0}
-header p{color:#8299ad;font-size:11px;letter-spacing:2px}
+header p{color:#8299ad;font-size:11px;letter-spacing:2px;margin:5px 0 0}
 .date{color:#9cb2c7;font-size:13px;text-align:center;margin-bottom:15px}
 .products{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .card{
@@ -70,9 +81,72 @@ input:focus{border-color:#32dfff}
 button{
  border:0;border-radius:9px;padding:13px;
  background:#13b9db;color:#00121c;font-weight:bold;font-size:14px;
+ cursor:pointer;
 }
 button.reset{background:#263b50;color:white}
 footer{text-align:center;color:#627c92;font-size:11px;margin:20px 0}
+
+/* Side Drawer for Saved Records */
+.drawer-backdrop{
+ position:fixed;inset:0;background:rgba(2,8,16,0.68);
+ opacity:0;pointer-events:none;transition:opacity 0.22s ease;
+ z-index:40;
+}
+.drawer-backdrop.open{opacity:1;pointer-events:auto}
+.drawer{
+ position:fixed;top:0;right:0;height:100vh;width:min(86vw,350px);
+ background:#0b192b;border-left:1px solid #254863;
+ transform:translateX(100%);transition:transform 0.25s ease;
+ z-index:50;display:flex;flex-direction:column;padding:14px;
+}
+.drawer.open{transform:translateX(0)}
+.drawer-head{
+ display:flex;justify-content:space-between;align-items:center;
+ padding-bottom:10px;border-bottom:1px solid #1e3a52;
+}
+.drawer-head h3{margin:0;color:#39dcff;font-size:16px}
+.close-btn{
+ background:#172d46;color:#d6ecff;padding:6px 11px;
+ border-radius:8px;font-size:13px;
+}
+.drawer-list{
+ flex:1;overflow-y:auto;margin-top:12px;
+ display:flex;flex-direction:column;gap:10px;padding-right:2px;
+}
+.empty-msg{
+ text-align:center;color:#7e98ae;font-size:13px;
+ margin-top:40px;line-height:1.6;
+}
+.saved-item{
+ background:#102238;border:1px solid #24445d;
+ border-radius:12px;padding:11px;
+}
+.saved-time{font-size:11px;color:#8fa8bd;margin-bottom:6px}
+.saved-amounts{
+ display:flex;justify-content:space-between;align-items:center;
+ gap:8px;font-size:12px;margin-bottom:6px;
+}
+.saved-amounts strong{color:#39e9bd;font-size:14px}
+.saved-status{font-size:12px;font-weight:bold;margin-bottom:9px}
+.saved-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.mini-btn{
+ padding:8px;font-size:12px;border-radius:7px;
+}
+.mini-btn.load{background:#13b9db;color:#00121c}
+.mini-btn.del{background:#331d29;color:#ff7b90;border:1px solid #632b3c}
+
+/* Toast message */
+.toast{
+ position:fixed;left:50%;bottom:20px;
+ transform:translate(-50%,16px);
+ background:#123447;color:#6ef7c8;
+ border:1px solid #2b7a78;border-radius:999px;
+ padding:10px 18px;font-size:13px;font-weight:bold;
+ opacity:0;pointer-events:none;transition:all 0.22s ease;
+ z-index:60;white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
 @media(max-width:350px){
  body{padding:7px}
  .products{gap:5px}
@@ -84,6 +158,13 @@ footer{text-align:center;color:#627c92;font-size:11px;margin:20px 0}
 </style>
 </head>
 <body>
+
+<div class="topbar">
+ <button type="button" class="saved-toggle" onclick="openDrawer()">
+  <span>SAVED</span>
+  <span id="savedCount">(0)</span>
+ </button>
+</div>
 
 <header>
 <h1>SH SALE REP PRO</h1>
@@ -152,14 +233,28 @@ footer{text-align:center;color:#627c92;font-size:11px;margin:20px 0}
 </div>
 
 <div class="actions">
- <button onclick="saveData()">SAVE DATA</button>
- <button class="reset" onclick="resetData()">RESET</button>
+ <button type="button" onclick="saveData()">SAVE DATA</button>
+ <button type="button" class="reset" onclick="resetData()">RESET</button>
 </div>
 
-<footer>SH SALE REP PRO • VERSION 1.1</footer>
+<footer>SH SALE REP PRO • VERSION 1.2</footer>
+
+<!-- Slide-out Saved History Drawer -->
+<div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawer()"></div>
+<aside class="drawer" id="savedDrawer" aria-label="Saved Records">
+ <div class="drawer-head">
+  <h3>သိမ်းထားသော စာရင်းများ</h3>
+  <button type="button" class="close-btn" onclick="closeDrawer()">✕</button>
+ </div>
+ <div class="drawer-list" id="savedList"></div>
+</aside>
+
+<div class="toast" id="toast">စာရင်း သိမ်းဆည်းပြီးပါပြီ</div>
 
 <script>
 const denominations=[10000,5000,1000,500,200,100,50];
+const HISTORY_KEY='sh_sale_rep_history_v1';
+const DRAFT_KEY='sh_sale_rep_data';
 
 const cashInputs=document.getElementById('cashInputs');
 
@@ -183,67 +278,156 @@ const ids=[
 const get=id=>Math.max(0,Number(document.getElementById(id).value)||0);
 const fmt=n=>Math.round(n).toLocaleString('en-US')+' Ks';
 
-function calculate(){
-
+function getSummary(){
  const pg=get('pgRetailPrice')*get('pgRetailQty')
         +get('pgWsPrice')*get('pgWsQty');
-
  const rb=get('rbRetailPrice')*get('rbRetailQty')
         +get('rbWsPrice')*get('rbWsQty');
-
  const grand=pg+rb;
 
  let cash=0;
-
  denominations.forEach(n=>{
-  const amount=n*get('cash'+n);
-  cash+=amount;
-  document.getElementById('amount'+n).textContent=fmt(amount);
+  cash+=n*get('cash'+n);
  });
 
  const diff=cash-grand;
+ let statusText='OK – စာရင်းကိုက်ညီသည်';
+ let statusClass='ok';
 
- document.getElementById('pgTotal').textContent=fmt(pg);
- document.getElementById('rbTotal').textContent=fmt(rb);
- document.getElementById('grandTotal').textContent=fmt(grand);
- document.getElementById('cashTotal').textContent=fmt(cash);
- document.getElementById('difference').textContent=fmt(Math.abs(diff));
+ if(diff<0){
+  statusText='အလို – '+fmt(Math.abs(diff));
+  statusClass='short';
+ }else if(diff>0){
+  statusText='အပို – '+fmt(diff);
+  statusClass='over';
+ }
+
+ return {pg,rb,grand,cash,diff,statusText,statusClass};
+}
+
+function calculate(){
+ const s=getSummary();
+
+ denominations.forEach(n=>{
+  const amount=n*get('cash'+n);
+  document.getElementById('amount'+n).textContent=fmt(amount);
+ });
+
+ document.getElementById('pgTotal').textContent=fmt(s.pg);
+ document.getElementById('rbTotal').textContent=fmt(s.rb);
+ document.getElementById('grandTotal').textContent=fmt(s.grand);
+ document.getElementById('cashTotal').textContent=fmt(s.cash);
+ document.getElementById('difference').textContent=fmt(Math.abs(s.diff));
 
  const status=document.getElementById('status');
- status.className='status';
-
- if(diff===0){
-  status.textContent='OK – စာရင်းကိုက်ညီသည်';
-  status.classList.add('ok');
- }else if(diff<0){
-  status.textContent='အလို – '+fmt(Math.abs(diff));
-  status.classList.add('short');
- }else{
-  status.textContent='အပို – '+fmt(diff);
-  status.classList.add('over');
- }
+ status.className='status '+s.statusClass;
+ status.textContent=s.statusText;
 }
 
 ids.forEach(id=>{
  document.getElementById(id).addEventListener('input',calculate);
 });
 
+function showToast(msg){
+ const toast=document.getElementById('toast');
+ toast.textContent=msg;
+ toast.classList.add('show');
+ clearTimeout(window._toastTimer);
+ window._toastTimer=setTimeout(()=>toast.classList.remove('show'),2000);
+}
+
+function getHistory(){
+ try{
+  const raw=localStorage.getItem(HISTORY_KEY);
+  return raw?JSON.parse(raw):[];
+ }catch(e){
+  return [];
+ }
+}
+
+function setHistory(list){
+ localStorage.setItem(HISTORY_KEY,JSON.stringify(list));
+ renderHistory();
+}
+
+function renderHistory(){
+ const list=getHistory();
+ document.getElementById('savedCount').textContent=`(${list.length})`;
+ const container=document.getElementById('savedList');
+
+ if(!list.length){
+  container.innerHTML='<div class="empty-msg">သိမ်းထားတဲ့ စာရင်း မရှိသေးပါ။<br>SAVE DATA နှိပ်ပြီး သိမ်းလို့ရပါတယ်။</div>';
+  return;
+ }
+
+ container.innerHTML=list.map(item=>`
+  <div class="saved-item">
+   <div class="saved-time">${item.savedAt}</div>
+   <div class="saved-amounts">
+    <span>Grand: <strong>${fmt(item.grand)}</strong></span>
+    <span>Cash: ${fmt(item.cash)}</span>
+   </div>
+   <div class="saved-status ${item.statusClass}">${item.statusText}</div>
+   <div class="saved-actions">
+    <button type="button" class="mini-btn load" onclick="loadRecord(${item.id})">LOAD</button>
+    <button type="button" class="mini-btn del" onclick="deleteRecord(${item.id})">DELETE</button>
+   </div>
+  </div>
+ `).join('');
+}
+
 function saveData(){
- const data={};
- ids.forEach(id=>data[id]=document.getElementById(id).value);
- localStorage.setItem('sh_sale_rep_data',JSON.stringify(data));
- alert('စာရင်း သိမ်းဆည်းပြီးပါပြီ။');
+ const values={};
+ ids.forEach(id=>values[id]=document.getElementById(id).value);
+ localStorage.setItem(DRAFT_KEY,JSON.stringify(values));
+
+ const s=getSummary();
+ const now=new Date();
+ const savedAt=now.toLocaleDateString('en-GB')+' • '+now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+
+ const list=getHistory();
+ list.unshift({
+  id:Date.now(),
+  savedAt,
+  grand:s.grand,
+  cash:s.cash,
+  statusText:s.statusText,
+  statusClass:s.statusClass,
+  values
+ });
+ setHistory(list.slice(0,50));
+ showToast('စာရင်း သိမ်းဆည်းပြီးပါပြီ');
+}
+
+function loadRecord(id){
+ const item=getHistory().find(x=>x.id===id);
+ if(!item||!item.values)return;
+ ids.forEach(fieldId=>{
+  if(item.values[fieldId]!==undefined){
+   document.getElementById(fieldId).value=item.values[fieldId];
+  }
+ });
+ calculate();
+ closeDrawer();
+ showToast('စာရင်း ပြန်တင်ပြီးပါပြီ');
+}
+
+function deleteRecord(id){
+ if(!confirm('ဒီစာရင်းကို ဖျက်မှာ သေချာပါသလား?'))return;
+ const next=getHistory().filter(x=>x.id!==id);
+ setHistory(next);
+ showToast('ဖျက်ပြီးပါပြီ');
 }
 
 function resetData(){
  if(!confirm('လက်ရှိစာရင်းအားလုံး ဖျက်မှာသေချာပါသလား?'))return;
  ids.forEach(id=>document.getElementById(id).value='');
- localStorage.removeItem('sh_sale_rep_data');
+ localStorage.removeItem(DRAFT_KEY);
  calculate();
 }
 
 function loadData(){
- const saved=localStorage.getItem('sh_sale_rep_data');
+ const saved=localStorage.getItem(DRAFT_KEY);
  if(saved){
   try{
    const data=JSON.parse(saved);
@@ -255,11 +439,23 @@ function loadData(){
  }
 }
 
+function openDrawer(){
+ renderHistory();
+ document.getElementById('drawerBackdrop').classList.add('open');
+ document.getElementById('savedDrawer').classList.add('open');
+}
+
+function closeDrawer(){
+ document.getElementById('drawerBackdrop').classList.remove('open');
+ document.getElementById('savedDrawer').classList.remove('open');
+}
+
 document.getElementById('today').textContent=
  'DATE: '+new Date().toLocaleDateString('en-GB');
 
 loadData();
 calculate();
+renderHistory();
 </script>
 </body>
 </html>
