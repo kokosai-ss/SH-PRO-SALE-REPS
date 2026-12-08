@@ -2,33 +2,19 @@
 <html lang="my">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#07111f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="./manifest.json">
-<title>SH Pro Sale Reps</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SH Sale Rep Pro</title>
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{
- touch-action:pan-y;
- -webkit-text-size-adjust:100%;
- text-size-adjust:100%;
- overscroll-behavior-x:none;
-}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{
  margin:0;background:#07111f;color:#e8f5ff;
  font-family:Arial,sans-serif;padding:12px;
  overflow-x:hidden;
 }
 .topbar{
- display:flex;justify-content:space-between;align-items:center;
+ display:flex;justify-content:flex-end;align-items:center;
  margin-bottom:4px;
-}
-.offline-badge{
- font-size:11px;color:#38e4b1;background:#0d2536;
- border:1px solid #1f4c63;border-radius:999px;
- padding:5px 10px;display:inline-flex;align-items:center;gap:5px;
 }
 .saved-toggle{
  background:#102238;color:#39dcff;
@@ -52,7 +38,7 @@ label{display:block;font-size:11px;color:#a9bfd1;margin:10px 0 5px}
 input{
  width:100%;min-width:0;background:#071522;
  border:1px solid #29465e;border-radius:8px;
- color:white;padding:10px 6px;font-size:16px;outline:none;
+ color:white;padding:10px 6px;font-size:14px;outline:none;
 }
 input:focus{border-color:#32dfff}
 .total{
@@ -73,7 +59,7 @@ input:focus{border-color:#32dfff}
  align-items:center;gap:7px;margin:10px 0;
 }
 .cashrow span{font-size:12px}
-.cashrow input{text-align:center;padding:9px 3px;font-size:15px}
+.cashrow input{text-align:center;padding:10px 3px;font-size:13px}
 .cash-amount{
  text-align:right;color:#38e9b5;
  font-size:12px;font-weight:bold;overflow-wrap:anywhere;
@@ -143,7 +129,9 @@ footer{text-align:center;color:#627c92;font-size:11px;margin:20px 0}
 .saved-amounts strong{color:#39e9bd;font-size:14px}
 .saved-status{font-size:12px;font-weight:bold;margin-bottom:9px}
 .saved-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.mini-btn{padding:8px;font-size:12px;border-radius:7px}
+.mini-btn{
+ padding:8px;font-size:12px;border-radius:7px;
+}
 .mini-btn.load{background:#13b9db;color:#00121c}
 .mini-btn.del{background:#331d29;color:#ff7b90;border:1px solid #632b3c}
 
@@ -171,7 +159,6 @@ footer{text-align:center;color:#627c92;font-size:11px;margin:20px 0}
 <body>
 
 <div class="topbar">
- <span class="offline-badge" id="netBadge">● ONLINE</span>
  <button type="button" class="saved-toggle" onclick="openDrawer()">
   <span>SAVED</span>
   <span id="savedCount">(0)</span>
@@ -189,13 +176,13 @@ footer{text-align:center;color:#627c92;font-size:11px;margin:20px 0}
  <div class="card">
   <h2>PG</h2>
   <label>Retail Price</label>
-  <input id="pgRetailPrice" type="number" inputmode="numeric" min="0" placeholder="ဈေးနှုန်း">
+  <input id="pgRetailPrice" type="number" min="0" placeholder="ဈေးနှုန်း">
   <label>Retail Qty (တောင့်)</label>
-  <input id="pgRetailQty" type="number" inputmode="numeric" min="0" placeholder="အရေအတွက်">
+  <input id="pgRetailQty" type="number" min="0" placeholder="အရေအတွက်">
   <label>Wholesale Price (WS)</label>
-  <input id="pgWsPrice" type="number" inputmode="numeric" min="0" placeholder="ဈေးနှုန်း">
+  <input id="pgWsPrice" type="number" min="0" placeholder="ဈေးနှုန်း">
   <label>WS Qty (တောင့်)</label>
-  <input id="pgWsQty" type="number" inputmode="numeric" min="0" placeholder="အရေအတွက်">
+  <input id="pgWsQty" type="number" min="0" placeholder="အရေအတွက်">
   <div class="total">
    <small>PG TOTAL</small>
    <strong id="pgTotal">0 Ks</strong>
@@ -205,13 +192,13 @@ footer{text-align:center;color:#627c92;font-size:11px;margin:20px 0}
  <div class="card ruby">
   <h2>RUBY</h2>
   <label>Retail Price</label>
-  <input id="rbRetailPrice" type="number" inputmode="numeric" min="0" placeholder="ဈေးနှုန်း">
+  <input id="rbRetailPrice" type="number" min="0" placeholder="ဈေးနှုန်း">
   <label>Retail Qty (တောင့်)</label>
-  <input id="rbRetailQty" type="number" inputmode="numeric" min="0" placeholder="အရေအတွက်">
+  <input id="rbRetailQty" type="number" min="0" placeholder="အရေအတွက်">
   <label>Wholesale Price (WS)</label>
-  <input id="rbWsPrice" type="number" inputmode="numeric" min="0" placeholder="ဈေးနှုန်း">
+  <input id="rbWsPrice" type="number" min="0" placeholder="ဈေးနှုန်း">
   <label>WS Qty (တောင့်)</label>
-  <input id="rbWsQty" type="number" inputmode="numeric" min="0" placeholder="အရေအတွက်">
+  <input id="rbWsQty" type="number" min="0" placeholder="အရေအတွက်">
   <div class="total">
    <small>RUBY TOTAL</small>
    <strong id="rbTotal">0 Ks</strong>
@@ -249,7 +236,7 @@ footer{text-align:center;color:#627c92;font-size:11px;margin:20px 0}
  <button type="button" class="reset" onclick="resetData()">RESET</button>
 </div>
 
-<footer>SH SALE REP PRO • VERSION 1.3</footer>
+<footer>SH SALE REP PRO • VERSION 1.2.1</footer>
 
 <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawer()"></div>
 <aside class="drawer" id="savedDrawer" aria-label="Saved Records">
@@ -274,7 +261,7 @@ denominations.forEach(value=>{
  row.className='cashrow';
  row.innerHTML=`
  <span>${value.toLocaleString('en-US')} Ks</span>
- <input type="number" inputmode="numeric" min="0" step="1" id="cash${value}" placeholder="ရွက်">
+ <input type="number" min="0" step="1" id="cash${value}" placeholder="ရွက်">
  <div class="cash-amount" id="amount${value}">0 Ks</div>
  `;
  cashInputs.appendChild(row);
@@ -316,12 +303,6 @@ function getSummary(){
  return {pg,rb,grand,cash,diff,statusText,statusClass};
 }
 
-function saveDraft(){
- const values={};
- ids.forEach(id=>values[id]=document.getElementById(id).value);
- localStorage.setItem(DRAFT_KEY,JSON.stringify(values));
-}
-
 function calculate(){
  const s=getSummary();
 
@@ -333,4 +314,146 @@ function calculate(){
  document.getElementById('pgTotal').textContent=fmt(s.pg);
  document.getElementById('rbTotal').textContent=fmt(s.rb);
  document.getElementById('grandTotal').textContent=fmt(s.grand);
- document.getElementBy
+ document.getElementById('cashTotal').textContent=fmt(s.cash);
+ document.getElementById('difference').textContent=fmt(Math.abs(s.diff));
+
+ const status=document.getElementById('status');
+ status.className='status '+s.statusClass;
+ status.textContent=s.statusText;
+}
+
+ids.forEach(id=>{
+ document.getElementById(id).addEventListener('input',calculate);
+});
+
+function showToast(msg){
+ const toast=document.getElementById('toast');
+ toast.textContent=msg;
+ toast.classList.add('show');
+ clearTimeout(window._toastTimer);
+ window._toastTimer=setTimeout(()=>toast.classList.remove('show'),2000);
+}
+
+function getHistory(){
+ try{
+  const raw=localStorage.getItem(HISTORY_KEY);
+  return raw?JSON.parse(raw):[];
+ }catch(e){
+  return [];
+ }
+}
+
+function setHistory(list){
+ localStorage.setItem(HISTORY_KEY,JSON.stringify(list));
+ renderHistory();
+}
+
+function renderHistory(){
+ const list=getHistory();
+ document.getElementById('savedCount').textContent=`(${list.length})`;
+ const container=document.getElementById('savedList');
+
+ if(!list.length){
+  container.innerHTML='<div class="empty-msg">သိမ်းထားတဲ့ စာရင်း မရှိသေးပါ။<br>SAVE DATA နှိပ်ပြီး သိမ်းလို့ရပါတယ်။</div>';
+  return;
+ }
+
+ container.innerHTML=list.map(item=>`
+  <div class="saved-item">
+   <div class="saved-time">${item.savedAt}</div>
+   <div class="saved-amounts">
+    <span>Grand: <strong>${fmt(item.grand)}</strong></span>
+    <span>Cash: ${fmt(item.cash)}</span>
+   </div>
+   <div class="saved-status ${item.statusClass}">${item.statusText}</div>
+   <div class="saved-actions">
+    <button type="button" class="mini-btn load" onclick="loadRecord(${item.id})">LOAD</button>
+    <button type="button" class="mini-btn del" onclick="deleteRecord(${item.id})">DELETE</button>
+   </div>
+  </div>
+ `).join('');
+}
+
+function saveData(){
+ const values={};
+ ids.forEach(id=>values[id]=document.getElementById(id).value);
+ localStorage.setItem(DRAFT_KEY,JSON.stringify(values));
+
+ const s=getSummary();
+ const now=new Date();
+ const savedAt=now.toLocaleDateString('en-GB')+' • '+now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+
+ const list=getHistory();
+ list.unshift({
+  id:Date.now(),
+  savedAt,
+  grand:s.grand,
+  cash:s.cash,
+  statusText:s.statusText,
+  statusClass:s.statusClass,
+  values
+ });
+ setHistory(list.slice(0,50));
+ showToast('စာရင်း သိမ်းဆည်းပြီးပါပြီ');
+}
+
+function loadRecord(id){
+ const item=getHistory().find(x=>x.id===id);
+ if(!item||!item.values)return;
+ ids.forEach(fieldId=>{
+  if(item.values[fieldId]!==undefined){
+   document.getElementById(fieldId).value=item.values[fieldId];
+  }
+ });
+ calculate();
+ closeDrawer();
+ showToast('စာရင်း ပြန်တင်ပြီးပါပြီ');
+}
+
+function deleteRecord(id){
+ if(!confirm('ဒီစာရင်းကို ဖျက်မှာ သေချာပါသလား?'))return;
+ const next=getHistory().filter(x=>x.id!==id);
+ setHistory(next);
+ showToast('ဖျက်ပြီးပါပြီ');
+}
+
+function resetData(){
+ if(!confirm('လက်ရှိစာရင်းအားလုံး ဖျက်မှာသေချာပါသလား?'))return;
+ ids.forEach(id=>document.getElementById(id).value='');
+ localStorage.removeItem(DRAFT_KEY);
+ calculate();
+}
+
+function loadData(){
+ const saved=localStorage.getItem(DRAFT_KEY);
+ if(saved){
+  try{
+   const data=JSON.parse(saved);
+   ids.forEach(id=>{
+    if(data[id]!==undefined)
+     document.getElementById(id).value=data[id];
+   });
+  }catch(e){}
+ }
+}
+
+function openDrawer(){
+ renderHistory();
+ document.getElementById('drawerBackdrop').classList.add('open');
+ document.getElementById('savedDrawer').classList.add('open');
+}
+
+function closeDrawer(){
+ document.getElementById('drawerBackdrop').classList.remove('open');
+ document.getElementById('savedDrawer').classList.remove('open');
+}
+
+document.getElementById('today').textContent=
+ 'DATE: '+new Date().toLocaleDateString('en-GB');
+
+loadData();
+calculate();
+renderHistory();
+</script>
+</body>
+</html>
