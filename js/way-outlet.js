@@ -1,7 +1,7 @@
-/* SH Sales Rep Pro — Way & Outlet Management v2.1
+/* SH Sales Rep Pro — Way & Outlet Management v2.2
    Fixed routes: O1-O4 and A1-A4.
    Hierarchy: Area > Fixed Way (1-8) > Custom Location/Area > Outlets.
-   Independent local data storage with backup/restore support. */
+   Independent local data storage with backup/restore & Channel presets. */
 (function () {
   "use strict";
 
@@ -13,6 +13,14 @@
     O: ["O1", "O2", "O3", "O4"],
     A: ["A1", "A2", "A3", "A4"]
   };
+  const DEFAULT_CHANNEL_LABELS = {
+    CC: "Convenience Store",
+    CK: "",
+    DT: "",
+    GT: "General Trade",
+    HO: ""
+  };
+  const CHANNEL_OPTIONS = ["CC", "CK", "DT", "GT", "HO", "CUSTOM"];
 
   let currentArea = null;
   let currentWayId = null;
@@ -142,7 +150,6 @@
     if (!way || typeof way !== "object") return [];
     if (!Array.isArray(way.locations)) way.locations = [];
 
-    // Migrate legacy direct way.outlets into a location bucket without losing data
     if (Array.isArray(way.outlets) && way.outlets.length > 0) {
       let defaultLoc = way.locations.find(loc => loc && loc.id === "loc_legacy_default");
       if (!defaultLoc) {
@@ -175,8 +182,16 @@
 
   function ensureStructure(data) {
     if (!data.areas || typeof data.areas !== "object") data.areas = {};
+    if (!data.channelLabels || typeof data.channelLabels !== "object") {
+      data.channelLabels = { ...DEFAULT_CHANNEL_LABELS };
+    } else {
+      Object.keys(DEFAULT_CHANNEL_LABELS).forEach(code => {
+        if (DEFAULT_CHANNEL_LABELS[code] && !data.channelLabels[code]) {
+          data.channelLabels[code] = DEFAULT_CHANNEL_LABELS[code];
+        }
+      });
+    }
 
-    // One-time migration from the first version (Area names O4 and A1).
     if (!data.shwoFixedWaysV2) {
       data.legacyAreas = data.legacyAreas || {};
       ["O4", "A1"].forEach(oldAreaName => {
@@ -232,6 +247,13 @@
       area.ways = FIXED_WAYS[areaCode].map(name => area.ways.find(item => item && (item.id === "fixed_" + name || item.name === name))).filter(Boolean);
     });
     return data;
+  }
+
+  function getChannelLabelForCode(code, data) {
+    const cleanCode = String(code || "").trim().toUpperCase();
+    if (!cleanCode) return "";
+    const labels = (data && data.channelLabels) || DEFAULT_CHANNEL_LABELS;
+    return String(labels[cleanCode] || DEFAULT_CHANNEL_LABELS[cleanCode] || "").trim();
   }
 
   function pushModuleState(view) {
@@ -344,7 +366,6 @@
       </div>`;
   }
 
-  // Level 2: Custom Locations / Areas inside any of the 8 Ways
   function renderLocations(wayId, pushHistory) {
     const data = ensureStructure(loadData());
     const area = data.areas[currentArea];
@@ -454,7 +475,6 @@
     if (saveData(data)) renderLocations(currentWayId, false);
   }
 
-  // Level 3: Outlets inside a chosen Custom Location/Area
   function renderOutlets(locationId, pushHistory) {
     const data = ensureStructure(loadData());
     const area = data.areas[currentArea];
@@ -484,7 +504,7 @@
             <span class="shwo-count">${loc.outlets.length} Outlets</span>
           </div>
           <div class="shwo-toolbar" style="margin-bottom:12px">
-            <input class="shwo-search" id="shwoOutletSearch" type="search" placeholder="Outlet Name / Address / Contact ရှာရန်">
+            <input class="shwo-search" id="shwoOutletSearch" type="search" placeholder="Outlet Name / Channel / Address / Contact ရှာရန်">
             <button class="shwo-btn" type="button" data-action="add-outlet">＋ Add Outlet</button>
           </div>
           <div class="shwo-list" id="shwoOutletList">${outletMarkup(loc.outlets)}</div>
@@ -493,20 +513,31 @@
   }
 
   function outletMarkup(outlets) {
-    const filtered = outlets.filter(outlet => [
-      outlet.name, outlet.address, outlet.contact, outlet.pg, outlet.ruby, outlet.notes
-    ].join(" ").toLowerCase().includes(searchText.toLowerCase()));
+    const data = ensureStructure(loadData());
+    const filtered = outlets.filter(outlet => {
+      const chCode = String(outlet.channel || "").trim();
+      const chDesc = String(outlet.channelDesc || getChannelLabelForCode(chCode, data) || "").trim();
+      return [
+        outlet.name, chCode, chDesc, outlet.address, outlet.contact, outlet.pg, outlet.ruby, outlet.notes
+      ].join(" ").toLowerCase().includes(searchText.toLowerCase());
+    });
     if (!filtered.length) {
       return `<div class="shwo-empty">${outlets.length ? "ရှာဖွေမှုနဲ့ ကိုက်ညီတဲ့ Outlet မတွေ့ပါ။" : "Outlet မရှိသေးပါ။ + Add Outlet ကိုနှိပ်ပြီး ထည့်ပါ။"}</div>`;
     }
     return filtered.map(outlet => {
       const hasPg = outlet.pg !== undefined && outlet.pg !== null && String(outlet.pg).trim() !== "";
       const hasRuby = outlet.ruby !== undefined && outlet.ruby !== null && String(outlet.ruby).trim() !== "";
+      const chCode = String(outlet.channel || "").trim().toUpperCase();
+      const chDesc = String(outlet.channelDesc || getChannelLabelForCode(chCode, data) || "").trim();
       return `
       <article class="shwo-outlet">
         <div class="shwo-outlet-icon">▣</div>
         <div class="shwo-outlet-main">
-          <strong>${esc(outlet.name)}</strong>
+          <div class="shwo-outlet-head-row">
+            <strong>${esc(outlet.name)}</strong>
+            ${chCode ? `<span class="shwo-channel-badge">${esc(chCode)}</span>` : ""}
+          </div>
+          ${chDesc ? `<div class="shwo-channel-full">${esc(chDesc)}</div>` : ""}
           ${(hasPg || hasRuby) ? `
             <div class="shwo-badge-pair">
               ${hasPg ? `<span class="shwo-tag-pg">PG: ${esc(outlet.pg)}</span>` : ""}
@@ -538,16 +569,31 @@
             </label>`).join("")}
         </div>`;
     }
+    if (field.type === "select") {
+      return `
+        <label class="shwo-field-wrap">
+          <span class="shwo-label">${esc(field.label)}${field.required ? " *" : ""}</span>
+          <select class="shwo-field" name="${esc(field.name)}" ${field.id ? `id="${esc(field.id)}"` : ""}>
+            ${(field.options || []).map(opt => {
+              const val = typeof opt === "object" ? opt.value : opt;
+              const txt = typeof opt === "object" ? opt.label : opt;
+              const selected = String(field.value || "") === String(val) ? "selected" : "";
+              return `<option value="${esc(val)}" ${selected}>${esc(txt)}</option>`;
+            }).join("")}
+          </select>
+        </label>`;
+    }
     return `
       <label class="shwo-field-wrap">
         <span class="shwo-label">${esc(field.label)}${field.required ? " *" : ""}</span>
         ${field.type === "textarea"
-          ? `<textarea class="shwo-field" name="${esc(field.name)}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""}>${esc(field.value || "")}</textarea>`
-          : `<input class="shwo-field" name="${esc(field.name)}" type="${esc(field.type || "text")}" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""}>`}
+          ? `<textarea class="shwo-field" name="${esc(field.name)}" ${field.id ? `id="${esc(field.id)}"` : ""} placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""}>${esc(field.value || "")}</textarea>`
+          : `<input class="shwo-field" name="${esc(field.name)}" ${field.id ? `id="${esc(field.id)}"` : ""} type="${esc(field.type || "text")}" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""}>`}
+        ${field.helperText ? `<span class="shwo-channel-auto-note" ${field.helperId ? `id="${esc(field.helperId)}"` : ""}>${esc(field.helperText)}</span>` : ""}
       </label>`;
   }
 
-  function showForm(title, fields, onSave) {
+  function showForm(title, fields, onSave, onReady) {
     const root = getRoot();
     if (!root) return;
     const old = $("#shwoFormPanel", root);
@@ -566,7 +612,9 @@
       </form>`;
     root.querySelector(".shwo-shell").appendChild(panel);
     panel.scrollIntoView({ behavior: "smooth", block: "center" });
-    $("#shwoDynamicForm", panel).addEventListener("submit", event => {
+    const formEl = $("#shwoDynamicForm", panel);
+    if (typeof onReady === "function") onReady(formEl, panel);
+    formEl.addEventListener("submit", event => {
       event.preventDefault();
       onSave(Object.fromEntries(new FormData(event.currentTarget).entries()));
     });
@@ -580,9 +628,103 @@
     return locations.find(item => item.id === currentLocationId) || null;
   }
 
+  function bindChannelAutoForm(formEl, data, initialChannel, initialCustomCode, initialDesc) {
+    const selectEl = formEl.querySelector('[name="channelSelect"]');
+    const customWrap = formEl.querySelector('#shwoCustomChannelWrap');
+    const customInput = formEl.querySelector('[name="customChannelCode"]');
+    const descInput = formEl.querySelector('[name="channelDesc"]');
+    const previewEl = formEl.querySelector('#shwoChannelPreviewNote');
+    if (!selectEl || !descInput) return;
+
+    function getActiveCode() {
+      const sel = String(selectEl.value || "").toUpperCase();
+      if (sel === "CUSTOM") {
+        return String((customInput && customInput.value) || "").trim().toUpperCase();
+      }
+      return sel;
+    }
+
+    function syncUI(applySavedDesc) {
+      const sel = String(selectEl.value || "").toUpperCase();
+      if (customWrap) {
+        customWrap.style.display = sel === "CUSTOM" ? "" : "none";
+      }
+      const code = getActiveCode();
+      if (applySavedDesc) {
+        const autoDesc = getChannelLabelForCode(code, data);
+        descInput.value = autoDesc || "";
+      }
+      const descVal = String(descInput.value || "").trim();
+      if (previewEl) {
+        if (!code && !descVal) {
+          previewEl.textContent = "Channel ရွေးလိုက်ရင် အောက်မှာ အရှည်ကောက်/အဓိပ္ပာယ် auto တက်လာမယ် (သို့မဟုတ် ကိုယ်တိုင် ရိုက်ထည့်သိမ်းထားနိုင်တယ်)။";
+        } else {
+          previewEl.textContent = `Preview: [${code || "CHANNEL"}]${descVal ? " — " + descVal : ""}`;
+        }
+      }
+    }
+
+    if (initialChannel) selectEl.value = initialChannel;
+    if (customInput && initialCustomCode) customInput.value = initialCustomCode;
+    if (initialDesc) descInput.value = initialDesc;
+    syncUI(!initialDesc);
+
+    selectEl.addEventListener("change", () => syncUI(true));
+    if (customInput) customInput.addEventListener("input", () => syncUI(true));
+    descInput.addEventListener("input", () => syncUI(false));
+  }
+
+  function buildChannelFields(data, outlet) {
+    const rawCode = outlet ? String(outlet.channel || "").trim().toUpperCase() : "";
+    const isKnown = CHANNEL_OPTIONS.includes(rawCode) && rawCode !== "CUSTOM";
+    const selectVal = !rawCode ? "CC" : (isKnown ? rawCode : "CUSTOM");
+    const customVal = isKnown ? "" : rawCode;
+    const descVal = outlet
+      ? String(outlet.channelDesc || getChannelLabelForCode(rawCode, data) || "").trim()
+      : getChannelLabelForCode("CC", data);
+
+    return [
+      {
+        type: "select",
+        name: "channelSelect",
+        label: "Channel Type (Drop-down)",
+        value: selectVal,
+        options: [
+          { value: "CC", label: "CC" },
+          { value: "CK", label: "CK" },
+          { value: "DT", label: "DT" },
+          { value: "GT", label: "GT" },
+          { value: "HO", label: "HO" },
+          { value: "CUSTOM", label: "Custom (ကိုယ်ပိုင် Code)" }
+        ]
+      },
+      `<div id="shwoCustomChannelWrap" style="display:none">
+        <label class="shwo-field-wrap">
+          <span class="shwo-label">Custom Channel Code</span>
+          <input class="shwo-field" name="customChannelCode" type="text" value="${esc(customVal)}" placeholder="ဥပမာ - MT / VIP">
+        </label>
+      </div>`,
+      {
+        name: "channelDesc",
+        label: "အရှည်ကောက် / Channel Description (Auto)",
+        value: descVal,
+        placeholder: "ဥပမာ - Convenience Store",
+        helperId: "shwoChannelPreviewNote",
+        helperText: ""
+      }
+    ];
+  }
+
+  function renderFormItem(item) {
+    if (typeof item === "string") return item;
+    return renderFieldHtml(item);
+  }
+
   function addOutlet() {
-    showForm("Add New Outlet", [
+    const currentData = ensureStructure(loadData());
+    const fields = [
       { name: "name", label: "Outlet Name", placeholder: "ဆိုင်အမည်", required: true },
+      ...buildChannelFields(currentData, null),
       { name: "address", label: "Address", placeholder: "ဆိုင်လိပ်စာ" },
       { name: "contact", label: "Contact Number", placeholder: "ဖုန်းနံပါတ်", type: "tel" },
       { name: "visitDate", label: "Visit Date", type: "date" },
@@ -594,15 +736,30 @@
         ]
       },
       { name: "notes", label: "Notes", placeholder: "မှတ်ချက်", type: "textarea" }
-    ], values => {
+    ];
+
+    showForm("Add New Outlet", fields, values => {
       const name = (values.name || "").trim();
       if (!name) return;
       const data = ensureStructure(loadData());
       const loc = getCurrentLocationObj(data);
       if (!loc) return;
+
+      const sel = String(values.channelSelect || "CC").toUpperCase();
+      const channelCode = sel === "CUSTOM"
+        ? String(values.customChannelCode || "").trim().toUpperCase()
+        : sel;
+      const channelDesc = String(values.channelDesc || "").trim();
+
+      if (channelCode && channelDesc) {
+        data.channelLabels[channelCode] = channelDesc;
+      }
+
       loc.outlets.push({
         id: makeId("outlet"),
         name,
+        channel: channelCode,
+        channelDesc,
         address: (values.address || "").trim(),
         contact: (values.contact || "").trim(),
         visitDate: values.visitDate || "",
@@ -612,6 +769,8 @@
         createdAt: new Date().toISOString()
       });
       if (saveData(data)) renderOutlets(currentLocationId, false);
+    }, formEl => {
+      bindChannelAutoForm(formEl, currentData, "CC", "", getChannelLabelForCode("CC", currentData));
     });
   }
 
@@ -620,8 +779,16 @@
     const loc = getCurrentLocationObj(data);
     const outlet = loc && loc.outlets.find(item => item.id === id);
     if (!outlet) return;
-    showForm("Edit Outlet", [
+
+    const rawCode = String(outlet.channel || "").trim().toUpperCase();
+    const isKnown = CHANNEL_OPTIONS.includes(rawCode) && rawCode !== "CUSTOM";
+    const selectVal = !rawCode ? "CC" : (isKnown ? rawCode : "CUSTOM");
+    const customVal = isKnown ? "" : rawCode;
+    const descVal = String(outlet.channelDesc || getChannelLabelForCode(rawCode, data) || "").trim();
+
+    const fields = [
       { name: "name", label: "Outlet Name", value: outlet.name, required: true },
+      ...buildChannelFields(data, outlet),
       { name: "address", label: "Address", value: outlet.address },
       { name: "contact", label: "Contact Number", value: outlet.contact, type: "tel" },
       { name: "visitDate", label: "Visit Date", value: outlet.visitDate, type: "date" },
@@ -633,15 +800,63 @@
         ]
       },
       { name: "notes", label: "Notes", value: outlet.notes, type: "textarea" }
-    ], values => {
-      outlet.name = (values.name || "").trim();
-      outlet.address = (values.address || "").trim();
-      outlet.contact = (values.contact || "").trim();
-      outlet.visitDate = values.visitDate || "";
-      outlet.pg = (values.pg || "").trim();
-      outlet.ruby = (values.ruby || "").trim();
-      outlet.notes = (values.notes || "").trim();
-      if (saveData(data)) renderOutlets(currentLocationId, false);
+    ];
+
+    showForm("Edit Outlet", fields, values => {
+      const freshData = ensureStructure(loadData());
+      const freshLoc = getCurrentLocationObj(freshData);
+      const freshOutlet = freshLoc && freshLoc.outlets.find(item => item.id === id);
+      if (!freshOutlet) return;
+
+      const sel = String(values.channelSelect || "CC").toUpperCase();
+      const channelCode = sel === "CUSTOM"
+        ? String(values.customChannelCode || "").trim().toUpperCase()
+        : sel;
+      const channelDesc = String(values.channelDesc || "").trim();
+
+      if (channelCode && channelDesc) {
+        freshData.channelLabels[channelCode] = channelDesc;
+      }
+
+      freshOutlet.name = (values.name || "").trim();
+      freshOutlet.channel = channelCode;
+      freshOutlet.channelDesc = channelDesc;
+      freshOutlet.address = (values.address || "").trim();
+      freshOutlet.contact = (values.contact || "").trim();
+      freshOutlet.visitDate = values.visitDate || "";
+      freshOutlet.pg = (values.pg || "").trim();
+      freshOutlet.ruby = (values.ruby || "").trim();
+      freshOutlet.notes = (values.notes || "").trim();
+      if (saveData(freshData)) renderOutlets(currentLocationId, false);
+    }, formEl => {
+      bindChannelAutoForm(formEl, data, selectVal, customVal, descVal);
+    });
+  }
+
+  function showForm(title, fields, onSave, onReady) {
+    const root = getRoot();
+    if (!root) return;
+    const old = $("#shwoFormPanel", root);
+    if (old) old.remove();
+    const panel = document.createElement("section");
+    panel.className = "shwo-panel";
+    panel.id = "shwoFormPanel";
+    panel.innerHTML = `
+      <div class="shwo-section-head"><h3 class="shwo-section-title">${esc(title)}</h3></div>
+      <form class="shwo-form" id="shwoDynamicForm">
+        ${fields.map(renderFormItem).join("")}
+        <div class="shwo-form-actions">
+          <button class="shwo-btn secondary" type="button" data-action="cancel-form">Cancel</button>
+          <button class="shwo-btn" type="submit">Save</button>
+        </div>
+      </form>`;
+    root.querySelector(".shwo-shell").appendChild(panel);
+    panel.scrollIntoView({ behavior: "smooth", block: "center" });
+    const formEl = $("#shwoDynamicForm", panel);
+    if (typeof onReady === "function") onReady(formEl, panel);
+    formEl.addEventListener("submit", event => {
+      event.preventDefault();
+      onSave(Object.fromEntries(new FormData(event.currentTarget).entries()));
     });
   }
 
@@ -660,7 +875,7 @@
   async function exportBackup() {
     const data = ensureStructure(loadData());
     saveData(data);
-    const backup = { app: "SH Sales Rep Pro", module: "Way & Outlet Management", formatVersion: 2.1, exportedAt: new Date().toISOString(), data };
+    const backup = { app: "SH Sales Rep Pro", module: "Way & Outlet Management", formatVersion: 2.2, exportedAt: new Date().toISOString(), data };
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
