@@ -165,11 +165,17 @@ footer{text-align:center;color:#627c92;font-size:11px;margin:20px 0}
 </style>
 </head>
 <body>
-
+<main id="salesRepPage">
 <div class="topbar">
- <button type="button" class="saved-toggle" onclick="openDrawer()">
+ <button type="button" class="saved-toggle"
+  onclick="openDrawer()">
   <span>SAVED</span>
   <span id="savedCount">(0)</span>
+ </button>
+
+ <button type="button" class="saved-toggle"
+  onclick="SHWayOutlet.openTab()">
+  WAY & OUTLET
  </button>
 </div>
 
@@ -245,7 +251,9 @@ footer{text-align:center;color:#627c92;font-size:11px;margin:20px 0}
 </div>
 
 <footer>SH SALE REP PRO • VERSION 1.3</footer>
+</main>
 
+<section id="shWayOutletView" style="display:none"></section>
 <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawer()"></div>
 <aside class="drawer" id="savedDrawer" aria-label="Saved Records">
  <div class="drawer-head">
