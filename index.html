@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#07111f">
 <title>SH Sale Rep Pro</title>
+ <link rel="manifest" href="./manifest.json">
 <style>
 *{box-sizing:border-box}
 html,body{
@@ -477,37 +478,26 @@ loadData();
 calculate();
 renderHistory();
 
-// Inline Service Worker registration (no extra file needed)
-if('serviceWorker' in navigator && window.isSecureContext){
- window.addEventListener('load',()=>{
-  const swCode=`
-   const CACHE='sh-sale-rep-inline-v1';
-   self.addEventListener('install',e=>{
-    self.skipWaiting();
-   });
-   self.addEventListener('activate',e=>{
-    e.waitUntil(self.clients.claim());
-   });
-   self.addEventListener('fetch',e=>{
-    if(e.request.method!=='GET')return;
-    e.respondWith(
-     caches.match(e.request).then(cached=>{
-      const net=fetch(e.request).then(res=>{
-       if(res&&res.status===200){
-        const clone=res.clone();
-        caches.open(CACHE).then(c=>c.put(e.request,clone));
-       }
-       return res;
-      }).catch(()=>cached);
-      return cached||net;
-     })
-    );
-   });
-  `;
-  const blob=new Blob([swCode],{type:'application/javascript'});
-  const swUrl=URL.createObjectURL(blob);
-  navigator.serviceWorker.register(swUrl).catch(()=>{});
- });
+// SH SALE REP PRO - OFFLINE REGISTRATION
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', async () => {
+    try {
+      const registration = await navigator.serviceWorker.register(
+        './sw.js',
+        { scope: './' }
+      );
+
+      console.log(
+        'SH SALE REP OFFLINE READY',
+        registration.scope
+      );
+
+      registration.update().catch(() => {});
+
+    } catch (error) {
+      console.error('Offline registration failed:', error);
+    }
+  });
 }
 </script>
 </body>
