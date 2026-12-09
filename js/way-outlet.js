@@ -62,10 +62,11 @@
       return true;
     } catch (error) {
       console.error("SH Way & Outlet: save failed.", error);
-      alert("ဖုန်းထဲမှာ Data သိမ်းလို့မရပါ။ Storage နေရာလွတ်ကို စစ်ပေးပါ။");
+      shwoAlert("ဖုန်းထဲမှာ Data သိမ်းလို့မရပါ။ Storage နေရာလွတ်ကို စစ်ပေးပါ။", "Storage သတိပေးချက်");
       return false;
     }
   }
+
   function shwoAlert(message, title = "SH SALE REP PRO") {
     return new Promise(resolve => {
       const root = getRoot();
@@ -101,7 +102,7 @@
     });
   }
 
-  function shwoConfirm(message, title = "အတည်ပြုရန်") {
+  function shwoConfirm(message, title = "အတည်ပြုရန်", okLabel = "Delete") {
     return new Promise(resolve => {
       const root = getRoot();
       if (!root) {
@@ -119,7 +120,7 @@
           <p class="shwo-modal-msg">${esc(message)}</p>
           <div class="shwo-modal-actions">
             <button type="button" class="shwo-btn secondary" data-modal-cancel="1">Cancel</button>
-            <button type="button" class="shwo-btn danger" data-modal-ok="1">Delete</button>
+            <button type="button" class="shwo-btn danger" data-modal-ok="1">${esc(okLabel)}</button>
           </div>
         </div>
       `;
@@ -404,7 +405,7 @@
 
   function addLocation() {
     showForm("Add New Area / Location", [
-      { name: "name", label: "Area / Location Name", placeholder: "ဥပမာ - နေရာရိုက်ပါ”, required: true }
+      { name: "name", label: "Area / Location Name", placeholder: "ဥပမာ - နေရာရိုက်ပါ", required: true }
     ], values => {
       const name = (values.name || "").trim();
       if (!name) return;
@@ -435,7 +436,7 @@
       if (saveData(data)) renderLocations(currentWayId, false);
     });
   }
- 
+
   async function deleteLocation(locId) {
     const data = ensureStructure(loadData());
     const way = data.areas[currentArea].ways.find(item => item.id === currentWayId);
@@ -447,7 +448,7 @@
     const msg = outletCount > 0
       ? `"${loc.name}" ထဲတွင် Outlet ${outletCount} ခု ပါဝင်ပါသည်။ ဖျက်မှာ သေချာပါသလား။`
       : `"${loc.name}" ကို ဖျက်မှာ သေချာပါသလား။`;
-    const ok = await shwoConfirm(msg, "နေရာ/မြို့ ဖျက်ရန်");
+    const ok = await shwoConfirm(msg, "နေရာ/မြို့ ဖျက်ရန်", "Delete");
     if (!ok) return;
     way.locations = locations.filter(item => item.id !== locId);
     if (saveData(data)) renderLocations(currentWayId, false);
@@ -644,17 +645,19 @@
     });
   }
 
-  function deleteOutlet(id) {
+  async function deleteOutlet(id) {
     const data = ensureStructure(loadData());
     const loc = getCurrentLocationObj(data);
     if (!loc) return;
     const outlet = loc.outlets.find(item => item.id === id);
-    if (!outlet || !confirm(`"${outlet.name}" ကို ဖျက်မှာ သေချာပါသလား။`)) return;
+    if (!outlet) return;
+    const ok = await shwoConfirm(`"${outlet.name}" ကို ဖျက်မှာ သေချာပါသလား။`, "Outlet ဖျက်ရန်", "Delete");
+    if (!ok) return;
     loc.outlets = loc.outlets.filter(item => item.id !== id);
     if (saveData(data)) renderOutlets(currentLocationId, false);
   }
 
-  function exportBackup() {
+  async function exportBackup() {
     const data = ensureStructure(loadData());
     saveData(data);
     const backup = { app: "SH Sales Rep Pro", module: "Way & Outlet Management", formatVersion: 2.1, exportedAt: new Date().toISOString(), data };
@@ -667,30 +670,35 @@
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
-    alert("Backup ဖိုင် ထုတ်ပေးလိုက်ပါပြီ။ Downloads ထဲမှာ သိမ်းထားပါ။");
+    await shwoAlert("Backup ဖိုင် ထုတ်ပေးလိုက်ပါပြီ။ Downloads ထဲမှာ သိမ်းထားပါ။", "Backup ပြီးပါပြီ");
   }
 
   function importBackup(file) {
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = function () {
+    reader.onload = async function () {
       try {
         const parsed = JSON.parse(String(reader.result || ""));
         const payload = parsed && parsed.data ? parsed.data : parsed;
         if (!payload || typeof payload !== "object" || !payload.areas || typeof payload.areas !== "object") throw new Error("Invalid backup");
-        if (!confirm("Backup ထဲက Way & Outlet Data နဲ့ လက်ရှိ Module Data ကို အစားထိုးမှာ သေချာပါသလား။")) return;
+        const ok = await shwoConfirm(
+          "Backup ထဲက Way & Outlet Data နဲ့ လက်ရှိ Module Data ကို အစားထိုးမှာ သေချာပါသလား။",
+          "Backup ပြန်ထည့်ရန်",
+          "Restore"
+        );
+        if (!ok) return;
         const clean = JSON.parse(JSON.stringify(payload));
         ensureStructure(clean);
         if (saveData(clean)) {
-          alert("Backup ပြန်လည်ထည့်သွင်းပြီးပါပြီ။");
+          await shwoAlert("Backup ပြန်လည်ထည့်သွင်းပြီးပါပြီ။", "Restore ပြီးပါပြီ");
           renderHome(false);
         }
       } catch (error) {
         console.error(error);
-        alert("Backup ဖိုင် မမှန်ကန်ပါ။ SH Way & Outlet Backup JSON ဖိုင်ကို ရွေးပေးပါ။");
+        await shwoAlert("Backup ဖိုင် မမှန်ကန်ပါ။ SH Way & Outlet Backup JSON ဖိုင်ကို ရွေးပေးပါ။", "Backup ဖိုင် မှားနေသည်");
       }
     };
-    reader.onerror = () => alert("ဖိုင်ကို ဖတ်လို့မရပါ။");
+    reader.onerror = () => shwoAlert("ဖိုင်ကို ဖတ်လို့မရပါ။", "ဖိုင် ဖတ်မရပါ");
     reader.readAsText(file);
   }
 
