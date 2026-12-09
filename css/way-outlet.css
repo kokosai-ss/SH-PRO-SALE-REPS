@@ -264,3 +264,20 @@
 #shWayOutletView .shwo-tag-ruby {
   background:rgba(244,63,94,.14);border:1px solid rgba(251,113,133,.32);color:#fda4af;
 }
+/* === Outlet Channel Badge (CC / CK / DT / GT / HO) & Auto Full-form === */
+#shWayOutletView .shwo-outlet-head-row {
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+#shWayOutletView .shwo-channel-badge {
+  display:inline-flex;align-items:center;justify-content:center;
+  padding:2px 8px;border-radius:7px;font-size:11px;font-weight:800;
+  letter-spacing:.4px;background:rgba(56,189,248,.16);
+  border:1px solid rgba(56,189,248,.38);color:#7dd3fc;
+}
+#shWayOutletView .shwo-channel-full {
+  font-size:11px;color:var(--shwo-muted);font-weight:600;
+}
+#shWayOutletView .shwo-channel-auto-note {
+  margin:4px 0 0;font-size:11px;color:#7dd3fc;line-height:1.45;
+}
+
