@@ -1,10 +1,11 @@
-const CACHE_NAME = 'sh-sale-rep-offline-v4';
+const CACHE_NAME = 'sh-sale-rep-offline-v5';
 const BASE_URL = new URL('./', self.location.href);
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const HOME_URL = BASE_URL.href;
 const APP_FILES = [
   HOME_URL,
   INDEX_URL,
+  new URL('manifest.json', BASE_URL).href,
   new URL('css/way-outlet.css', BASE_URL).href,
   new URL('js/way-outlet.js', BASE_URL).href
 ];
