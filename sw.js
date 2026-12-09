@@ -1,18 +1,37 @@
 
-const CACHE_NAME = 'sh-sale-rep-offline-v2';
+const CACHE_NAME = 'sh-sale-rep-offline-v3';
 
 const BASE_URL = new URL('./', self.location.href);
 
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const HOME_URL = BASE_URL.href;
 
-// Install: save the main app files
+// New Way & Outlet module files
+const WAY_OUTLET_CSS = new URL(
+  'css/way-outlet.css',
+  BASE_URL
+).href;
+
+const WAY_OUTLET_JS = new URL(
+  'js/way-outlet.js',
+  BASE_URL
+).href;
+
+// All app files for offline support
+const APP_FILES = [
+  HOME_URL,
+  INDEX_URL,
+  WAY_OUTLET_CSS,
+  WAY_OUTLET_JS
+];
+
+
+// INSTALL
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async cache => {
-      const urls = [HOME_URL, INDEX_URL];
 
-      for (const url of urls) {
+      for (const url of APP_FILES) {
         try {
           const response = await fetch(url, {
             cache: 'reload'
@@ -20,16 +39,20 @@ self.addEventListener('install', event => {
 
           if (response.ok) {
             await cache.put(url, response);
+            console.log('Cached:', url);
           }
+
         } catch (error) {
           console.log('Cache skipped:', url);
         }
       }
+
     }).then(() => self.skipWaiting())
   );
 });
 
-// Activate: remove old cache
+
+// ACTIVATE
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
@@ -45,8 +68,10 @@ self.addEventListener('activate', event => {
   );
 });
 
-// Fetch: offline navigation and resource support
+
+// FETCH
 self.addEventListener('fetch', event => {
+
   const request = event.request;
 
   if (request.method !== 'GET') return;
@@ -56,9 +81,13 @@ self.addEventListener('fetch', event => {
   // Only handle this app's own domain
   if (url.origin !== self.location.origin) return;
 
+
+  // Navigation requests
   if (request.mode === 'navigate') {
+
     event.respondWith(
       fetch(request).then(response => {
+
         if (response.ok) {
           const copy = response.clone();
 
@@ -68,7 +97,9 @@ self.addEventListener('fetch', event => {
         }
 
         return response;
+
       }).catch(async () => {
+
         const cache = await caches.open(CACHE_NAME);
 
         return (
@@ -85,18 +116,22 @@ self.addEventListener('fetch', event => {
             }
           )
         );
+
       })
     );
 
     return;
   }
 
+
   // Cache first for local resources
   event.respondWith(
     caches.match(request).then(async cached => {
+
       if (cached) return cached;
 
       try {
+
         const response = await fetch(request);
 
         if (response.ok) {
@@ -108,9 +143,16 @@ self.addEventListener('fetch', event => {
         }
 
         return response;
+
       } catch (error) {
-        return new Response('', { status: 503 });
+
+        return new Response('', {
+          status: 503
+        });
+
       }
+
     })
   );
+
 });
