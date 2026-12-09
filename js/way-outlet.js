@@ -66,6 +66,76 @@
       return false;
     }
   }
+  function shwoAlert(message, title = "SH SALE REP PRO") {
+    return new Promise(resolve => {
+      const root = getRoot();
+      if (!root) {
+        alert(message);
+        return resolve();
+      }
+      const old = $("#shwoNeonModal", root);
+      if (old) old.remove();
+
+      const backdrop = document.createElement("div");
+      backdrop.id = "shwoNeonModal";
+      backdrop.className = "shwo-modal-backdrop";
+      backdrop.innerHTML = `
+        <div class="shwo-modal-card">
+          <h4 class="shwo-modal-title">${esc(title)}</h4>
+          <p class="shwo-modal-msg">${esc(message)}</p>
+          <div class="shwo-modal-actions">
+            <button type="button" class="shwo-btn" data-modal-ok="1">OK</button>
+          </div>
+        </div>
+      `;
+      root.appendChild(backdrop);
+
+      const done = () => {
+        backdrop.remove();
+        resolve();
+      };
+      $("[data-modal-ok]", backdrop).addEventListener("click", done);
+      backdrop.addEventListener("click", e => {
+        if (e.target === backdrop) done();
+      });
+    });
+  }
+
+  function shwoConfirm(message, title = "အတည်ပြုရန်") {
+    return new Promise(resolve => {
+      const root = getRoot();
+      if (!root) {
+        return resolve(confirm(message));
+      }
+      const old = $("#shwoNeonModal", root);
+      if (old) old.remove();
+
+      const backdrop = document.createElement("div");
+      backdrop.id = "shwoNeonModal";
+      backdrop.className = "shwo-modal-backdrop";
+      backdrop.innerHTML = `
+        <div class="shwo-modal-card">
+          <h4 class="shwo-modal-title">${esc(title)}</h4>
+          <p class="shwo-modal-msg">${esc(message)}</p>
+          <div class="shwo-modal-actions">
+            <button type="button" class="shwo-btn secondary" data-modal-cancel="1">Cancel</button>
+            <button type="button" class="shwo-btn danger" data-modal-ok="1">Delete</button>
+          </div>
+        </div>
+      `;
+      root.appendChild(backdrop);
+
+      const finish = val => {
+        backdrop.remove();
+        resolve(val);
+      };
+      $("[data-modal-cancel]", backdrop).addEventListener("click", () => finish(false));
+      $("[data-modal-ok]", backdrop).addEventListener("click", () => finish(true));
+      backdrop.addEventListener("click", e => {
+        if (e.target === backdrop) finish(false);
+      });
+    });
+  }
 
   function ensureWayLocations(way) {
     if (!way || typeof way !== "object") return [];
@@ -298,7 +368,7 @@
         </header>
         <section class="shwo-panel">
           <div class="shwo-section-head">
-            <div><h3 class="shwo-section-title">${esc(way.name)} နေရာ/မြို့ စာရင်း</h3><div class="shwo-muted">ဥပမာ — အေးသာယာ၊ ရွှေညောင် (ကိုယ်တိုင် ထည့်သွင်းပါ)</div></div>
+            <div><h3 class="shwo-section-title">${esc(way.name)} နေရာ/မြို့ စာရင်း</h3><div class="shwo-muted">ဥပမာ — နေရာရိုက်ပါ (ကိုယ်တိုင် ထည့်သွင်းပါ)</div></div>
             <span class="shwo-count">${locations.length} Areas</span>
           </div>
           <div class="shwo-toolbar" style="margin-bottom:12px">
@@ -334,7 +404,7 @@
 
   function addLocation() {
     showForm("Add New Area / Location", [
-      { name: "name", label: "Area / Location Name", placeholder: "ဥပမာ - အေးသာယာ၊ ရွှေညောင်", required: true }
+      { name: "name", label: "Area / Location Name", placeholder: "ဥပမာ - နေရာရိုက်ပါ”, required: true }
     ], values => {
       const name = (values.name || "").trim();
       if (!name) return;
@@ -365,8 +435,8 @@
       if (saveData(data)) renderLocations(currentWayId, false);
     });
   }
-
-  function deleteLocation(locId) {
+ 
+  async function deleteLocation(locId) {
     const data = ensureStructure(loadData());
     const way = data.areas[currentArea].ways.find(item => item.id === currentWayId);
     if (!way) return;
@@ -377,7 +447,8 @@
     const msg = outletCount > 0
       ? `"${loc.name}" ထဲတွင် Outlet ${outletCount} ခု ပါဝင်ပါသည်။ ဖျက်မှာ သေချာပါသလား။`
       : `"${loc.name}" ကို ဖျက်မှာ သေချာပါသလား။`;
-    if (!confirm(msg)) return;
+    const ok = await shwoConfirm(msg, "နေရာ/မြို့ ဖျက်ရန်");
+    if (!ok) return;
     way.locations = locations.filter(item => item.id !== locId);
     if (saveData(data)) renderLocations(currentWayId, false);
   }
