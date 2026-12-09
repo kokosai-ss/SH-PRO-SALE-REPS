@@ -1,5 +1,7 @@
-/* SH Sales Rep Pro — Way & Outlet Management v2
-   Fixed routes: O1-O4 and A1-A4. Independent local data storage. */
+/* SH Sales Rep Pro — Way & Outlet Management v2.1
+   Fixed routes: O1-O4 and A1-A4.
+   Hierarchy: Area > Fixed Way (1-8) > Custom Location/Area > Outlets.
+   Independent local data storage with backup/restore support. */
 (function () {
   "use strict";
 
@@ -14,6 +16,7 @@
 
   let currentArea = null;
   let currentWayId = null;
+  let currentLocationId = null;
   let searchText = "";
   let moduleOpen = false;
   let viewStack = [];
@@ -64,11 +67,45 @@
     }
   }
 
+  function ensureWayLocations(way) {
+    if (!way || typeof way !== "object") return [];
+    if (!Array.isArray(way.locations)) way.locations = [];
+
+    // Migrate legacy direct way.outlets into a location bucket without losing data
+    if (Array.isArray(way.outlets) && way.outlets.length > 0) {
+      let defaultLoc = way.locations.find(loc => loc && loc.id === "loc_legacy_default");
+      if (!defaultLoc) {
+        defaultLoc = {
+          id: "loc_legacy_default",
+          name: "General",
+          outlets: [],
+          createdAt: new Date().toISOString()
+        };
+        way.locations.unshift(defaultLoc);
+      }
+      defaultLoc.outlets = Array.isArray(defaultLoc.outlets) ? defaultLoc.outlets : [];
+      defaultLoc.outlets.push(...way.outlets);
+      delete way.outlets;
+    }
+
+    way.locations.forEach(loc => {
+      if (!loc || typeof loc !== "object") return;
+      if (!loc.id) loc.id = makeId("loc");
+      if (!Array.isArray(loc.outlets)) loc.outlets = [];
+    });
+
+    return way.locations;
+  }
+
+  function countWayOutlets(way) {
+    const locs = ensureWayLocations(way);
+    return locs.reduce((sum, loc) => sum + (Array.isArray(loc.outlets) ? loc.outlets.length : 0), 0);
+  }
+
   function ensureStructure(data) {
     if (!data.areas || typeof data.areas !== "object") data.areas = {};
 
     // One-time migration from the first version (Area names O4 and A1).
-    // Existing Outlet records are copied into the matching fixed Way; legacy data is retained.
     if (!data.shwoFixedWaysV2) {
       data.legacyAreas = data.legacyAreas || {};
       ["O4", "A1"].forEach(oldAreaName => {
@@ -81,13 +118,27 @@
         if (!Array.isArray(data.areas[group].ways)) data.areas[group].ways = [];
         let target = data.areas[group].ways.find(w => w && (w.name === targetName || w.id === "fixed_" + targetName));
         if (!target) {
-          target = { id: "fixed_" + targetName, name: targetName, outlets: [], createdAt: new Date().toISOString() };
+          target = { id: "fixed_" + targetName, name: targetName, locations: [], createdAt: new Date().toISOString() };
           data.areas[group].ways.push(target);
         }
-        target.outlets = Array.isArray(target.outlets) ? target.outlets : [];
+        ensureWayLocations(target);
+        const collected = [];
         oldArea.ways.forEach(oldWay => {
-          if (oldWay && Array.isArray(oldWay.outlets)) target.outlets.push(...oldWay.outlets);
+          if (oldWay && Array.isArray(oldWay.outlets)) collected.push(...oldWay.outlets);
+          if (oldWay && Array.isArray(oldWay.locations)) {
+            oldWay.locations.forEach(loc => {
+              if (loc && Array.isArray(loc.outlets)) collected.push(...loc.outlets);
+            });
+          }
         });
+        if (collected.length) {
+          let migratedLoc = target.locations.find(l => l.id === "loc_migrated_" + targetName);
+          if (!migratedLoc) {
+            migratedLoc = { id: "loc_migrated_" + targetName, name: targetName + " (Imported)", outlets: [], createdAt: new Date().toISOString() };
+            target.locations.push(migratedLoc);
+          }
+          migratedLoc.outlets.push(...collected);
+        }
         delete data.areas[oldAreaName];
       });
       data.shwoFixedWaysV2 = true;
@@ -100,14 +151,13 @@
       FIXED_WAYS[areaCode].forEach(wayName => {
         let way = area.ways.find(item => item && (item.id === "fixed_" + wayName || item.name === wayName));
         if (!way) {
-          way = { id: "fixed_" + wayName, name: wayName, outlets: [], createdAt: new Date().toISOString() };
+          way = { id: "fixed_" + wayName, name: wayName, locations: [], createdAt: new Date().toISOString() };
           area.ways.push(way);
         }
         way.id = way.id || "fixed_" + wayName;
         way.name = wayName;
-        if (!Array.isArray(way.outlets)) way.outlets = [];
+        ensureWayLocations(way);
       });
-      // Keep only the four fixed route entries in the active list.
       area.ways = FIXED_WAYS[areaCode].map(name => area.ways.find(item => item && (item.id === "fixed_" + name || item.name === name))).filter(Boolean);
     });
     return data;
@@ -142,6 +192,7 @@
     if (pushHistory && moduleOpen) pushModuleState({ type: "home" });
     currentArea = null;
     currentWayId = null;
+    currentLocationId = null;
     searchText = "";
     const data = ensureStructure(loadData());
     saveData(data);
@@ -168,14 +219,14 @@
           <div class="shwo-grid">
             ${AREAS.map(areaCode => {
               const ways = data.areas[areaCode].ways;
-              const count = ways.reduce((sum, way) => sum + way.outlets.length, 0);
+              const count = ways.reduce((sum, way) => sum + countWayOutlets(way), 0);
               return `<button class="shwo-area" type="button" data-area="${areaCode}">
                 <span><strong>${areaCode} AREA</strong><small>${ways.length} Ways · ${count} Outlets</small></span>
                 <span class="shwo-arrow">›</span>
               </button>`;
             }).join("")}
           </div>
-          <p class="shwo-footer-note">O1–O4 နှင့် A1–A4 စုစုပေါင်း Way ရှစ်ခု ပါဝင်သည်။ Data များကို ဒီဖုန်းထဲတွင် သိမ်းဆည်းထားသည်။</p>
+          <p class="shwo-footer-note">O1–O4 နှင့် A1–A4 စုစုပေါင်း Way ရှစ်ခု ပါဝင်သည်။ Way တစ်ခုချင်းစီတွင် နေရာ/မြို့ခွဲပြီး Outlet များ ထည့်နိုင်သည်။</p>
         </section>
       </div>`;
   }
@@ -185,6 +236,7 @@
     if (pushHistory && moduleOpen) pushModuleState({ type: "ways", area: areaCode });
     currentArea = areaCode;
     currentWayId = null;
+    currentLocationId = null;
     searchText = "";
     const data = ensureStructure(loadData());
     saveData(data);
@@ -206,24 +258,141 @@
             <span class="shwo-count">4 Ways</span>
           </div>
           <div class="shwo-grid shwo-way-grid">
-            ${area.ways.map(way => `
+            ${area.ways.map(way => {
+              const locCount = ensureWayLocations(way).length;
+              const outletCount = countWayOutlets(way);
+              return `
               <button class="shwo-route-card" type="button" data-way="${esc(way.id)}">
                 <span class="shwo-route-code">${esc(way.name)}</span>
-                <span class="shwo-route-count">${way.outlets.length} Outlets</span>
+                <span class="shwo-route-count">${locCount} Areas · ${outletCount} Outlets</span>
                 <span class="shwo-arrow">›</span>
-              </button>`).join("")}
+              </button>`;
+            }).join("")}
           </div>
         </section>
       </div>`;
   }
 
-  function renderOutlets(wayId, pushHistory) {
+  // Level 2: Custom Locations / Areas inside any of the 8 Ways
+  function renderLocations(wayId, pushHistory) {
     const data = ensureStructure(loadData());
     const area = data.areas[currentArea];
     const way = area && area.ways.find(item => item.id === wayId);
     if (!way) return renderWays(currentArea, false);
-    if (pushHistory && moduleOpen) pushModuleState({ type: "outlets", area: currentArea, wayId });
+    if (pushHistory && moduleOpen) pushModuleState({ type: "locations", area: currentArea, wayId });
     currentWayId = wayId;
+    currentLocationId = null;
+    searchText = "";
+    const locations = ensureWayLocations(way);
+    saveData(data);
+    const root = getRoot();
+    if (!root) return;
+    root.innerHTML = `
+      <div class="shwo-shell">
+        <header class="shwo-header">
+          <div class="shwo-header-leading">
+            <button class="shwo-back-btn" type="button" data-action="back">←</button>
+            <div class="shwo-brand"><h2 class="shwo-title">${esc(way.name)} AREAS</h2><p class="shwo-subtitle">${esc(currentArea)} Area · နေရာ/မြို့ ခွဲများ</p></div>
+          </div>
+          <div class="shwo-mark">⌖</div>
+        </header>
+        <section class="shwo-panel">
+          <div class="shwo-section-head">
+            <div><h3 class="shwo-section-title">${esc(way.name)} နေရာ/မြို့ စာရင်း</h3><div class="shwo-muted">ဥပမာ — အေးသာယာ၊ ရွှေညောင် (ကိုယ်တိုင် ထည့်သွင်းပါ)</div></div>
+            <span class="shwo-count">${locations.length} Areas</span>
+          </div>
+          <div class="shwo-toolbar" style="margin-bottom:12px">
+            <input class="shwo-search" id="shwoLocationSearch" type="search" placeholder="နေရာ / မြို့ အမည် ရှာရန်">
+            <button class="shwo-btn" type="button" data-action="add-location">＋ Add Area</button>
+          </div>
+          <div class="shwo-list" id="shwoLocationList">${locationMarkup(locations)}</div>
+        </section>
+      </div>`;
+  }
+
+  function locationMarkup(locations) {
+    const filtered = locations.filter(loc => String(loc.name || "").toLowerCase().includes(searchText.toLowerCase()));
+    if (!filtered.length) {
+      return `<div class="shwo-empty">${locations.length ? "ရှာဖွေမှုနဲ့ ကိုက်ညီတဲ့ နေရာ/မြို့ မတွေ့ပါ။" : "နေရာ/မြို့ မရှိသေးပါ။ + Add Area ကိုနှိပ်ပြီး ကိုယ်တိုင် ထည့်ပါ။"}</div>`;
+    }
+    return filtered.map(loc => {
+      const count = Array.isArray(loc.outlets) ? loc.outlets.length : 0;
+      return `
+        <div class="shwo-location-card" role="button" tabindex="0" data-location="${esc(loc.id)}">
+          <div class="shwo-location-main">
+            <strong>${esc(loc.name)}</strong>
+            <small>${count} Outlets</small>
+          </div>
+          <span class="shwo-actions">
+            <button class="shwo-icon-btn" type="button" title="Edit Area" data-edit-location="${esc(loc.id)}">✎</button>
+            <button class="shwo-icon-btn" type="button" title="Delete Area" data-delete-location="${esc(loc.id)}">×</button>
+            <span class="shwo-arrow" style="color:var(--shwo-cyan);font-size:20px;padding-left:2px;">›</span>
+          </span>
+        </div>`;
+    }).join("");
+  }
+
+  function addLocation() {
+    showForm("Add New Area / Location", [
+      { name: "name", label: "Area / Location Name", placeholder: "ဥပမာ - အေးသာယာ၊ ရွှေညောင်", required: true }
+    ], values => {
+      const name = (values.name || "").trim();
+      if (!name) return;
+      const data = ensureStructure(loadData());
+      const way = data.areas[currentArea].ways.find(item => item.id === currentWayId);
+      if (!way) return;
+      ensureWayLocations(way).push({
+        id: makeId("loc"),
+        name,
+        outlets: [],
+        createdAt: new Date().toISOString()
+      });
+      if (saveData(data)) renderLocations(currentWayId, false);
+    });
+  }
+
+  function editLocation(locId) {
+    const data = ensureStructure(loadData());
+    const way = data.areas[currentArea].ways.find(item => item.id === currentWayId);
+    const loc = way && ensureWayLocations(way).find(item => item.id === locId);
+    if (!loc) return;
+    showForm("Edit Area / Location", [
+      { name: "name", label: "Area / Location Name", value: loc.name, required: true }
+    ], values => {
+      const name = (values.name || "").trim();
+      if (!name) return;
+      loc.name = name;
+      if (saveData(data)) renderLocations(currentWayId, false);
+    });
+  }
+
+  function deleteLocation(locId) {
+    const data = ensureStructure(loadData());
+    const way = data.areas[currentArea].ways.find(item => item.id === currentWayId);
+    if (!way) return;
+    const locations = ensureWayLocations(way);
+    const loc = locations.find(item => item.id === locId);
+    if (!loc) return;
+    const outletCount = Array.isArray(loc.outlets) ? loc.outlets.length : 0;
+    const msg = outletCount > 0
+      ? `"${loc.name}" ထဲတွင် Outlet ${outletCount} ခု ပါဝင်ပါသည်။ ဖျက်မှာ သေချာပါသလား။`
+      : `"${loc.name}" ကို ဖျက်မှာ သေချာပါသလား။`;
+    if (!confirm(msg)) return;
+    way.locations = locations.filter(item => item.id !== locId);
+    if (saveData(data)) renderLocations(currentWayId, false);
+  }
+
+  // Level 3: Outlets inside a chosen Custom Location/Area
+  function renderOutlets(locationId, pushHistory) {
+    const data = ensureStructure(loadData());
+    const area = data.areas[currentArea];
+    const way = area && area.ways.find(item => item.id === currentWayId);
+    if (!way) return renderWays(currentArea, false);
+    const locations = ensureWayLocations(way);
+    const loc = locations.find(item => item.id === locationId);
+    if (!loc) return renderLocations(currentWayId, false);
+    if (pushHistory && moduleOpen) pushModuleState({ type: "outlets", area: currentArea, wayId: currentWayId, locationId });
+    currentLocationId = locationId;
     searchText = "";
     saveData(data);
     const root = getRoot();
@@ -233,37 +402,48 @@
         <header class="shwo-header">
           <div class="shwo-header-leading">
             <button class="shwo-back-btn" type="button" data-action="back">←</button>
-            <div class="shwo-brand"><h2 class="shwo-title">${esc(way.name)} OUTLETS</h2><p class="shwo-subtitle">${esc(currentArea)} Area · Outlet Records</p></div>
+            <div class="shwo-brand"><h2 class="shwo-title">${esc(loc.name)}</h2><p class="shwo-subtitle">${esc(currentArea)} Area · ${esc(way.name)} · Outlet Records</p></div>
           </div>
           <div class="shwo-mark">▣</div>
         </header>
         <section class="shwo-panel">
           <div class="shwo-section-head">
-            <div><h3 class="shwo-section-title">${esc(way.name)} Outlet List</h3><div class="shwo-muted">ဒီ Way အတွက် ဆိုင်အချက်အလက်များ</div></div>
-            <span class="shwo-count">${way.outlets.length} Outlets</span>
+            <div><h3 class="shwo-section-title">${esc(loc.name)} Outlet List</h3><div class="shwo-muted">${esc(way.name)} အောက်ရှိ ဒီနေရာအတွက် ဆိုင်စာရင်း</div></div>
+            <span class="shwo-count">${loc.outlets.length} Outlets</span>
           </div>
           <div class="shwo-toolbar" style="margin-bottom:12px">
             <input class="shwo-search" id="shwoOutletSearch" type="search" placeholder="Outlet Name / Address / Contact ရှာရန်">
             <button class="shwo-btn" type="button" data-action="add-outlet">＋ Add Outlet</button>
           </div>
-          <div class="shwo-list" id="shwoOutletList">${outletMarkup(way.outlets)}</div>
+          <div class="shwo-list" id="shwoOutletList">${outletMarkup(loc.outlets)}</div>
         </section>
       </div>`;
   }
 
   function outletMarkup(outlets) {
-    const filtered = outlets.filter(outlet => [outlet.name, outlet.address, outlet.contact, outlet.notes].join(" ").toLowerCase().includes(searchText.toLowerCase()));
-    if (!filtered.length) return `<div class="shwo-empty">${outlets.length ? "ရှာဖွေမှုနဲ့ ကိုက်ညီတဲ့ Outlet မတွေ့ပါ။" : "Outlet မရှိသေးပါ။ + Add Outlet ကိုနှိပ်ပြီး ထည့်ပါ။"}</div>`;
-    return filtered.map(outlet => `
+    const filtered = outlets.filter(outlet => [
+      outlet.name, outlet.address, outlet.contact, outlet.pg, outlet.ruby, outlet.notes
+    ].join(" ").toLowerCase().includes(searchText.toLowerCase()));
+    if (!filtered.length) {
+      return `<div class="shwo-empty">${outlets.length ? "ရှာဖွေမှုနဲ့ ကိုက်ညီတဲ့ Outlet မတွေ့ပါ။" : "Outlet မရှိသေးပါ။ + Add Outlet ကိုနှိပ်ပြီး ထည့်ပါ။"}</div>`;
+    }
+    return filtered.map(outlet => {
+      const hasPg = outlet.pg !== undefined && outlet.pg !== null && String(outlet.pg).trim() !== "";
+      const hasRuby = outlet.ruby !== undefined && outlet.ruby !== null && String(outlet.ruby).trim() !== "";
+      return `
       <article class="shwo-outlet">
         <div class="shwo-outlet-icon">▣</div>
         <div class="shwo-outlet-main">
           <strong>${esc(outlet.name)}</strong>
+          ${(hasPg || hasRuby) ? `
+            <div class="shwo-badge-pair">
+              ${hasPg ? `<span class="shwo-tag-pg">PG: ${esc(outlet.pg)}</span>` : ""}
+              ${hasRuby ? `<span class="shwo-tag-ruby">Ruby: ${esc(outlet.ruby)}</span>` : ""}
+            </div>` : ""}
           <div class="shwo-detail">
             ${outlet.address ? `<span>⌖ ${esc(outlet.address)}</span>` : ""}
             ${outlet.contact ? `<span>☎ ${esc(outlet.contact)}</span>` : ""}
             ${outlet.visitDate ? `<span>▦ Visit: ${esc(outlet.visitDate)}</span>` : ""}
-            ${outlet.salesAmount ? `<span>▤ Sales: ${esc(outlet.salesAmount)}</span>` : ""}
             ${outlet.notes ? `<span>✎ ${esc(outlet.notes)}</span>` : ""}
           </div>
         </div>
@@ -271,7 +451,28 @@
           <button class="shwo-icon-btn" type="button" title="Edit Outlet" data-edit-outlet="${esc(outlet.id)}">✎</button>
           <button class="shwo-icon-btn" type="button" title="Delete Outlet" data-delete-outlet="${esc(outlet.id)}">×</button>
         </span>
-      </article>`).join("");
+      </article>`;
+    }).join("");
+  }
+
+  function renderFieldHtml(field) {
+    if (field.type === "split2") {
+      return `
+        <div class="shwo-split-2">
+          ${field.items.map(item => `
+            <label class="shwo-field-wrap">
+              <span class="shwo-label">${esc(item.label)}${item.required ? " *" : ""}</span>
+              <input class="shwo-field" name="${esc(item.name)}" type="${esc(item.type || "text")}" value="${esc(item.value || "")}" placeholder="${esc(item.placeholder || "")}" ${item.required ? "required" : ""}>
+            </label>`).join("")}
+        </div>`;
+    }
+    return `
+      <label class="shwo-field-wrap">
+        <span class="shwo-label">${esc(field.label)}${field.required ? " *" : ""}</span>
+        ${field.type === "textarea"
+          ? `<textarea class="shwo-field" name="${esc(field.name)}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""}>${esc(field.value || "")}</textarea>`
+          : `<input class="shwo-field" name="${esc(field.name)}" type="${esc(field.type || "text")}" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""}>`}
+      </label>`;
   }
 
   function showForm(title, fields, onSave) {
@@ -285,13 +486,7 @@
     panel.innerHTML = `
       <div class="shwo-section-head"><h3 class="shwo-section-title">${esc(title)}</h3></div>
       <form class="shwo-form" id="shwoDynamicForm">
-        ${fields.map(field => `
-          <label class="shwo-field-wrap">
-            <span class="shwo-label">${esc(field.label)}${field.required ? " *" : ""}</span>
-            ${field.type === "textarea"
-              ? `<textarea class="shwo-field" name="${esc(field.name)}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""}>${esc(field.value || "")}</textarea>`
-              : `<input class="shwo-field" name="${esc(field.name)}" type="${esc(field.type || "text")}" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""}>`}
-          </label>`).join("")}
+        ${fields.map(renderFieldHtml).join("")}
         <div class="shwo-form-actions">
           <button class="shwo-btn secondary" type="button" data-action="cancel-form">Cancel</button>
           <button class="shwo-btn" type="submit">Save</button>
@@ -305,67 +500,93 @@
     });
   }
 
+  function getCurrentLocationObj(data) {
+    const area = data.areas[currentArea];
+    const way = area && area.ways.find(item => item.id === currentWayId);
+    if (!way) return null;
+    const locations = ensureWayLocations(way);
+    return locations.find(item => item.id === currentLocationId) || null;
+  }
+
   function addOutlet() {
     showForm("Add New Outlet", [
       { name: "name", label: "Outlet Name", placeholder: "ဆိုင်အမည်", required: true },
       { name: "address", label: "Address", placeholder: "ဆိုင်လိပ်စာ" },
       { name: "contact", label: "Contact Number", placeholder: "ဖုန်းနံပါတ်", type: "tel" },
       { name: "visitDate", label: "Visit Date", type: "date" },
-      { name: "salesAmount", label: "Sales Amount", placeholder: "ဥပမာ - 50000" },
+      {
+        type: "split2",
+        items: [
+          { name: "pg", label: "PG", placeholder: "0" },
+          { name: "ruby", label: "Ruby", placeholder: "0" }
+        ]
+      },
       { name: "notes", label: "Notes", placeholder: "မှတ်ချက်", type: "textarea" }
     ], values => {
-      const name = values.name.trim();
+      const name = (values.name || "").trim();
       if (!name) return;
       const data = ensureStructure(loadData());
-      const way = data.areas[currentArea].ways.find(item => item.id === currentWayId);
-      if (!way) return;
-      way.outlets.push({
-        id: makeId("outlet"), name, address: (values.address || "").trim(),
-        contact: (values.contact || "").trim(), visitDate: values.visitDate || "",
-        salesAmount: (values.salesAmount || "").trim(), notes: (values.notes || "").trim(),
+      const loc = getCurrentLocationObj(data);
+      if (!loc) return;
+      loc.outlets.push({
+        id: makeId("outlet"),
+        name,
+        address: (values.address || "").trim(),
+        contact: (values.contact || "").trim(),
+        visitDate: values.visitDate || "",
+        pg: (values.pg || "").trim(),
+        ruby: (values.ruby || "").trim(),
+        notes: (values.notes || "").trim(),
         createdAt: new Date().toISOString()
       });
-      if (saveData(data)) renderOutlets(currentWayId, false);
+      if (saveData(data)) renderOutlets(currentLocationId, false);
     });
   }
 
   function editOutlet(id) {
     const data = ensureStructure(loadData());
-    const way = data.areas[currentArea].ways.find(item => item.id === currentWayId);
-    const outlet = way && way.outlets.find(item => item.id === id);
+    const loc = getCurrentLocationObj(data);
+    const outlet = loc && loc.outlets.find(item => item.id === id);
     if (!outlet) return;
     showForm("Edit Outlet", [
       { name: "name", label: "Outlet Name", value: outlet.name, required: true },
       { name: "address", label: "Address", value: outlet.address },
       { name: "contact", label: "Contact Number", value: outlet.contact, type: "tel" },
       { name: "visitDate", label: "Visit Date", value: outlet.visitDate, type: "date" },
-      { name: "salesAmount", label: "Sales Amount", value: outlet.salesAmount },
+      {
+        type: "split2",
+        items: [
+          { name: "pg", label: "PG", value: outlet.pg || "", placeholder: "0" },
+          { name: "ruby", label: "Ruby", value: outlet.ruby || "", placeholder: "0" }
+        ]
+      },
       { name: "notes", label: "Notes", value: outlet.notes, type: "textarea" }
     ], values => {
-      outlet.name = values.name.trim();
+      outlet.name = (values.name || "").trim();
       outlet.address = (values.address || "").trim();
       outlet.contact = (values.contact || "").trim();
       outlet.visitDate = values.visitDate || "";
-      outlet.salesAmount = (values.salesAmount || "").trim();
+      outlet.pg = (values.pg || "").trim();
+      outlet.ruby = (values.ruby || "").trim();
       outlet.notes = (values.notes || "").trim();
-      if (saveData(data)) renderOutlets(currentWayId, false);
+      if (saveData(data)) renderOutlets(currentLocationId, false);
     });
   }
 
   function deleteOutlet(id) {
     const data = ensureStructure(loadData());
-    const way = data.areas[currentArea].ways.find(item => item.id === currentWayId);
-    if (!way) return;
-    const outlet = way.outlets.find(item => item.id === id);
+    const loc = getCurrentLocationObj(data);
+    if (!loc) return;
+    const outlet = loc.outlets.find(item => item.id === id);
     if (!outlet || !confirm(`"${outlet.name}" ကို ဖျက်မှာ သေချာပါသလား။`)) return;
-    way.outlets = way.outlets.filter(item => item.id !== id);
-    if (saveData(data)) renderOutlets(currentWayId, false);
+    loc.outlets = loc.outlets.filter(item => item.id !== id);
+    if (saveData(data)) renderOutlets(currentLocationId, false);
   }
 
   function exportBackup() {
     const data = ensureStructure(loadData());
     saveData(data);
-    const backup = { app: "SH Sales Rep Pro", module: "Way & Outlet Management", formatVersion: 2, exportedAt: new Date().toISOString(), data };
+    const backup = { app: "SH Sales Rep Pro", module: "Way & Outlet Management", formatVersion: 2.1, exportedAt: new Date().toISOString(), data };
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -405,9 +626,14 @@
   function renderView(view) {
     if (!view || view.type === "home") return renderHome(false);
     if (view.type === "ways") return renderWays(view.area, false);
+    if (view.type === "locations") {
+      currentArea = view.area;
+      return renderLocations(view.wayId, false);
+    }
     if (view.type === "outlets") {
       currentArea = view.area;
-      return renderOutlets(view.wayId, false);
+      currentWayId = view.wayId;
+      return renderOutlets(view.locationId, false);
     }
     renderHome(false);
   }
@@ -432,15 +658,22 @@
 
   function handleClick(event) {
     const root = getRoot();
-    const target = event.target.closest("button");
+    const target = event.target.closest("button, [data-location]");
     if (!target || !root || !root.contains(target)) return;
+
+    if (target.dataset.editLocation) return editLocation(target.dataset.editLocation);
+    if (target.dataset.deleteLocation) return deleteLocation(target.dataset.deleteLocation);
+    if (target.dataset.location) return renderLocationsOrOutlets(target.dataset.location);
+
     if (target.dataset.area) return renderWays(target.dataset.area, true);
-    if (target.dataset.way) return renderOutlets(target.dataset.way, true);
+    if (target.dataset.way) return renderLocations(target.dataset.way, true);
     if (target.dataset.editOutlet) return editOutlet(target.dataset.editOutlet);
     if (target.dataset.deleteOutlet) return deleteOutlet(target.dataset.deleteOutlet);
+
     switch (target.dataset.action) {
       case "back": goBack(); break;
       case "back-sales": goBack(); break;
+      case "add-location": addLocation(); break;
       case "add-outlet": addOutlet(); break;
       case "cancel-form": {
         const panel = $("#shwoFormPanel", root);
@@ -456,14 +689,28 @@
     }
   }
 
+  function renderLocationsOrOutlets(locationId) {
+    renderOutlets(locationId, true);
+  }
+
   function handleInput(event) {
-    if (event.target && event.target.id === "shwoOutletSearch") {
+    if (!event.target) return;
+    if (event.target.id === "shwoLocationSearch") {
       searchText = event.target.value || "";
       const data = ensureStructure(loadData());
-      const way = data.areas[currentArea].ways.find(item => item.id === currentWayId);
+      const way = data.areas[currentArea] && data.areas[currentArea].ways.find(item => item.id === currentWayId);
       if (!way) return;
+      const list = $("#shwoLocationList", getRoot());
+      if (list) list.innerHTML = locationMarkup(ensureWayLocations(way));
+      return;
+    }
+    if (event.target.id === "shwoOutletSearch") {
+      searchText = event.target.value || "";
+      const data = ensureStructure(loadData());
+      const loc = getCurrentLocationObj(data);
+      if (!loc) return;
       const list = $("#shwoOutletList", getRoot());
-      if (list) list.innerHTML = outletMarkup(way.outlets);
+      if (list) list.innerHTML = outletMarkup(loc.outlets);
     }
   }
 
@@ -500,6 +747,7 @@
     openTab,
     renderHome,
     renderWays,
+    renderLocations,
     renderOutlets,
     backToSales: goBack,
     exportBackup,
