@@ -135,15 +135,54 @@
   #shWayOutletView .shwo-header { align-items:flex-start; }
   #shWayOutletView .shwo-header-tools { justify-content:flex-start; }
 }
-/* FIX: Prevent original Calculator styles
-   from affecting Way & Outlet module */
 
-#shWayOutletView header.shwo-header {
-  text-align: left;
-  margin: 0 0 16px;
+/* v2 fixed route navigation */
+#shWayOutletView .shwo-header-leading {
+  display:flex;
+  align-items:center;
+  gap:11px;
+  min-width:0;
 }
-
-#shWayOutletView label.shwo-field-wrap {
-  display: grid;
-  margin: 0;
+#shWayOutletView .shwo-back-btn {
+  width:42px;
+  height:42px;
+  flex:0 0 42px;
+  display:grid;
+  place-items:center;
+  padding:0;
+  border:1px solid rgba(56,189,248,.38);
+  border-radius:13px;
+  background:rgba(56,189,248,.12);
+  color:#9de6ff;
+  font-size:25px;
+  line-height:1;
+  cursor:pointer;
+}
+#shWayOutletView .shwo-back-btn:active { transform:scale(.95); }
+#shWayOutletView .shwo-way-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+#shWayOutletView .shwo-route-card {
+  position:relative;
+  min-height:112px;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:7px;
+  padding:16px;
+  border:1px solid rgba(56,189,248,.27);
+  border-radius:16px;
+  background:linear-gradient(145deg,rgba(17,56,88,.94),rgba(9,29,50,.98));
+  color:var(--shwo-text);
+  text-align:left;
+  cursor:pointer;
+}
+#shWayOutletView .shwo-route-card:active { transform:scale(.98); }
+#shWayOutletView .shwo-route-code { font-size:23px;font-weight:850;letter-spacing:.5px;color:#8ee2ff; }
+#shWayOutletView .shwo-route-count { color:var(--shwo-muted);font-size:11px; }
+#shWayOutletView .shwo-route-card .shwo-arrow { position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:25px;color:var(--shwo-cyan); }
+@media(max-width:520px) {
+  #shWayOutletView .shwo-header-leading { gap:9px; }
+  #shWayOutletView .shwo-back-btn { width:38px;height:38px;flex-basis:38px; }
+  #shWayOutletView .shwo-route-card { min-height:96px;padding:13px; }
+  #shWayOutletView .shwo-route-code { font-size:21px; }
 }
