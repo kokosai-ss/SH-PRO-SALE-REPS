@@ -135,3 +135,15 @@
   #shWayOutletView .shwo-header { align-items:flex-start; }
   #shWayOutletView .shwo-header-tools { justify-content:flex-start; }
 }
+/* FIX: Prevent original Calculator styles
+   from affecting Way & Outlet module */
+
+#shWayOutletView header.shwo-header {
+  text-align: left;
+  margin: 0 0 16px;
+}
+
+#shWayOutletView label.shwo-field-wrap {
+  display: grid;
+  margin: 0;
+}
