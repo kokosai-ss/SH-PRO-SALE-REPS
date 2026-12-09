@@ -215,6 +215,52 @@
 #shWayOutletView .shwo-tag-pg {
   background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.32);color:#7dd3fc;
 }
+/* === Neon Modal for Confirm & Alert === */
+#shWayOutletView .shwo-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(2, 9, 20, 0.78);
+  backdrop-filter: blur(4px);
+}
+#shWayOutletView .shwo-modal-card {
+  width: 100%;
+  max-width: 360px;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  background: linear-gradient(145deg, rgba(14, 42, 70, 0.98), rgba(6, 20, 38, 0.98));
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), 0 0 18px rgba(56, 189, 248, 0.16);
+  color: var(--shwo-text);
+}
+#shWayOutletView .shwo-modal-title {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #38bdf8;
+}
+#shWayOutletView .shwo-modal-msg {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #dbeeff;
+  white-space: pre-line;
+}
+#shWayOutletView .shwo-modal-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+#shWayOutletView .shwo-modal-actions .shwo-btn {
+  min-height: 38px;
+  padding: 8px 14px;
+  font-size: 12px;
+}
+
 #shWayOutletView .shwo-tag-ruby {
   background:rgba(244,63,94,.14);border:1px solid rgba(251,113,133,.32);color:#fda4af;
 }
