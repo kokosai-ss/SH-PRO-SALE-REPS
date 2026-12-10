@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet Management v2.2
+/* SH Sales Rep Pro — Way & Outlet Management v2.2 (Neon Gold UI)
    Fixed routes: O1-O4 and A1-A4.
    Hierarchy: Area > Fixed Way (1-8) > Custom Location/Area > Outlets.
    Independent local data storage with backup/restore & Channel presets. */
@@ -90,7 +90,7 @@
       backdrop.className = "shwo-modal-backdrop";
       backdrop.innerHTML = `
         <div class="shwo-modal-card">
-          <h4 class="shwo-modal-title">${esc(title)}</h4>
+          <h4 class="shwo-modal-title">♛ ${esc(title)}</h4>
           <p class="shwo-modal-msg">${esc(message)}</p>
           <div class="shwo-modal-actions">
             <button type="button" class="shwo-btn" data-modal-ok="1">OK</button>
@@ -124,7 +124,7 @@
       backdrop.className = "shwo-modal-backdrop";
       backdrop.innerHTML = `
         <div class="shwo-modal-card">
-          <h4 class="shwo-modal-title">${esc(title)}</h4>
+          <h4 class="shwo-modal-title">♛ ${esc(title)}</h4>
           <p class="shwo-modal-msg">${esc(message)}</p>
           <div class="shwo-modal-actions">
             <button type="button" class="shwo-btn secondary" data-modal-cancel="1">Cancel</button>
@@ -295,8 +295,9 @@
       <div class="shwo-shell">
         <header class="shwo-header">
           <div class="shwo-brand">
+            <div style="font-size:11px;font-weight:800;color:#ffd84d;letter-spacing:0.8px;margin-bottom:3px;">♛ SH SALES REP PRO</div>
             <h2 class="shwo-title">WAY & OUTLET MANAGEMENT</h2>
-            <p class="shwo-subtitle">SH Sales Rep Pro · Offline Route Records</p>
+            <p class="shwo-subtitle">Sales &amp; Outlet Management · Offline Route Records</p>
           </div>
           <div class="shwo-header-tools">
             <button class="shwo-btn secondary" type="button" data-action="back-sales">← Sales</button>
@@ -319,7 +320,7 @@
               </button>`;
             }).join("")}
           </div>
-          <p class="shwo-footer-note">O1–O4 နှင့် A1–A4 စုစုပေါင်း Way ရှစ်ခု ပါဝင်သည်။ Way တစ်ခုချင်းစီတွင် နေရာ/မြို့ခွဲပြီး Outlet များ ထည့်နိုင်သည်။</p>
+          <p class="shwo-footer-note">★ SH SALES REP PRO ★ · O1–O4 နှင့် A1–A4 Way ရှစ်ခု · နေရာခွဲ၍ Outlet စာရင်း သိမ်းဆည်းနိုင်သည်</p>
         </section>
       </div>`;
   }
@@ -341,9 +342,13 @@
         <header class="shwo-header">
           <div class="shwo-header-leading">
             <button class="shwo-back-btn" type="button" data-action="back">←</button>
-            <div class="shwo-brand"><h2 class="shwo-title">${areaCode} AREA</h2><p class="shwo-subtitle">${areaCode}1 မှ ${areaCode}4 အထိ Way များ</p></div>
+            <div class="shwo-brand">
+              <div style="font-size:11px;font-weight:800;color:#ffd84d;letter-spacing:0.8px;margin-bottom:2px;">♛ SH SALES REP PRO</div>
+              <h2 class="shwo-title">${areaCode} AREA</h2>
+              <p class="shwo-subtitle">${areaCode}1 မှ ${areaCode}4 အထိ Way များ</p>
+            </div>
           </div>
-          <div class="shwo-mark">⌖</div>
+          <div class="shwo-mark">♛</div>
         </header>
         <section class="shwo-panel">
           <div class="shwo-section-head">
@@ -362,6 +367,7 @@
               </button>`;
             }).join("")}
           </div>
+          <p class="shwo-footer-note">★ SH SALES REP PRO ★ · ${areaCode} Area Route Management</p>
         </section>
       </div>`;
   }
@@ -384,9 +390,13 @@
         <header class="shwo-header">
           <div class="shwo-header-leading">
             <button class="shwo-back-btn" type="button" data-action="back">←</button>
-            <div class="shwo-brand"><h2 class="shwo-title">${esc(way.name)} AREAS</h2><p class="shwo-subtitle">${esc(currentArea)} Area · နေရာ/မြို့ ခွဲများ</p></div>
+            <div class="shwo-brand">
+              <div style="font-size:11px;font-weight:800;color:#ffd84d;letter-spacing:0.8px;margin-bottom:2px;">♛ SH SALES REP PRO</div>
+              <h2 class="shwo-title">${esc(way.name)} AREAS</h2>
+              <p class="shwo-subtitle">${esc(currentArea)} Area · နေရာ/မြို့ ခွဲများ</p>
+            </div>
           </div>
-          <div class="shwo-mark">⌖</div>
+          <div class="shwo-mark">♛</div>
         </header>
         <section class="shwo-panel">
           <div class="shwo-section-head">
@@ -398,6 +408,7 @@
             <button class="shwo-btn" type="button" data-action="add-location">＋ Add Area</button>
           </div>
           <div class="shwo-list" id="shwoLocationList">${locationMarkup(locations)}</div>
+          <p class="shwo-footer-note">★ SH SALES REP PRO ★ · ${esc(way.name)} Area List</p>
         </section>
       </div>`;
   }
@@ -494,9 +505,13 @@
         <header class="shwo-header">
           <div class="shwo-header-leading">
             <button class="shwo-back-btn" type="button" data-action="back">←</button>
-            <div class="shwo-brand"><h2 class="shwo-title">${esc(loc.name)}</h2><p class="shwo-subtitle">${esc(currentArea)} Area · ${esc(way.name)} · Outlet Records</p></div>
+            <div class="shwo-brand">
+              <div style="font-size:11px;font-weight:800;color:#ffd84d;letter-spacing:0.8px;margin-bottom:2px;">♛ SH SALES REP PRO</div>
+              <h2 class="shwo-title">${esc(loc.name)}</h2>
+              <p class="shwo-subtitle">${esc(currentArea)} Area · ${esc(way.name)} · Outlet List</p>
+            </div>
           </div>
-          <div class="shwo-mark">▣</div>
+          <div class="shwo-mark">♛</div>
         </header>
         <section class="shwo-panel">
           <div class="shwo-section-head">
@@ -508,8 +523,13 @@
             <button class="shwo-btn" type="button" data-action="add-outlet">＋ Add Outlet</button>
           </div>
           <div class="shwo-list" id="shwoOutletList">${outletMarkup(loc.outlets)}</div>
+          <p class="shwo-footer-note">★ SH SALES REP PRO ★ · ${esc(loc.name)} Outlet Records</p>
         </section>
       </div>`;
+  }
+
+  function sanitizePhone(phone) {
+    return String(phone || "").replace(/[^+\d]/g, "");
   }
 
   function outletMarkup(outlets) {
@@ -529,6 +549,7 @@
       const hasRuby = outlet.ruby !== undefined && outlet.ruby !== null && String(outlet.ruby).trim() !== "";
       const chCode = String(outlet.channel || "").trim().toUpperCase();
       const chDesc = String(outlet.channelDesc || getChannelLabelForCode(chCode, data) || "").trim();
+      const telHref = sanitizePhone(outlet.contact);
       return `
       <article class="shwo-outlet">
         <div class="shwo-outlet-icon">▣</div>
@@ -545,12 +566,13 @@
             </div>` : ""}
           <div class="shwo-detail">
             ${outlet.address ? `<span>⌖ ${esc(outlet.address)}</span>` : ""}
-            ${outlet.contact ? `<span>☎ ${esc(outlet.contact)}</span>` : ""}
+            ${outlet.contact ? `<span>☎ ${telHref ? `<a href="tel:${esc(telHref)}" style="color:#7dd3fc;text-decoration:none;font-weight:700;">${esc(outlet.contact)}</a>` : esc(outlet.contact)}</span>` : ""}
             ${outlet.visitDate ? `<span>▦ Visit: ${esc(outlet.visitDate)}</span>` : ""}
             ${outlet.notes ? `<span>✎ ${esc(outlet.notes)}</span>` : ""}
           </div>
         </div>
         <span class="shwo-actions">
+          ${telHref ? `<a class="shwo-icon-btn" href="tel:${esc(telHref)}" title="Call Outlet" style="text-decoration:none;">☎</a>` : ""}
           <button class="shwo-icon-btn" type="button" title="Edit Outlet" data-edit-outlet="${esc(outlet.id)}">✎</button>
           <button class="shwo-icon-btn" type="button" title="Delete Outlet" data-delete-outlet="${esc(outlet.id)}">×</button>
         </span>
@@ -591,33 +613,6 @@
           : `<input class="shwo-field" name="${esc(field.name)}" ${field.id ? `id="${esc(field.id)}"` : ""} type="${esc(field.type || "text")}" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""}>`}
         ${field.helperText ? `<span class="shwo-channel-auto-note" ${field.helperId ? `id="${esc(field.helperId)}"` : ""}>${esc(field.helperText)}</span>` : ""}
       </label>`;
-  }
-
-  function showForm(title, fields, onSave, onReady) {
-    const root = getRoot();
-    if (!root) return;
-    const old = $("#shwoFormPanel", root);
-    if (old) old.remove();
-    const panel = document.createElement("section");
-    panel.className = "shwo-panel";
-    panel.id = "shwoFormPanel";
-    panel.innerHTML = `
-      <div class="shwo-section-head"><h3 class="shwo-section-title">${esc(title)}</h3></div>
-      <form class="shwo-form" id="shwoDynamicForm">
-        ${fields.map(renderFieldHtml).join("")}
-        <div class="shwo-form-actions">
-          <button class="shwo-btn secondary" type="button" data-action="cancel-form">Cancel</button>
-          <button class="shwo-btn" type="submit">Save</button>
-        </div>
-      </form>`;
-    root.querySelector(".shwo-shell").appendChild(panel);
-    panel.scrollIntoView({ behavior: "smooth", block: "center" });
-    const formEl = $("#shwoDynamicForm", panel);
-    if (typeof onReady === "function") onReady(formEl, panel);
-    formEl.addEventListener("submit", event => {
-      event.preventDefault();
-      onSave(Object.fromEntries(new FormData(event.currentTarget).entries()));
-    });
   }
 
   function getCurrentLocationObj(data) {
