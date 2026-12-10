@@ -281,3 +281,25 @@
   margin:4px 0 0;font-size:11px;color:#7dd3fc;line-height:1.45;
 }
 
+/* PG = အဝါရောင် */
+#shWayOutletView .shwo-tag-pg {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(250, 204, 21, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  color: #fde047;
+}
+
+/* Channel အရှည်ကောက်နဲ့ PG/Ruby row ကြား နေရာနည်းနည်းခွဲရန် */
+#shWayOutletView .shwo-channel-full {
+  margin-top: 2px;
+  margin-bottom: 6px;
+}
+
+#shWayOutletView .shwo-badge-pair {
+  margin-top: 4px;
+}
