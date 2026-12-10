@@ -632,3 +632,82 @@
   letter-spacing: 0.4px;
   text-shadow: 0 0 8px rgba(255, 200, 0, 0.35);
 }
+/* === 3D Bottom Nav Bar & Sales Tab === */
+#shWayOutletView {
+  padding-bottom: 84px;
+}
+
+#shWayOutletView .shwo-bottom-nav {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 950;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 7px 8px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(13, 43, 78, 0.96), rgba(4, 15, 32, 0.98));
+  border: 1.5px solid rgba(0, 220, 255, 0.65);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.65),
+    0 0 18px rgba(0, 200, 255, 0.28),
+    inset 0 1px 0 rgba(160, 235, 255, 0.22);
+  backdrop-filter: blur(12px);
+}
+
+#shWayOutletView .shwo-nav-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 4px;
+  border-radius: 13px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #9bc5e2;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+
+#shWayOutletView .shwo-nav-btn.is-active,
+#shWayOutletView .shwo-nav-btn:active {
+  color: #ffffff;
+  background: linear-gradient(180deg, rgba(0, 198, 255, 0.28), rgba(0, 114, 255, 0.22));
+  border-color: rgba(110, 235, 255, 0.65);
+  box-shadow:
+    0 0 14px rgba(0, 205, 255, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transform: translateY(-1px);
+}
+
+#shWayOutletView .shwo-nav-3d {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: linear-gradient(145deg, #4be3ff 0%, #0088ff 55%, #0042a8 100%);
+  box-shadow:
+    0 3px 0 #002866,
+    0 6px 12px rgba(0, 170, 255, 0.45),
+    inset 0 1px 1px rgba(255, 255, 255, 0.65);
+}
+
+#shWayOutletView .shwo-nav-3d.gold-3d {
+  background: linear-gradient(145deg, #fff099 0%, #ffb703 55%, #b56500 100%);
+  box-shadow:
+    0 3px 0 #663600,
+    0 6px 12px rgba(255, 190, 11, 0.42),
+    inset 0 1px 1px rgba(255, 255, 255, 0.75);
+}
+
+#shWayOutletView .shwo-nav-3d svg {
+  width: 17px;
+  height: 17px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
+}
