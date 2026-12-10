@@ -303,3 +303,133 @@
 #shWayOutletView .shwo-badge-pair {
   margin-top: 4px;
 }
+/* =========================================
+   SH SALES REP PRO — WAY & OUTLET
+   PREMIUM NEON GLASS DESIGN
+========================================= */
+
+#shWayOutletView {
+  color: #eaf6ff;
+}
+
+#shWayOutletView .shwo-header,
+#shWayOutletView .shwo-panel {
+  background: linear-gradient(
+    145deg,
+    rgba(15,35,59,.98),
+    rgba(5,16,31,.98)
+  );
+  border: 1px solid rgba(56,189,248,.22);
+  border-radius: 19px;
+  box-shadow:
+    0 12px 30px rgba(0,0,0,.23),
+    inset 0 1px rgba(255,255,255,.035);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+#shWayOutletView .shwo-area,
+#shWayOutletView .shwo-route-card,
+#shWayOutletView .shwo-location-card,
+#shWayOutletView .shwo-outlet {
+  background: linear-gradient(
+    145deg,
+    rgba(16,39,64,.96),
+    rgba(7,20,37,.98)
+  );
+  border: 1px solid rgba(56,189,248,.2);
+  border-radius: 16px;
+  box-shadow: 0 7px 20px rgba(0,0,0,.2);
+  transition: border-color .2s ease, transform .2s ease,
+              box-shadow .2s ease;
+}
+
+#shWayOutletView .shwo-area:active,
+#shWayOutletView .shwo-route-card:active,
+#shWayOutletView .shwo-location-card:active,
+#shWayOutletView .shwo-outlet:active {
+  transform: scale(.985);
+  border-color: rgba(34,211,238,.55);
+}
+
+#shWayOutletView .shwo-route-code {
+  color: #67e8f9;
+  text-shadow: 0 0 12px rgba(34,211,238,.25);
+  font-weight: 900;
+}
+
+#shWayOutletView .shwo-btn {
+  border-radius: 12px;
+  transition: .2s ease;
+  box-shadow: 0 4px 14px rgba(0,0,0,.18);
+}
+
+#shWayOutletView .shwo-btn:active {
+  transform: scale(.96);
+}
+
+#shWayOutletView .shwo-icon-btn {
+  border: 1px solid rgba(56,189,248,.25);
+  background: rgba(8,47,73,.5);
+  border-radius: 11px;
+}
+
+#shWayOutletView input,
+#shWayOutletView select,
+#shWayOutletView textarea {
+  background: rgba(2,12,25,.85);
+  color: #e0f2fe;
+  border: 1px solid rgba(56,189,248,.25);
+  border-radius: 11px;
+}
+
+#shWayOutletView input:focus,
+#shWayOutletView select:focus,
+#shWayOutletView textarea:focus {
+  outline: none;
+  border-color: #22d3ee;
+  box-shadow: 0 0 0 3px rgba(34,211,238,.12);
+}
+
+/* PG — KEEP GOLD */
+#shWayOutletView .shwo-tag-pg {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(250,204,21,.16);
+  border: 1px solid rgba(250,204,21,.45);
+  color: #fde047;
+}
+
+/* RUBY — KEEP RED */
+#shWayOutletView .shwo-tag-ruby {
+  background: rgba(244,63,94,.14);
+  border: 1px solid rgba(251,113,133,.4);
+  color: #fda4af;
+}
+
+#shWayOutletView .shwo-modal,
+#shWayOutletView .shwo-dialog {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+#shWayOutletView button:focus-visible {
+  outline: 2px solid #67e8f9;
+  outline-offset: 3px;
+}
+
+@media(max-width:420px) {
+  #shWayOutletView {
+    padding-left: 9px;
+    padding-right: 9px;
+  }
+
+  #shWayOutletView .shwo-header,
+  #shWayOutletView .shwo-panel {
+    border-radius: 15px;
+  }
+}
