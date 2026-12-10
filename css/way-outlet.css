@@ -552,3 +552,83 @@
     padding: 12px;
   }
 }
+/* =================================================
+   SH SALES REP PRO — CYAN STREAK & GOLD UPGRADE PATCH
+   (Safe Override: Add at the bottom of your CSS)
+================================================= */
+
+/* 1. နောက်ခံ အပြာရောင် အလင်းတန်း လှိုင်းများ (Background Light Streaks) */
+#shWayOutletView {
+  position: relative;
+  min-height: 100vh;
+  background-color: #030b17;
+  background-image: 
+    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(0, 210, 255, 0.28), transparent 70%),
+    radial-gradient(ellipse 65% 40% at 85% 45%, rgba(0, 140, 255, 0.22), transparent 65%),
+    radial-gradient(ellipse 70% 45% at 15% 80%, rgba(0, 195, 255, 0.20), transparent 65%),
+    linear-gradient(180deg, #06152d 0%, #030b17 50%, #041226 100%);
+  padding: 12px;
+}
+
+/* 2. ပိုတောက်ပတဲ့ Neon Cyan Outer Glow & Border */
+#shWayOutletView .shwo-header,
+#shWayOutletView .shwo-panel {
+  border: 1.5px solid rgba(0, 225, 255, 0.72) !important;
+  box-shadow: 
+    0 0 16px rgba(0, 200, 255, 0.28),
+    inset 0 0 18px rgba(0, 180, 255, 0.14) !important;
+}
+
+#shWayOutletView .shwo-area,
+#shWayOutletView .shwo-route-card,
+#shWayOutletView .shwo-way,
+#shWayOutletView .shwo-outlet,
+#shWayOutletView .shwo-location-card {
+  border: 1px solid rgba(0, 220, 255, 0.58) !important;
+  box-shadow: 
+    0 0 12px rgba(0, 190, 255, 0.20),
+    inset 0 0 12px rgba(0, 160, 255, 0.08) !important;
+}
+
+/* 3. ရွှေရောင် Title နှင့် Crown Badge Effect */
+#shWayOutletView .shwo-title {
+  background: linear-gradient(180deg, #fff3b0 0%, #ffd700 50%, #e09f1f 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.45));
+}
+
+#shWayOutletView .shwo-mark {
+  border: 1.5px solid rgba(255, 215, 0, 0.65) !important;
+  background: linear-gradient(145deg, rgba(255, 215, 0, 0.22), rgba(0, 180, 255, 0.18)) !important;
+  color: #ffd700 !important;
+  box-shadow: 0 0 14px rgba(255, 200, 0, 0.28) !important;
+}
+
+/* 4. ခလုတ်များ ပိုကြွလာစေရန် (+ Add Area / + Add Outlet) */
+#shWayOutletView .shwo-btn {
+  background: linear-gradient(180deg, #00c6ff 0%, #0072ff 100%) !important;
+  border: 1px solid #80e5ff !important;
+  box-shadow: 0 0 15px rgba(0, 198, 255, 0.55) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+/* 5. Search Input Glow */
+#shWayOutletView .shwo-search {
+  border: 1px solid rgba(0, 215, 255, 0.55) !important;
+  box-shadow: inset 0 0 10px rgba(0, 180, 255, 0.12);
+}
+
+/* 6. အောက်ခြေ Gold Pro Footer Banner */
+#shWayOutletView .shwo-footer-note {
+  margin-top: 16px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 215, 0, 0.45);
+  background: linear-gradient(90deg, rgba(255, 215, 0, 0.04), rgba(255, 215, 0, 0.16), rgba(255, 215, 0, 0.04));
+  color: #ffd700 !important;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.4px;
+  text-shadow: 0 0 8px rgba(255, 200, 0, 0.35);
+}
