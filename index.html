@@ -508,6 +508,208 @@ if ('serviceWorker' in navigator) {
     }
   });
 }
+ /* =========================================
+   SH SALES REP PRO — PREMIUM NEON UI
+   SALES PAGE DESIGN OVERRIDE
+========================================= */
+
+#salesRepPage {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 12px;
+  color: #eaf6ff;
+}
+
+#salesRepPage .topbar {
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+#salesRepPage .saved-toggle {
+  background: linear-gradient(135deg, #102c48, #075985) !important;
+  border: 1px solid rgba(34,211,238,.45) !important;
+  box-shadow: 0 0 18px rgba(6,182,212,.15);
+  border-radius: 14px !important;
+}
+
+#salesRepPage header {
+  padding: 22px 12px 18px;
+  text-align: center;
+}
+
+#salesRepPage header h1 {
+  color: #67e8f9;
+  letter-spacing: 1.5px;
+  text-shadow: 0 0 16px rgba(34,211,238,.35);
+  font-weight: 900;
+}
+
+#salesRepPage .date {
+  color: #94a3b8;
+}
+
+#salesRepPage .products {
+  gap: 14px;
+}
+
+#salesRepPage .card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    145deg,
+    rgba(15,35,59,.98),
+    rgba(7,18,34,.98)
+  ) !important;
+  border: 1px solid rgba(56,189,248,.22) !important;
+  border-radius: 20px !important;
+  box-shadow:
+    0 12px 30px rgba(0,0,0,.25),
+    inset 0 1px rgba(255,255,255,.04);
+  padding: 17px !important;
+}
+
+#salesRepPage .card:first-child {
+  border-color: rgba(250,204,21,.35) !important;
+}
+
+#salesRepPage .card:first-child h2 {
+  color: #facc15 !important;
+  text-shadow: 0 0 12px rgba(250,204,21,.2);
+}
+
+#salesRepPage .card.ruby {
+  border-color: rgba(251,113,133,.35) !important;
+}
+
+#salesRepPage .card.ruby h2 {
+  color: #fb7185 !important;
+}
+
+#salesRepPage input {
+  background: rgba(2,12,25,.85) !important;
+  color: #e0f2fe !important;
+  border: 1px solid rgba(56,189,248,.25) !important;
+  border-radius: 11px !important;
+  min-height: 42px;
+  transition: .2s ease;
+}
+
+#salesRepPage input:focus {
+  border-color: #22d3ee !important;
+  box-shadow: 0 0 0 3px rgba(34,211,238,.12);
+  outline: none;
+}
+
+#salesRepPage .total,
+#salesRepPage .section {
+  background: linear-gradient(
+    145deg,
+    rgba(12,31,52,.96),
+    rgba(5,16,31,.96)
+  ) !important;
+  border: 1px solid rgba(56,189,248,.2) !important;
+  border-radius: 17px !important;
+  box-shadow: 0 8px 22px rgba(0,0,0,.2);
+}
+
+#salesRepPage .section {
+  padding: 16px !important;
+  margin-top: 14px;
+}
+
+#salesRepPage .section h3 {
+  color: #67e8f9;
+  letter-spacing: .5px;
+}
+
+#salesRepPage .cashrow {
+  border-bottom: 1px solid rgba(148,163,184,.12);
+  padding: 9px 0;
+}
+
+#salesRepPage .cash-amount {
+  color: #a5f3fc;
+  font-weight: 800;
+}
+
+#salesRepPage .grand {
+  background: linear-gradient(
+    135deg,
+    rgba(8,145,178,.22),
+    rgba(8,47,73,.65)
+  ) !important;
+  border: 1px solid rgba(34,211,238,.45) !important;
+  border-radius: 17px !important;
+  box-shadow: 0 0 20px rgba(6,182,212,.1);
+}
+
+#salesRepPage .result {
+  border: 1px solid rgba(56,189,248,.2);
+  border-radius: 14px;
+  background: rgba(2,12,25,.55);
+}
+
+#salesRepPage .actions button {
+  border-radius: 13px !important;
+  font-weight: 800;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+
+#salesRepPage .actions button:active {
+  transform: scale(.97);
+}
+
+#salesRepPage .actions button:not(.reset) {
+  background: linear-gradient(135deg,#0891b2,#06b6d4) !important;
+  box-shadow: 0 5px 18px rgba(6,182,212,.2);
+}
+
+#salesRepPage .actions button.reset {
+  background: linear-gradient(135deg,#334155,#1e293b) !important;
+  border: 1px solid rgba(148,163,184,.2);
+}
+
+#salesRepPage .drawer {
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  background: rgba(3,12,25,.97) !important;
+  border-left: 1px solid rgba(34,211,238,.2);
+  box-shadow: -15px 0 45px rgba(0,0,0,.4);
+}
+
+#salesRepPage .saved-item {
+  background: rgba(15,35,59,.8);
+  border: 1px solid rgba(56,189,248,.18);
+  border-radius: 13px;
+  margin-bottom: 10px;
+}
+
+#salesRepPage .toast {
+  border: 1px solid rgba(34,211,238,.35);
+  box-shadow: 0 8px 25px rgba(0,0,0,.35);
+  border-radius: 12px;
+}
+
+#salesRepPage button:focus-visible {
+  outline: 2px solid #67e8f9;
+  outline-offset: 3px;
+}
+
+@media(max-width:420px) {
+  #salesRepPage {
+    padding: 9px;
+  }
+
+  #salesRepPage .card,
+  #salesRepPage .section {
+    padding: 13px !important;
+  }
+
+  #salesRepPage header h1 {
+    font-size: 23px;
+  }
+ }
 </script>
  <script src="./js/way-outlet.js"></script>
 </body>
