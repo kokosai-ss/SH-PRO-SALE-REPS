@@ -387,6 +387,62 @@ const denominations=[10000,5000,1000,500,200,100,50];
 const HISTORY_KEY='sh_sale_rep_history_v1';
 const DRAFT_KEY='sh_sale_rep_data';
 
+// Persistent Storage + IndexedDB Mirror (App ပိတ်/ရှင်းလည်း မပျောက်အောင်)
+const SHVault=(function(){
+ const DB_NAME='sh_sale_rep_vault_db';
+ const STORE_NAME='kv_backup';
+ function openDB(){
+  return new Promise((resolve,reject)=>{
+   if(!window.indexedDB)return reject(new Error('No IDB'));
+   const req=indexedDB.open(DB_NAME,1);
+   req.onupgradeneeded=e=>{
+    const db=e.target.result;
+    if(!db.objectStoreNames.contains(STORE_NAME))db.createObjectStore(STORE_NAME);
+   };
+   req.onsuccess=e=>resolve(e.target.result);
+   req.onerror=e=>reject(e.target.error);
+  });
+ }
+ async function put(key,val){
+  try{
+   const db=await openDB();
+   await new Promise((res,rej)=>{
+    const tx=db.transaction(STORE_NAME,'readwrite');
+    tx.objectStore(STORE_NAME).put(val,key);
+    tx.oncomplete=()=>res();
+    tx.onerror=()=>rej(tx.error);
+   });
+  }catch(e){}
+ }
+ async function get(key){
+  try{
+   const db=await openDB();
+   return await new Promise((res,rej)=>{
+    const tx=db.transaction(STORE_NAME,'readonly');
+    const req=tx.objectStore(STORE_NAME).get(key);
+    req.onsuccess=()=>res(req.result);
+    req.onerror=()=>rej(req.error);
+   });
+  }catch(e){return null;}
+ }
+ async function remove(key){
+  try{
+   const db=await openDB();
+   await new Promise((res,rej)=>{
+    const tx=db.transaction(STORE_NAME,'readwrite');
+    tx.objectStore(STORE_NAME).delete(key);
+    tx.oncomplete=()=>res();
+    tx.onerror=()=>rej(tx.error);
+   });
+  }catch(e){}
+ }
+ if(navigator.storage&&navigator.storage.persist){
+  navigator.storage.persist().catch(()=>{});
+ }
+ return {put,get,remove};
+})();
+window.SHVault=SHVault;
+
 const cashInputs=document.getElementById('cashInputs');
 
 denominations.forEach(value=>{
@@ -477,7 +533,9 @@ function getHistory(){
 }
 
 function setHistory(list){
- localStorage.setItem(HISTORY_KEY,JSON.stringify(list));
+ const serialized=JSON.stringify(list);
+ localStorage.setItem(HISTORY_KEY,serialized);
+ SHVault.put(HISTORY_KEY,serialized);
  renderHistory();
 }
 
@@ -510,7 +568,9 @@ function renderHistory(){
 function saveData(){
  const values={};
  ids.forEach(id=>values[id]=document.getElementById(id).value);
- localStorage.setItem(DRAFT_KEY,JSON.stringify(values));
+ const draftStr=JSON.stringify(values);
+ localStorage.setItem(DRAFT_KEY,draftStr);
+ SHVault.put(DRAFT_KEY,draftStr);
 
  const s=getSummary();
  const now=new Date();
@@ -554,6 +614,7 @@ function resetData(){
  if(!confirm('လက်ရှိစာရင်းအားလုံး ဖျက်မှာသေချာပါသလား?'))return;
  ids.forEach(id=>document.getElementById(id).value='');
  localStorage.removeItem(DRAFT_KEY);
+ SHVault.remove(DRAFT_KEY);
  calculate();
 }
 
@@ -567,6 +628,31 @@ function loadData(){
      document.getElementById(id).value=data[id];
    });
   }catch(e){}
+ }
+}
+
+async function restoreFromVaultIfNeeded(){
+ const curHist=localStorage.getItem(HISTORY_KEY);
+ if(!curHist||curHist==='[]'){
+  const vaultHist=await SHVault.get(HISTORY_KEY);
+  if(vaultHist&&vaultHist!=='[]'){
+   localStorage.setItem(HISTORY_KEY,vaultHist);
+   renderHistory();
+  }
+ }else{
+  SHVault.put(HISTORY_KEY,curHist);
+ }
+
+ const curDraft=localStorage.getItem(DRAFT_KEY);
+ if(!curDraft){
+  const vaultDraft=await SHVault.get(DRAFT_KEY);
+  if(vaultDraft){
+   localStorage.setItem(DRAFT_KEY,vaultDraft);
+   loadData();
+   calculate();
+  }
+ }else{
+  SHVault.put(DRAFT_KEY,curDraft);
  }
 }
 
@@ -603,6 +689,7 @@ document.getElementById('today').textContent=
 loadData();
 calculate();
 renderHistory();
+restoreFromVaultIfNeeded();
 
 // SH SALE REP PRO - OFFLINE REGISTRATION
 if ('serviceWorker' in navigator) {
