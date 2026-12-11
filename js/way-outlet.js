@@ -1,8 +1,9 @@
-/* SH Sales Rep Pro — Way & Outlet Management v2.3 (Neon Gold UI)
+/* SH Sales Rep Pro — Way & Outlet Management v2.4 (Neon Gold UI)
    Fixed routes: O1-O4 and A1-A4.
    Hierarchy: Area > Fixed Way (1-8) > Custom Location/Area > Outlets.
    Independent local data storage with IndexedDB mirror & History vault,
-   Excel (.xlsx) backup/restore, GPS address lookup, Clear Visit Data & Channel presets. */
+   Excel (.xlsx) backup/restore, GPS lookup for Area/Location & Address,
+   Clear Visit Data & Channel presets. */
 (function () {
   "use strict";
 
@@ -944,7 +945,13 @@
 
   function addLocation() {
     showForm("Add New Area / Location", [
-      { name: "name", label: "Area / Location Name", placeholder: "ဥပမာ - နေရာရိုက်ပါ", required: true }
+      {
+        type: "locationGps",
+        name: "name",
+        label: "Area / Location Name",
+        placeholder: "ဥပမာ - နေရာရိုက်ပါ သို့မဟုတ် 📍 GPS နှိပ်ပါ",
+        required: true
+      }
     ], values => {
       const name = (values.name || "").trim();
       if (!name) return;
@@ -958,6 +965,13 @@
         createdAt: new Date().toISOString()
       });
       if (saveData(data)) renderLocations(currentWayId, false);
+    }, formEl => {
+      bindSingleGpsButton(formEl, {
+        btnSelector: "#shwoLocGpsBtn",
+        inputSelector: '[name="name"]',
+        statusSelector: "#shwoLocGpsStatusNote",
+        defaultNote: "ကိုယ်တိုင်ရိုက်ထည့်နိုင်သလို 📍 GPS နှိပ်ပြီး ရောက်နေတဲ့နေရာ Auto ထည့်နိုင်သည်။"
+      });
     });
   }
 
@@ -967,12 +981,26 @@
     const loc = way && ensureWayLocations(way).find(item => item.id === locId);
     if (!loc) return;
     showForm("Edit Area / Location", [
-      { name: "name", label: "Area / Location Name", value: loc.name, required: true }
+      {
+        type: "locationGps",
+        name: "name",
+        label: "Area / Location Name",
+        value: loc.name,
+        placeholder: "ဥပမာ - နေရာရိုက်ပါ သို့မဟုတ် 📍 GPS နှိပ်ပါ",
+        required: true
+      }
     ], values => {
       const name = (values.name || "").trim();
       if (!name) return;
       loc.name = name;
       if (saveData(data)) renderLocations(currentWayId, false);
+    }, formEl => {
+      bindSingleGpsButton(formEl, {
+        btnSelector: "#shwoLocGpsBtn",
+        inputSelector: '[name="name"]',
+        statusSelector: "#shwoLocGpsStatusNote",
+        defaultNote: "ကိုယ်တိုင်ရိုက်ထည့်နိုင်သလို 📍 GPS နှိပ်ပြီး ရောက်နေတဲ့နေရာ Auto ထည့်နိုင်သည်။"
+      });
     });
   }
 
@@ -1116,6 +1144,17 @@
           </select>
         </label>`;
     }
+    if (field.type === "locationGps") {
+      return `
+        <div class="shwo-field-wrap">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span class="shwo-label" style="margin:0;">${esc(field.label)}${field.required ? " *" : ""}</span>
+            <button class="shwo-btn secondary" type="button" id="shwoLocGpsBtn" style="padding:4px 10px;font-size:12px;">📍 GPS</button>
+          </div>
+          <input class="shwo-field" name="${esc(field.name)}" id="${esc(field.id || "shwoLocationInput")}" type="text" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""} style="margin-top:6px;">
+          <span class="shwo-channel-auto-note" id="shwoLocGpsStatusNote">ကိုယ်တိုင်ရိုက်ထည့်နိုင်သလို 📍 GPS နှိပ်ပြီး ရောက်နေတဲ့နေရာ Auto ထည့်နိုင်သည်။</span>
+        </div>`;
+    }
     if (field.type === "addressGps") {
       return `
         <div class="shwo-field-wrap">
@@ -1137,15 +1176,15 @@
       </label>`;
   }
 
-  function bindGpsAddressButton(formEl) {
-    const gpsBtn = formEl.querySelector("#shwoGpsBtn");
-    const addrInput = formEl.querySelector('[name="address"]');
-    const statusNote = formEl.querySelector("#shwoGpsStatusNote");
-    if (!gpsBtn || !addrInput) return;
+  function bindSingleGpsButton(formEl, opts) {
+    const gpsBtn = formEl.querySelector(opts.btnSelector);
+    const targetInput = formEl.querySelector(opts.inputSelector);
+    const statusNote = formEl.querySelector(opts.statusSelector);
+    if (!gpsBtn || !targetInput) return;
 
-    gpsBtn.addEventListener("click", async () => {
+    gpsBtn.addEventListener("click", () => {
       if (!navigator.geolocation) {
-        if (statusNote) statusNote.textContent = "ဒီစက်မှာ GPS (Geolocation) မရပါ။ လိပ်စာကို ကိုယ်တိုင်ရိုက်ထည့်ပါ။";
+        if (statusNote) statusNote.textContent = "ဒီစက်မှာ GPS (Geolocation) မရပါ။ ကိုယ်တိုင်ရိုက်ထည့်ပါ။";
         return;
       }
 
@@ -1182,7 +1221,7 @@
             console.warn("Reverse geocode fallback to coordinates:", geoErr);
           }
 
-          addrInput.value = resolvedText;
+          targetInput.value = resolvedText;
           if (statusNote) statusNote.textContent = `ထည့်ပြီးပါပြီ: ${resolvedText}`;
           gpsBtn.disabled = false;
           gpsBtn.textContent = prevText;
@@ -1197,6 +1236,15 @@
         },
         { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
       );
+    });
+  }
+
+  function bindGpsAddressButton(formEl) {
+    bindSingleGpsButton(formEl, {
+      btnSelector: "#shwoGpsBtn",
+      inputSelector: '[name="address"]',
+      statusSelector: "#shwoGpsStatusNote",
+      defaultNote: "လိပ်စာကို ကိုယ်တိုင်ရိုက်နိုင်သလို 📍 GPS နှိပ်ပြီး လမ်း/နေရာ Auto ဆွဲထည့်နိုင်သည်။"
     });
   }
 
