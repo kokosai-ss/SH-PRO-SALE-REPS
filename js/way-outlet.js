@@ -1,13 +1,16 @@
-/* SH Sales Rep Pro — Way & Outlet Management v2.2 (Neon Gold UI)
+/* SH Sales Rep Pro — Way & Outlet Management v2.3 (Neon Gold UI)
    Fixed routes: O1-O4 and A1-A4.
    Hierarchy: Area > Fixed Way (1-8) > Custom Location/Area > Outlets.
-   Independent local data storage with IndexedDB mirror, Excel (.xlsx) backup/restore & Channel presets. */
+   Independent local data storage with IndexedDB mirror & History vault,
+   Excel (.xlsx) backup/restore, GPS address lookup, Clear Visit Data & Channel presets. */
 (function () {
   "use strict";
 
   const ROOT_ID = "shWayOutletView";
   const STORAGE_KEY = "sh_sales_rep_pro_way_outlet_v1";
   const RECOVERY_KEY = "sh_sales_rep_pro_way_outlet_recovery_v1";
+  const HISTORY_DB_NAME = "sh_sales_rep_pro_history_db_v1";
+  const HISTORY_STORE = "way_outlet_snapshots";
   const AREAS = ["O", "A"];
   const FIXED_WAYS = {
     O: ["O1", "O2", "O3", "O4"],
@@ -28,6 +31,7 @@
   let searchText = "";
   let moduleOpen = false;
   let viewStack = [];
+  let historyDbPromise = null;
 
   const $ = (selector, root) => (root || document).querySelector(selector);
   const esc = value => String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({
@@ -39,6 +43,78 @@
   }
 
   function getRoot() { return document.getElementById(ROOT_ID); }
+
+  function openHistoryDb() {
+    if (historyDbPromise) return historyDbPromise;
+    historyDbPromise = new Promise((resolve, reject) => {
+      if (!("indexedDB" in window)) {
+        return reject(new Error("IndexedDB not supported"));
+      }
+      const req = indexedDB.open(HISTORY_DB_NAME, 1);
+      req.onupgradeneeded = event => {
+        const db = event.target.result;
+        if (!db.objectStoreNames.contains(HISTORY_STORE)) {
+          const store = db.createObjectStore(HISTORY_STORE, { keyPath: "id" });
+          store.createIndex("savedAtTs", "savedAtTs", { unique: false });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error("IndexedDB open failed"));
+    });
+    return historyDbPromise;
+  }
+
+  async function getAllHistorySnapshots() {
+    const db = await openHistoryDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(HISTORY_STORE, "readonly");
+      const store = tx.objectStore(HISTORY_STORE);
+      const req = store.getAll();
+      req.onsuccess = () => {
+        const list = Array.isArray(req.result) ? req.result : [];
+        list.sort((a, b) => (b.savedAtTs || 0) - (a.savedAtTs || 0));
+        resolve(list);
+      };
+      req.onerror = () => reject(req.error || new Error("Read history failed"));
+    });
+  }
+
+  async function putHistorySnapshot(snapshot) {
+    const db = await openHistoryDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(HISTORY_STORE, "readwrite");
+      const store = tx.objectStore(HISTORY_STORE);
+      const req = store.put(snapshot);
+      req.onsuccess = () => resolve(true);
+      req.onerror = () => reject(req.error || new Error("Write history failed"));
+    });
+  }
+
+  async function deleteHistorySnapshot(snapshotId) {
+    const db = await openHistoryDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(HISTORY_STORE, "readwrite");
+      const store = tx.objectStore(HISTORY_STORE);
+      const req = store.delete(snapshotId);
+      req.onsuccess = () => resolve(true);
+      req.onerror = () => reject(req.error || new Error("Delete history failed"));
+    });
+  }
+
+  function formatReadableDateTime(dateObj) {
+    const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
+    if (Number.isNaN(d.getTime())) return String(dateObj || "");
+    const pad = n => String(n).padStart(2, "0");
+    const day = pad(d.getDate());
+    const month = pad(d.getMonth() + 1);
+    const year = d.getFullYear();
+    let hours = d.getHours();
+    const mins = pad(d.getMinutes());
+    const ampm = hours >= 12 ? "PM" : "AM";
+    hours = hours % 12;
+    if (hours === 0) hours = 12;
+    return `${day}/${month}/${year} • ${pad(hours)}:${mins} ${ampm}`;
+  }
 
   function loadData() {
     try {
@@ -292,6 +368,339 @@
     return String(labels[cleanCode] || DEFAULT_CHANNEL_LABELS[cleanCode] || "").trim();
   }
 
+  function clearOutletVisitFields(outlet) {
+    if (!outlet || typeof outlet !== "object") return false;
+    outlet.visitDate = "";
+    outlet.pg = "";
+    outlet.ruby = "";
+    outlet.notes = "";
+    return true;
+  }
+
+  async function clearWayVisitData(wayId) {
+    const data = ensureStructure(loadData());
+    const area = data.areas[currentArea];
+    const way = area && area.ways.find(w => w.id === wayId);
+    if (!way) return;
+
+    const locs = ensureWayLocations(way);
+    let outletCount = 0;
+    locs.forEach(loc => {
+      outletCount += (Array.isArray(loc.outlets) ? loc.outlets.length : 0);
+    });
+
+    const ok = await shwoConfirm(
+      `${way.name} ထဲက Outlet ${outletCount} ခုရဲ့ Visit Date, PG, Ruby, Notes တွေကို ရှင်းမှာ သေချာပါသလား။\n(ဆိုင်အမည်၊ Channel၊ Address၊ ဖုန်းနံပါတ်တွေ လုံးဝ မပျောက်ပါ)`,
+      `${way.name} Visit Data ရှင်းရန်`,
+      "Clear Visit Data"
+    );
+    if (!ok) return;
+
+    let cleared = 0;
+    locs.forEach(loc => {
+      if (!Array.isArray(loc.outlets)) return;
+      loc.outlets.forEach(outlet => {
+        if (clearOutletVisitFields(outlet)) cleared += 1;
+      });
+    });
+
+    if (saveData(data)) {
+      await shwoAlert(`${way.name} ရှိ Outlet ${cleared} ခု၏ Visit Date, PG, Ruby, Notes များကို ရှင်းပြီးပါပြီ။`, "ရှင်းလင်းပြီးပါပြီ");
+      renderLocations(wayId, false);
+    }
+  }
+
+  async function clearLocationVisitData(locationId) {
+    const data = ensureStructure(loadData());
+    const area = data.areas[currentArea];
+    const way = area && area.ways.find(w => w.id === currentWayId);
+    const loc = way && ensureWayLocations(way).find(l => l.id === locationId);
+    if (!loc) return;
+
+    const outlets = Array.isArray(loc.outlets) ? loc.outlets : [];
+    const ok = await shwoConfirm(
+      `"${loc.name}" (${way.name}) ထဲက Outlet ${outlets.length} ခုရဲ့ Visit Date, PG, Ruby, Notes တွေကို ရှင်းမှာ သေချာပါသလား။\n(ဆိုင်အမည်၊ Channel၊ Address၊ ဖုန်းနံပါတ်တွေ လုံးဝ မပျောက်ပါ)`,
+      `${loc.name} Visit Data ရှင်းရန်`,
+      "Clear Visit Data"
+    );
+    if (!ok) return;
+
+    outlets.forEach(outlet => clearOutletVisitFields(outlet));
+    if (saveData(data)) {
+      await shwoAlert(`"${loc.name}" ရှိ Outlet ${outlets.length} ခု၏ Visit Date, PG, Ruby, Notes များကို ရှင်းပြီးပါပြီ။`, "ရှင်းလင်းပြီးပါပြီ");
+      renderOutlets(locationId, false);
+    }
+  }
+
+  function buildAllWaysSnapshot(data) {
+    const waysSummary = [];
+    const entries = [];
+    let totalOutlets = 0;
+    let totalPg = 0;
+    let totalRuby = 0;
+
+    AREAS.forEach(areaCode => {
+      const area = data.areas[areaCode];
+      if (!area || !Array.isArray(area.ways)) return;
+      area.ways.forEach(way => {
+        const wayName = way.name || "";
+        let wayOutletCount = 0;
+        let wayPg = 0;
+        let wayRuby = 0;
+        const locs = ensureWayLocations(way);
+
+        locs.forEach(loc => {
+          const outlets = Array.isArray(loc.outlets) ? loc.outlets : [];
+          outlets.forEach(outlet => {
+            totalOutlets += 1;
+            wayOutletCount += 1;
+
+            const pgNum = parseFloat(outlet.pg);
+            const rubyNum = parseFloat(outlet.ruby);
+            if (!Number.isNaN(pgNum)) {
+              totalPg += pgNum;
+              wayPg += pgNum;
+            }
+            if (!Number.isNaN(rubyNum)) {
+              totalRuby += rubyNum;
+              wayRuby += rubyNum;
+            }
+
+            entries.push({
+              area: areaCode,
+              way: wayName,
+              location: loc.name || "General",
+              outletId: outlet.id || "",
+              outletName: outlet.name || "",
+              channel: String(outlet.channel || "").trim().toUpperCase(),
+              channelDesc: String(outlet.channelDesc || getChannelLabelForCode(outlet.channel, data) || "").trim(),
+              visitDate: outlet.visitDate || "",
+              pg: outlet.pg ?? "",
+              ruby: outlet.ruby ?? "",
+              notes: outlet.notes || ""
+            });
+          });
+        });
+
+        waysSummary.push({
+          way: wayName,
+          area: areaCode,
+          outlets: wayOutletCount,
+          pg: wayPg,
+          ruby: wayRuby
+        });
+      });
+    });
+
+    const now = new Date();
+    return {
+      id: makeId("snap"),
+      savedAtTs: now.getTime(),
+      savedAtIso: now.toISOString(),
+      savedAtLabel: formatReadableDateTime(now),
+      waysLabel: "O1–O4, A1–A4",
+      totalWays: waysSummary.length,
+      totalOutlets,
+      totalPg,
+      totalRuby,
+      waysSummary,
+      entries
+    };
+  }
+
+  async function saveAllWaysToHistory() {
+    const data = ensureStructure(loadData());
+    saveData(data);
+    const snapshot = buildAllWaysSnapshot(data);
+
+    try {
+      await putHistorySnapshot(snapshot);
+      await shwoAlert(
+        `Way အကုန် (O1–O4 မှ A1–A4 အထိ) ၏ မှတ်တမ်းကို History ထဲ သိမ်းပြီးပါပြီ။\nရက်စွဲ/အချိန်: ${snapshot.savedAtLabel}\nစုစုပေါင်း Outlet: ${snapshot.totalOutlets} | PG: ${snapshot.totalPg} | Ruby: ${snapshot.totalRuby}`,
+        "History သိမ်းပြီးပါပြီ"
+      );
+    } catch (err) {
+      console.error("Save snapshot error:", err);
+      await shwoAlert("History ထဲ သိမ်းဆည်းရာတွင် အခက်အခဲရှိနေပါသည်။", "History သိမ်းမရပါ");
+    }
+  }
+
+  async function openWayHistoryModal() {
+    const root = getRoot();
+    if (!root) return;
+    const old = $("#shwoHistoryModal", root);
+    if (old) old.remove();
+
+    let list = [];
+    try {
+      list = await getAllHistorySnapshots();
+    } catch (err) {
+      console.error(err);
+      await shwoAlert("History မှတ်တမ်းများ ဖတ်မရပါ။", "History");
+      return;
+    }
+
+    const backdrop = document.createElement("div");
+    backdrop.id = "shwoHistoryModal";
+    backdrop.className = "shwo-modal-backdrop";
+    backdrop.innerHTML = `
+      <div class="shwo-modal-card" style="max-width:680px;width:94%;max-height:85vh;display:flex;flex-direction:column;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+          <h4 class="shwo-modal-title" style="margin:0;">♛ WAY &amp; OUTLET HISTORY (O1–A4)</h4>
+          <button type="button" class="shwo-btn secondary" data-close-history="1" style="padding:5px 10px;">✕</button>
+        </div>
+        <div id="shwoHistoryListContainer" style="overflow-y:auto;flex:1;padding-right:2px;">
+          ${renderHistoryListHtml(list)}
+        </div>
+        <div id="shwoHistoryDetailContainer" style="display:none;overflow-y:auto;flex:1;padding-right:2px;"></div>
+      </div>
+    `;
+    root.appendChild(backdrop);
+
+    const listBox = $("#shwoHistoryListContainer", backdrop);
+    const detailBox = $("#shwoHistoryDetailContainer", backdrop);
+
+    const closeModal = () => backdrop.remove();
+    $("[data-close-history]", backdrop).addEventListener("click", closeModal);
+    backdrop.addEventListener("click", e => {
+      if (e.target === backdrop) closeModal();
+    });
+
+    backdrop.addEventListener("click", async e => {
+      const delBtn = e.target.closest("[data-del-snap]");
+      if (delBtn) {
+        e.stopPropagation();
+        const snapId = delBtn.dataset.delSnap;
+        const snapItem = list.find(s => s.id === snapId);
+        const ok = await shwoConfirm(
+          `"${snapItem ? snapItem.savedAtLabel : "ဒီမှတ်တမ်း"}" ကို History ထဲကနေ ဖျက်မှာ သေချာပါသလား။`,
+          "History ဖျက်ရန်",
+          "Delete"
+        );
+        if (!ok) return;
+        await deleteHistorySnapshot(snapId);
+        list = list.filter(s => s.id !== snapId);
+        listBox.innerHTML = renderHistoryListHtml(list);
+        if (detailBox.dataset.activeSnapId === snapId) {
+          detailBox.style.display = "none";
+          detailBox.innerHTML = "";
+          delete detailBox.dataset.activeSnapId;
+          listBox.style.display = "";
+        }
+        return;
+      }
+
+      const viewCard = e.target.closest("[data-view-snap]");
+      if (viewCard) {
+        const snapId = viewCard.dataset.viewSnap;
+        const snapItem = list.find(s => s.id === snapId);
+        if (!snapItem) return;
+        listBox.style.display = "none";
+        detailBox.style.display = "";
+        detailBox.dataset.activeSnapId = snapId;
+        detailBox.innerHTML = renderSnapshotDetailHtml(snapItem, "");
+        return;
+      }
+
+      if (e.target.closest("[data-back-to-history-list]")) {
+        detailBox.style.display = "none";
+        detailBox.innerHTML = "";
+        delete detailBox.dataset.activeSnapId;
+        listBox.style.display = "";
+      }
+    });
+
+    backdrop.addEventListener("input", e => {
+      if (e.target && e.target.id === "shwoSnapFilterInput") {
+        const snapId = detailBox.dataset.activeSnapId;
+        const snapItem = list.find(s => s.id === snapId);
+        if (!snapItem) return;
+        const q = e.target.value || "";
+        const filteredHtml = renderSnapshotEntriesRows(snapItem.entries || [], q);
+        const rowsWrap = $("#shwoSnapEntriesWrap", detailBox);
+        if (rowsWrap) rowsWrap.innerHTML = filteredHtml;
+      }
+    });
+  }
+
+  function renderHistoryListHtml(list) {
+    if (!Array.isArray(list) || !list.length) {
+      return `<div class="shwo-empty">History မှတ်တမ်း မရှိသေးပါ။ Way စာမျက်နှာမှာ <strong>Save</strong> နှိပ်ပြီး သိမ်းထားနိုင်ပါတယ်။</div>`;
+    }
+    return `
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        ${list.map(item => `
+          <div class="shwo-location-card" style="cursor:pointer;align-items:center;" data-view-snap="${esc(item.id)}">
+            <div class="shwo-location-main">
+              <strong style="color:#ffd84d;">${esc(item.savedAtLabel || formatReadableDateTime(item.savedAtTs))}</strong>
+              <small style="display:block;margin-top:3px;">
+                ${esc(item.waysLabel || "O1–O4, A1–A4")} · ${esc(item.totalOutlets ?? 0)} Outlets · PG: ${esc(item.totalPg ?? 0)} · Ruby: ${esc(item.totalRuby ?? 0)}
+              </small>
+            </div>
+            <span class="shwo-actions">
+              <button type="button" class="shwo-btn secondary" style="padding:5px 10px;font-size:12px;" data-view-snap="${esc(item.id)}">View</button>
+              <button type="button" class="shwo-icon-btn" title="Delete Snapshot" data-del-snap="${esc(item.id)}" style="color:#ff8a8a;font-weight:900;">✕</button>
+            </span>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+
+  function renderSnapshotEntriesRows(entries, query) {
+    const q = String(query || "").trim().toLowerCase();
+    const list = (Array.isArray(entries) ? entries : []).filter(row => {
+      if (!q) return true;
+      return [
+        row.way, row.location, row.outletName, row.channel, row.visitDate, row.pg, row.ruby, row.notes
+      ].join(" ").toLowerCase().includes(q);
+    });
+
+    if (!list.length) {
+      return `<div class="shwo-empty">ကိုက်ညီတဲ့ မှတ်တမ်း မတွေ့ပါ။</div>`;
+    }
+
+    return list.map(row => {
+      const pgShow = row.pg !== "" && row.pg !== undefined ? row.pg : "-";
+      const rubyShow = row.ruby !== "" && row.ruby !== undefined ? row.ruby : "-";
+      return `
+        <div style="border:1px solid rgba(255,216,77,0.22);border-radius:10px;padding:8px 10px;margin-bottom:7px;background:rgba(255,255,255,0.03);">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <strong>${esc(row.outletName)}</strong>
+            <span style="font-size:12px;color:#7dd3fc;font-weight:700;">${esc(row.way)} · ${esc(row.location)}</span>
+          </div>
+          <div style="font-size:12px;margin-top:4px;display:flex;flex-wrap:wrap;gap:10px;">
+            <span>PG: <strong style="color:#ffd84d;">${esc(pgShow)}</strong></span>
+            <span>Ruby: <strong style="color:#ffd84d;">${esc(rubyShow)}</strong></span>
+            ${row.visitDate ? `<span>Date: ${esc(row.visitDate)}</span>` : ""}
+          </div>
+          ${row.notes ? `<div style="font-size:12px;color:#cbd5e1;margin-top:3px;">✎ ${esc(row.notes)}</div>` : ""}
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderSnapshotDetailHtml(snap, filterQuery) {
+    return `
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+          <button type="button" class="shwo-btn secondary" data-back-to-history-list="1" style="padding:5px 10px;">← Back</button>
+          <span style="font-size:12px;color:#ffd84d;font-weight:700;">${esc(snap.savedAtLabel || "")}</span>
+        </div>
+        <div style="font-size:12px;margin-bottom:10px;padding:8px 10px;border-radius:10px;background:rgba(255,216,77,0.08);">
+          <strong>Summary (${esc(snap.waysLabel || "O1–A4")}):</strong>
+          ${esc(snap.totalOutlets ?? 0)} Outlets · Total PG: <strong>${esc(snap.totalPg ?? 0)}</strong> · Total Ruby: <strong>${esc(snap.totalRuby ?? 0)}</strong>
+        </div>
+        <div style="margin-bottom:10px;">
+          <input id="shwoSnapFilterInput" class="shwo-search" type="search" value="${esc(filterQuery || "")}" placeholder="Way (O1..A4) / Location / ဆိုင်အမည် / PG / Ruby ရှာရန်" style="width:100%;">
+        </div>
+        <div id="shwoSnapEntriesWrap">
+          ${renderSnapshotEntriesRows(snap.entries || [], filterQuery || "")}
+        </div>
+      </div>
+    `;
+  }
+
   function pushModuleState(view) {
     viewStack.push(view);
     try {
@@ -495,6 +904,11 @@
             <div><h3 class="shwo-section-title">${esc(way.name)} နေရာ/မြို့ စာရင်း</h3><div class="shwo-muted">ဥပမာ — နေရာရိုက်ပါ (ကိုယ်တိုင် ထည့်သွင်းပါ)</div></div>
             <span class="shwo-count">${locations.length} Areas</span>
           </div>
+          <div class="shwo-toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+            <button class="shwo-btn" type="button" data-action="save-way-history">Save (O1–A4)</button>
+            <button class="shwo-btn secondary" type="button" data-action="open-way-history">History</button>
+            <button class="shwo-btn secondary" type="button" data-clear-way-visit="${esc(way.id)}">Clear Visit Data</button>
+          </div>
           <div class="shwo-toolbar" style="margin-bottom:12px">
             <input class="shwo-search" id="shwoLocationSearch" type="search" placeholder="နေရာ / မြို့ အမည် ရှာရန်">
             <button class="shwo-btn" type="button" data-action="add-location">＋ Add Area</button>
@@ -611,6 +1025,9 @@
             <div><h3 class="shwo-section-title">${esc(loc.name)} Outlet List</h3><div class="shwo-muted">${esc(way.name)} အောက်ရှိ ဒီနေရာအတွက် ဆိုင်စာရင်း</div></div>
             <span class="shwo-count">${loc.outlets.length} Outlets</span>
           </div>
+          <div class="shwo-toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+            <button class="shwo-btn secondary" type="button" data-clear-location-visit="${esc(loc.id)}">Clear Visit Data</button>
+          </div>
           <div class="shwo-toolbar" style="margin-bottom:12px">
             <input class="shwo-search" id="shwoOutletSearch" type="search" placeholder="Outlet Name / Channel / Address / Contact ရှာရန်">
             <button class="shwo-btn" type="button" data-action="add-outlet">＋ Add Outlet</button>
@@ -699,6 +1116,17 @@
           </select>
         </label>`;
     }
+    if (field.type === "addressGps") {
+      return `
+        <div class="shwo-field-wrap">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span class="shwo-label" style="margin:0;">${esc(field.label)}${field.required ? " *" : ""}</span>
+            <button class="shwo-btn secondary" type="button" id="shwoGpsBtn" style="padding:4px 10px;font-size:12px;">📍 GPS</button>
+          </div>
+          <input class="shwo-field" name="${esc(field.name)}" id="${esc(field.id || "shwoAddressInput")}" type="text" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""} style="margin-top:6px;">
+          <span class="shwo-channel-auto-note" id="shwoGpsStatusNote">လိပ်စာကို ကိုယ်တိုင်ရိုက်နိုင်သလို 📍 GPS နှိပ်ပြီး လမ်း/နေရာ Auto ဆွဲထည့်နိုင်သည်။</span>
+        </div>`;
+    }
     return `
       <label class="shwo-field-wrap">
         <span class="shwo-label">${esc(field.label)}${field.required ? " *" : ""}</span>
@@ -707,6 +1135,69 @@
           : `<input class="shwo-field" name="${esc(field.name)}" ${field.id ? `id="${esc(field.id)}"` : ""} type="${esc(field.type || "text")}" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""}>`}
         ${field.helperText ? `<span class="shwo-channel-auto-note" ${field.helperId ? `id="${esc(field.helperId)}"` : ""}>${esc(field.helperText)}</span>` : ""}
       </label>`;
+  }
+
+  function bindGpsAddressButton(formEl) {
+    const gpsBtn = formEl.querySelector("#shwoGpsBtn");
+    const addrInput = formEl.querySelector('[name="address"]');
+    const statusNote = formEl.querySelector("#shwoGpsStatusNote");
+    if (!gpsBtn || !addrInput) return;
+
+    gpsBtn.addEventListener("click", async () => {
+      if (!navigator.geolocation) {
+        if (statusNote) statusNote.textContent = "ဒီစက်မှာ GPS (Geolocation) မရပါ။ လိပ်စာကို ကိုယ်တိုင်ရိုက်ထည့်ပါ။";
+        return;
+      }
+
+      gpsBtn.disabled = true;
+      const prevText = gpsBtn.textContent;
+      gpsBtn.textContent = "📍 ...";
+      if (statusNote) statusNote.textContent = "GPS နေရာ ရှာနေပါသည်...";
+
+      navigator.geolocation.getCurrentPosition(
+        async pos => {
+          const lat = pos.coords.latitude;
+          const lon = pos.coords.longitude;
+          const coordText = `GPS: ${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+          let resolvedText = coordText;
+
+          try {
+            const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`;
+            const resp = await fetch(url, { headers: { Accept: "application/json" } });
+            if (resp.ok) {
+              const info = await resp.json();
+              const a = info.address || {};
+              const parts = [
+                a.road || a.pedestrian || a.street || a.neighbourhood,
+                a.suburb || a.quarter || a.village,
+                a.city || a.town || a.county || a.state
+              ].filter(Boolean);
+              if (parts.length) {
+                resolvedText = parts.join(", ");
+              } else if (info.display_name) {
+                resolvedText = String(info.display_name).split(",").slice(0, 3).map(s => s.trim()).join(", ");
+              }
+            }
+          } catch (geoErr) {
+            console.warn("Reverse geocode fallback to coordinates:", geoErr);
+          }
+
+          addrInput.value = resolvedText;
+          if (statusNote) statusNote.textContent = `ထည့်ပြီးပါပြီ: ${resolvedText}`;
+          gpsBtn.disabled = false;
+          gpsBtn.textContent = prevText;
+        },
+        err => {
+          console.warn("Geolocation error:", err);
+          if (statusNote) {
+            statusNote.textContent = "GPS ယူမရပါ။ ဖုန်း Location (GPS) ဖွင့်ထားခြင်း ရှိ/မရှိ စစ်ပြီး ထပ်နှိပ်ပါ။";
+          }
+          gpsBtn.disabled = false;
+          gpsBtn.textContent = prevText;
+        },
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+      );
+    });
   }
 
   function getCurrentLocationObj(data) {
@@ -814,7 +1305,7 @@
     const fields = [
       { name: "name", label: "Outlet Name", placeholder: "ဆိုင်အမည်", required: true },
       ...buildChannelFields(currentData, null),
-      { name: "address", label: "Address", placeholder: "ဆိုင်လိပ်စာ" },
+      { type: "addressGps", name: "address", label: "Address", placeholder: "ဆိုင်လိပ်စာ" },
       { name: "contact", label: "Contact Number", placeholder: "ဖုန်းနံပါတ်", type: "tel" },
       { name: "visitDate", label: "Visit Date", type: "date" },
       {
@@ -860,6 +1351,7 @@
       if (saveData(data)) renderOutlets(currentLocationId, false);
     }, formEl => {
       bindChannelAutoForm(formEl, currentData, "CC", "", getChannelLabelForCode("CC", currentData));
+      bindGpsAddressButton(formEl);
     });
   }
 
@@ -878,7 +1370,7 @@
     const fields = [
       { name: "name", label: "Outlet Name", value: outlet.name, required: true },
       ...buildChannelFields(data, outlet),
-      { name: "address", label: "Address", value: outlet.address },
+      { type: "addressGps", name: "address", label: "Address", value: outlet.address },
       { name: "contact", label: "Contact Number", value: outlet.contact, type: "tel" },
       { name: "visitDate", label: "Visit Date", value: outlet.visitDate, type: "date" },
       {
@@ -919,6 +1411,7 @@
       if (saveData(freshData)) renderOutlets(currentLocationId, false);
     }, formEl => {
       bindChannelAutoForm(formEl, data, selectVal, customVal, descVal);
+      bindGpsAddressButton(formEl);
     });
   }
 
@@ -1232,6 +1725,8 @@
     const target = event.target.closest("button, [data-location]");
     if (!target || !root || !root.contains(target)) return;
 
+    if (target.dataset.clearWayVisit) return clearWayVisitData(target.dataset.clearWayVisit);
+    if (target.dataset.clearLocationVisit) return clearLocationVisitData(target.dataset.clearLocationVisit);
     if (target.dataset.editLocation) return editLocation(target.dataset.editLocation);
     if (target.dataset.deleteLocation) return deleteLocation(target.dataset.deleteLocation);
     if (target.dataset.location) return renderLocationsOrOutlets(target.dataset.location);
@@ -1246,6 +1741,8 @@
       case "back-sales": goBack(); break;
       case "open-sales": showSalesRepPage(); break;
       case "go-ways-home": renderHome(true); break;
+      case "save-way-history": saveAllWaysToHistory(); break;
+      case "open-way-history": openWayHistoryModal(); break;
       case "add-location": addLocation(); break;
       case "add-outlet": addOutlet(); break;
       case "cancel-form": {
