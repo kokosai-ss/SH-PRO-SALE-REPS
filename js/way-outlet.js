@@ -1,7 +1,7 @@
 /* SH Sales Rep Pro — Way & Outlet Management v2.2 (Neon Gold UI)
    Fixed routes: O1-O4 and A1-A4.
    Hierarchy: Area > Fixed Way (1-8) > Custom Location/Area > Outlets.
-   Independent local data storage with backup/restore & Channel presets. */
+   Independent local data storage with IndexedDB mirror, Excel (.xlsx) backup/restore & Channel presets. */
 (function () {
   "use strict";
 
@@ -67,11 +67,47 @@
       const serialized = JSON.stringify(data);
       localStorage.setItem(RECOVERY_KEY, serialized);
       localStorage.setItem(STORAGE_KEY, serialized);
+      if (window.SHVault && typeof window.SHVault.put === "function") {
+        window.SHVault.put(STORAGE_KEY, serialized);
+      }
       return true;
     } catch (error) {
       console.error("SH Way & Outlet: save failed.", error);
       shwoAlert("ဖုန်းထဲမှာ Data သိမ်းလို့မရပါ။ Storage နေရာလွတ်ကို စစ်ပေးပါ။", "Storage သတိပေးချက်");
       return false;
+    }
+  }
+
+  async function restoreWayDataFromVaultIfNeeded() {
+    if (!window.SHVault || typeof window.SHVault.get !== "function") return;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      let hasLocal = false;
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.areas) {
+          const totalOutlets = AREAS.reduce((sum, code) => {
+            const ways = (parsed.areas[code] && parsed.areas[code].ways) || [];
+            return sum + ways.reduce((s, w) => s + countWayOutlets(w), 0);
+          }, 0);
+          if (totalOutlets > 0) hasLocal = true;
+        }
+      }
+      if (!hasLocal) {
+        const vaultSerialized = await window.SHVault.get(STORAGE_KEY);
+        if (vaultSerialized) {
+          const vParsed = JSON.parse(vaultSerialized);
+          if (vParsed && vParsed.areas) {
+            localStorage.setItem(RECOVERY_KEY, vaultSerialized);
+            localStorage.setItem(STORAGE_KEY, vaultSerialized);
+            if (!currentArea) renderHome(false);
+          }
+        }
+      } else if (raw) {
+        window.SHVault.put(STORAGE_KEY, raw);
+      }
+    } catch (e) {
+      console.warn("SH Way & Outlet: vault sync skipped.", e);
     }
   }
 
@@ -1277,6 +1313,7 @@
     window.addEventListener("popstate", handlePopState);
     ensureStructure(loadData());
     renderHome(false);
+    restoreWayDataFromVaultIfNeeded();
   }
 
   window.SHWayOutlet = {
