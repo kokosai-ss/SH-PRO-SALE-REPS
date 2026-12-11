@@ -357,7 +357,7 @@
             <button class="shwo-btn secondary" type="button" data-action="back-sales">← Sales</button>
             <button class="shwo-btn secondary" type="button" data-action="export-backup">Backup</button>
             <button class="shwo-btn secondary" type="button" data-action="import-backup">Restore</button>
-            <input class="shwo-file-input" id="shwoBackupFile" type="file" accept="application/json,.json">
+            <input class="shwo-file-input" id="shwoBackupFile" type="file" accept=".xlsx,.xls,.json,application/json">
           </div>
         </header>
         <section class="shwo-panel">
@@ -928,46 +928,234 @@
   async function exportBackup() {
     const data = ensureStructure(loadData());
     saveData(data);
-    const backup = { app: "SH Sales Rep Pro", module: "Way & Outlet Management", formatVersion: 2.2, exportedAt: new Date().toISOString(), data };
-    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+
+    if (typeof XLSX === "undefined") {
+      await shwoAlert("Excel library (XLSX) မပွင့်သေးပါ။ Internet ဖွင့်ပြီး page ကို reload လုပ်ကြည့်ပါ။", "Excel Export");
+      return;
+    }
+
+    const rows = [];
+    AREAS.forEach(areaCode => {
+      const area = data.areas[areaCode];
+      if (!area || !Array.isArray(area.ways)) return;
+      area.ways.forEach(way => {
+        const locs = ensureWayLocations(way);
+        locs.forEach(loc => {
+          const outlets = Array.isArray(loc.outlets) ? loc.outlets : [];
+          if (!outlets.length) {
+            rows.push({
+              Area: areaCode,
+              Way: way.name,
+              Location: loc.name,
+              Outlet_ID: "",
+              Outlet_Name: "",
+              Channel: "",
+              Channel_Description: "",
+              PG: "",
+              Ruby: "",
+              Visit_Date: "",
+              Address: "",
+              Contact: "",
+              Notes: ""
+            });
+          } else {
+            outlets.forEach(outlet => {
+              const chCode = String(outlet.channel || "").trim().toUpperCase();
+              const chDesc = String(outlet.channelDesc || getChannelLabelForCode(chCode, data) || "").trim();
+              rows.push({
+                Area: areaCode,
+                Way: way.name,
+                Location: loc.name,
+                Outlet_ID: outlet.id || "",
+                Outlet_Name: outlet.name || "",
+                Channel: chCode,
+                Channel_Description: chDesc,
+                PG: outlet.pg ?? "",
+                Ruby: outlet.ruby ?? "",
+                Visit_Date: outlet.visitDate || "",
+                Address: outlet.address || "",
+                Contact: outlet.contact || "",
+                Notes: outlet.notes || ""
+              });
+            });
+          }
+        });
+      });
+    });
+
+    const wb = XLSX.utils.book_new();
+    const wsOutlets = XLSX.utils.json_to_sheet(rows);
+    wsOutlets["!cols"] = [
+      { wch: 8 }, { wch: 8 }, { wch: 28 }, { wch: 22 }, { wch: 26 },
+      { wch: 10 }, { wch: 24 }, { wch: 8 }, { wch: 8 }, { wch: 14 },
+      { wch: 24 }, { wch: 16 }, { wch: 24 }
+    ];
+    XLSX.utils.book_append_sheet(wb, wsOutlets, "Outlets");
+
+    const chRows = Object.entries(data.channelLabels || {}).map(([code, desc]) => ({
+      Channel_Code: String(code || "").toUpperCase(),
+      Channel_Description: String(desc || "")
+    }));
+    const wsChannels = XLSX.utils.json_to_sheet(chRows);
+    XLSX.utils.book_append_sheet(wb, wsChannels, "Channels");
+
+    const fileName = "SH_Way_Outlet_Backup_" + new Date().toISOString().slice(0, 10) + ".xlsx";
+    const wbOut = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+    const blob = new Blob([wbOut], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    });
+
+    try {
+      const fileObj = new File([blob], fileName, { type: blob.type });
+      if (navigator.canShare && navigator.canShare({ files: [fileObj] }) && navigator.share) {
+        await navigator.share({
+          title: fileName,
+          text: "SH Sales Rep Pro — Way & Outlet Excel Backup",
+          files: [fileObj]
+        });
+        return;
+      }
+    } catch (shareErr) {
+      if (shareErr && shareErr.name === "AbortError") return;
+      console.warn("Share fallback to download:", shareErr);
+    }
+
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "SH_Way_Outlet_Backup_" + new Date().toISOString().slice(0, 10) + ".json";
+    link.download = fileName;
     document.body.appendChild(link);
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
-    await shwoAlert("Backup ဖိုင် ထုတ်ပေးလိုက်ပါပြီ။ Downloads ထဲမှာ သိမ်းထားပါ။", "Backup ပြီးပါပြီ");
+    await shwoAlert("Excel (.xlsx) Backup ဖိုင် ထုတ်ပေးလိုက်ပါပြီ။ Downloads / Excel ထဲမှာ ကြည့်နိုင်ပါတယ်။", "Backup ပြီးပါပြီ");
+  }
+
+  function buildDataFromRows(outletRows, channelRows) {
+    const fresh = ensureStructure({ areas: {}, channelLabels: { ...DEFAULT_CHANNEL_LABELS } });
+
+    if (Array.isArray(channelRows)) {
+      channelRows.forEach(r => {
+        const code = String(r.Channel_Code || r.channel || "").trim().toUpperCase();
+        const desc = String(r.Channel_Description || r.channelDesc || "").trim();
+        if (code && desc) fresh.channelLabels[code] = desc;
+      });
+    }
+
+    const locMap = new Map();
+
+    (outletRows || []).forEach(r => {
+      const rawArea = String(r.Area || r.area || "").trim().toUpperCase();
+      const rawWay = String(r.Way || r.way || "").trim().toUpperCase();
+      const areaCode = AREAS.includes(rawArea)
+        ? rawArea
+        : (rawWay.startsWith("A") ? "A" : "O");
+
+      const areaObj = fresh.areas[areaCode];
+      const wayObj = areaObj.ways.find(w => w.name === rawWay || w.id === "fixed_" + rawWay) || areaObj.ways[0];
+      if (!wayObj) return;
+
+      const locName = String(r.Location || r.location || "").trim();
+      const outletName = String(r.Outlet_Name || r.name || "").trim();
+
+      if (!locName && !outletName) return;
+
+      const finalLocName = locName || "General";
+      const locKey = areaCode + "::" + wayObj.id + "::" + finalLocName.toLowerCase();
+      let locObj = locMap.get(locKey);
+      if (!locObj) {
+        locObj = ensureWayLocations(wayObj).find(l => String(l.name || "").trim().toLowerCase() === finalLocName.toLowerCase());
+        if (!locObj) {
+          locObj = {
+            id: makeId("loc"),
+            name: finalLocName,
+            outlets: [],
+            createdAt: new Date().toISOString()
+          };
+          ensureWayLocations(wayObj).push(locObj);
+        }
+        locMap.set(locKey, locObj);
+      }
+
+      if (outletName) {
+        const chCode = String(r.Channel || r.channel || "").trim().toUpperCase();
+        const chDesc = String(r.Channel_Description || r.channelDesc || getChannelLabelForCode(chCode, fresh) || "").trim();
+        if (chCode && chDesc) fresh.channelLabels[chCode] = chDesc;
+
+        locObj.outlets.push({
+          id: String(r.Outlet_ID || r.id || "").trim() || makeId("outlet"),
+          name: outletName,
+          channel: chCode,
+          channelDesc: chDesc,
+          address: String(r.Address || r.address || "").trim(),
+          contact: String(r.Contact || r.contact || "").trim(),
+          visitDate: String(r.Visit_Date || r.visitDate || "").trim(),
+          pg: r.PG === "" || r.PG == null ? "" : String(r.PG).trim(),
+          ruby: r.Ruby === "" || r.Ruby == null ? "" : String(r.Ruby).trim(),
+          notes: String(r.Notes || r.notes || "").trim(),
+          createdAt: new Date().toISOString()
+        });
+      }
+    });
+
+    return ensureStructure(fresh);
   }
 
   function importBackup(file) {
     if (!file) return;
+    const fileName = String(file.name || "").toLowerCase();
+    const isExcel = fileName.endsWith(".xlsx") || fileName.endsWith(".xls");
+
     const reader = new FileReader();
     reader.onload = async function () {
       try {
-        const parsed = JSON.parse(String(reader.result || ""));
-        const payload = parsed && parsed.data ? parsed.data : parsed;
-        if (!payload || typeof payload !== "object" || !payload.areas || typeof payload.areas !== "object") throw new Error("Invalid backup");
+        let nextData = null;
+
+        if (isExcel) {
+          if (typeof XLSX === "undefined") {
+            await shwoAlert("Excel library (XLSX) မပွင့်သေးပါ။ Internet ဖွင့်ပြီး page ကို reload လုပ်ကြည့်ပါ။", "Excel Restore");
+            return;
+          }
+          const dataArr = new Uint8Array(reader.result);
+          const wb = XLSX.read(dataArr, { type: "array" });
+          const outletSheetName = wb.SheetNames.includes("Outlets") ? "Outlets" : wb.SheetNames[0];
+          if (!outletSheetName) throw new Error("Empty workbook");
+
+          const outletRows = XLSX.utils.sheet_to_json(wb.Sheets[outletSheetName], { defval: "" });
+          const channelRows = wb.SheetNames.includes("Channels")
+            ? XLSX.utils.sheet_to_json(wb.Sheets["Channels"], { defval: "" })
+            : [];
+
+          nextData = buildDataFromRows(outletRows, channelRows);
+        } else {
+          const parsed = JSON.parse(String(reader.result || ""));
+          const payload = parsed && parsed.data ? parsed.data : parsed;
+          if (!payload || typeof payload !== "object" || !payload.areas || typeof payload.areas !== "object") {
+            throw new Error("Invalid backup");
+          }
+          nextData = ensureStructure(JSON.parse(JSON.stringify(payload)));
+        }
+
         const ok = await shwoConfirm(
-          "Backup ထဲက Way & Outlet Data နဲ့ လက်ရှိ Module Data ကို အစားထိုးမှာ သေချာပါသလား။",
+          "Backup ဖိုင်ထဲက Way & Outlet Data နဲ့ လက်ရှိ Module Data ကို အစားထိုးမှာ သေချာပါသလား။",
           "Backup ပြန်ထည့်ရန်",
           "Restore"
         );
         if (!ok) return;
-        const clean = JSON.parse(JSON.stringify(payload));
-        ensureStructure(clean);
-        if (saveData(clean)) {
+
+        if (saveData(nextData)) {
           await shwoAlert("Backup ပြန်လည်ထည့်သွင်းပြီးပါပြီ။", "Restore ပြီးပါပြီ");
           renderHome(false);
         }
       } catch (error) {
         console.error(error);
-        await shwoAlert("Backup ဖိုင် မမှန်ကန်ပါ။ SH Way & Outlet Backup JSON ဖိုင်ကို ရွေးပေးပါ။", "Backup ဖိုင် မှားနေသည်");
+        await shwoAlert("Backup ဖိုင် မမှန်ကန်ပါ။ SH Way & Outlet (.xlsx သို့မဟုတ် .json) ဖိုင်ကို ရွေးပေးပါ။", "Backup ဖိုင် မှားနေသည်");
       }
     };
+
     reader.onerror = () => shwoAlert("ဖိုင်ကို ဖတ်လို့မရပါ။", "ဖိုင် ဖတ်မရပါ");
-    reader.readAsText(file);
+    if (isExcel) reader.readAsArrayBuffer(file);
+    else reader.readAsText(file);
   }
 
   function renderView(view) {
