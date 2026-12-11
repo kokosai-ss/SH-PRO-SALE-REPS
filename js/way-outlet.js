@@ -265,6 +265,60 @@
     }
   }
 
+  function bottomNavMarkup(activeKey) {
+    const salesIcon3D = `
+      <span class="shwo-nav-3d gold-3d" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M5 9h14l-1.2 10.5a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 9Z" fill="#fff8d6" stroke="#5c2d00" stroke-width="1.3"/>
+          <path d="M8.5 9V6.8a3.5 3.5 0 0 1 7 0V9" stroke="#5c2d00" stroke-width="1.7" stroke-linecap="round"/>
+          <circle cx="12" cy="14.5" r="2.2" fill="#d97706"/>
+        </svg>
+      </span>`;
+
+    const waysIcon3D = `
+      <span class="shwo-nav-3d" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M4 7.5 10 5l4 2 6-2.5v12L14 17l-4-2-6 2.5v-12Z" fill="#e6faff" stroke="#00357a" stroke-width="1.3" stroke-linejoin="round"/>
+        </svg>
+      </span>`;
+
+    const backupIcon3D = `
+      <span class="shwo-nav-3d" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M12 4v10m0 0-3.5-3.5M12 14l3.5-3.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M5 17.5v1a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-1" stroke="#c8f4ff" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </span>`;
+
+    const restoreIcon3D = `
+      <span class="shwo-nav-3d" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M12 15V5m0 0-3.5 3.5M12 5l3.5 3.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M5 17.5v1a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-1" stroke="#c8f4ff" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </span>`;
+
+    return `
+      <nav class="shwo-bottom-nav" aria-label="Primary Navigation">
+        <button class="shwo-nav-btn ${activeKey === "sales" ? "is-active" : ""}" type="button" data-action="open-sales">
+          ${salesIcon3D}
+          <span>Sales</span>
+        </button>
+        <button class="shwo-nav-btn ${activeKey === "ways" ? "is-active" : ""}" type="button" data-action="go-ways-home">
+          ${waysIcon3D}
+          <span>Way</span>
+        </button>
+        <button class="shwo-nav-btn" type="button" data-action="export-backup">
+          ${backupIcon3D}
+          <span>Backup</span>
+        </button>
+        <button class="shwo-nav-btn" type="button" data-action="import-backup">
+          ${restoreIcon3D}
+          <span>Restore</span>
+        </button>
+      </nav>`;
+  }
+
   function openTab() {
     const root = getRoot();
     if (!root) {
@@ -320,9 +374,10 @@
               </button>`;
             }).join("")}
           </div>
-          <p class="shwo-footer-note">★ SH SALES REP PRO ★ · O1–O4 နှင့် A1–A4 Way ရှစ်ခု · နေရာခွဲ၍ Outlet စာရင်း သိမ်းဆည်းနိုင်သည်</p>
+          <p class="shwo-footer-note">★ SH SALES REP PRO ★ · O1–O4 နှင့် A1–A4 Way ရှစ်ခု နေရာခွဲ၍ Outlet စာရင်း သိမ်းဆည်းနိုင်သည်</p>
         </section>
-      </div>`;
+      </div>
+      ${bottomNavMarkup("ways")}`;
   }
 
   function renderWays(areaCode, pushHistory) {
@@ -369,7 +424,8 @@
           </div>
           <p class="shwo-footer-note">★ SH SALES REP PRO ★ · ${areaCode} Area Route Management</p>
         </section>
-      </div>`;
+      </div>
+      ${bottomNavMarkup("ways")}`;
   }
 
   function renderLocations(wayId, pushHistory) {
@@ -410,7 +466,8 @@
           <div class="shwo-list" id="shwoLocationList">${locationMarkup(locations)}</div>
           <p class="shwo-footer-note">★ SH SALES REP PRO ★ · ${esc(way.name)} Area List</p>
         </section>
-      </div>`;
+      </div>
+      ${bottomNavMarkup("ways")}`;
   }
 
   function locationMarkup(locations) {
@@ -525,7 +582,8 @@
           <div class="shwo-list" id="shwoOutletList">${outletMarkup(loc.outlets)}</div>
           <p class="shwo-footer-note">★ SH SALES REP PRO ★ · ${esc(loc.name)} Outlet Records</p>
         </section>
-      </div>`;
+      </div>
+      ${bottomNavMarkup("ways")}`;
   }
 
   function sanitizePhone(phone) {
@@ -962,6 +1020,8 @@
     switch (target.dataset.action) {
       case "back": goBack(); break;
       case "back-sales": goBack(); break;
+      case "open-sales": showSalesRepPage(); break;
+      case "go-ways-home": renderHome(true); break;
       case "add-location": addLocation(); break;
       case "add-outlet": addOutlet(); break;
       case "cancel-form": {
