@@ -724,12 +724,16 @@
 
   // Sync active tab highlight on the existing bottom bar
   function syncExternalBottomBar(activeTab) {
-    document.querySelectorAll("nav button, .bottom-nav button, .nav-bar button, .tab-bar button, footer button").forEach(btn => {
+    if (typeof window.setActiveNav === "function") {
+      window.setActiveNav(activeTab);
+    }
+    document.querySelectorAll(".sh-bottom-nav .sh-nav-btn, nav button, .bottom-nav button, .nav-bar button, .tab-bar button, footer button").forEach(btn => {
+      const navKey = (btn.dataset && btn.dataset.nav) ? btn.dataset.nav.toLowerCase() : "";
       const label = (btn.textContent || "").trim().toLowerCase();
-      if (label === "sales") {
+      if (navKey === "sales" || (!navKey && label === "sales")) {
         btn.classList.toggle("active", activeTab === "sales");
         btn.classList.toggle("is-active", activeTab === "sales");
-      } else if (label === "way" || label === "ways") {
+      } else if (navKey === "ways" || (!navKey && (label === "way" || label === "ways"))) {
         btn.classList.toggle("active", activeTab === "ways");
         btn.classList.toggle("is-active", activeTab === "ways");
       }
@@ -772,11 +776,7 @@
             <h2 class="shwo-title">WAY &amp; OUTLET MANAGEMENT</h2>
             <p class="shwo-subtitle">Sales &amp; Outlet Management · Offline Route Records</p>
           </div>
-          <div class="shwo-header-tools">
-            <button class="shwo-btn secondary" type="button" data-action="open-sales">← Sales</button>
-            <button class="shwo-btn secondary" type="button" data-action="export-backup">Backup</button>
-            <button class="shwo-btn secondary" type="button" data-action="import-backup">Restore</button>
-          </div>
+          <div class="shwo-mark">♛</div>
         </header>
         <section class="shwo-panel">
           <div class="shwo-section-head">
@@ -1556,7 +1556,7 @@
     saveData(data);
 
     if (typeof XLSX === "undefined") {
-      await shwoAlert("Excel library (XLSX) မပွင့်သေးပါ။ Internet ဖွင့်ပြီး page ကို reload လုပ်ကြည့်ပါ။", "Excel Export");
+      await shwoAlert("Excel library (XLSX) မပွင့်သေးပါ။ Internet / VPN ဖွင့်ပြီး page ကို reload လုပ်ကြည့်ပါ။", "Excel Export");
       return;
     }
 
@@ -1739,7 +1739,7 @@
 
         if (isExcel) {
           if (typeof XLSX === "undefined") {
-            await shwoAlert("Excel library (XLSX) မပွင့်သေးပါ။ Internet ဖွင့်ပြီး page ကို reload လုပ်ကြည့်ပါ။", "Excel Restore");
+            await shwoAlert("Excel library (XLSX) မပွင့်သေးပါ။ Internet / VPN ဖွင့်ပြီး page ကို reload လုပ်ကြည့်ပါ။", "Excel Restore");
             return;
           }
           const dataArr = new Uint8Array(reader.result);
@@ -1870,7 +1870,6 @@
     } else if (action === "go-ways-home" || action === "open-way" || text === "way" || text === "ways" || text === "way & outlet") {
       openTab();
     } else if (action === "export-backup" || text === "backup") {
-      // Only intercept if inside Way & Outlet view, or if no separate Sales backup handler exists
       if (moduleOpen || !target.onclick) {
         exportBackup();
       }
