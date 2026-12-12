@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#041022">
+<meta name="theme-color" content="#040d1b">
 <title>SH Sale Rep Pro</title>
  <link rel="manifest" href="./manifest.json">
  <link rel="stylesheet" href="./css/way-outlet.css">
@@ -18,16 +18,74 @@ html,body{
 body{
  margin:0;
  min-height:100vh;
- background-color:#030b17;
+ background-color:#040d1b;
  background-image:
-  radial-gradient(ellipse 85% 40% at 50% -5%, rgba(0, 215, 255, 0.28), transparent 70%),
-  radial-gradient(ellipse 65% 40% at 88% 40%, rgba(0, 145, 255, 0.22), transparent 65%),
-  radial-gradient(ellipse 70% 45% at 12% 82%, rgba(0, 200, 255, 0.20), transparent 65%),
-  linear-gradient(180deg, #06162f 0%, #030b17 55%, #041227 100%);
+  radial-gradient(ellipse 80% 40% at 50% -8%, rgba(0, 185, 255, 0.12), transparent 70%),
+  linear-gradient(180deg, #07162c 0%, #040d1b 55%, #051224 100%);
  color:#eaf6ff;
  font-family:'Pyidaungsu', Arial, sans-serif;
- padding:12px;
+ padding:12px 12px 68px;
  overflow-x:hidden;
+}
+
+/* Splash Screen (Full Image + Continue Button) */
+#splashScreen{
+ position:fixed;
+ inset:0;
+ z-index:2000;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:flex-end;
+ padding:24px 18px 34px;
+ background:#030914;
+ transition:opacity 0.25s ease;
+}
+#splashScreen.is-hidden{
+ opacity:0;
+ pointer-events:none;
+ display:none;
+}
+.splash-img{
+ position:fixed;
+ inset:0;
+ width:100%;
+ height:100%;
+ object-fit:cover;
+ object-position:center;
+ z-index:0;
+}
+.splash-scrim{
+ position:fixed;
+ inset:0;
+ z-index:1;
+ background:linear-gradient(180deg, rgba(3,9,20,0.06) 0%, rgba(3,9,20,0.18) 65%, rgba(3,9,20,0.78) 100%);
+}
+.splash-actions{
+ position:relative;
+ z-index:2;
+ width:100%;
+ max-width:340px;
+ display:flex;
+ justify-content:center;
+}
+.splash-continue-btn{
+ width:100%;
+ padding:13px 20px;
+ border-radius:13px;
+ border:1px solid rgba(135, 232, 255, 0.55);
+ background:linear-gradient(180deg, #00a8e8 0%, #0a5fd6 100%);
+ color:#ffffff;
+ font-size:15px;
+ font-weight:800;
+ letter-spacing:0.6px;
+ cursor:pointer;
+ box-shadow:0 6px 18px rgba(0, 0, 0, 0.5);
+ text-shadow:none;
+ transition:transform 0.14s ease;
+}
+.splash-continue-btn:active{
+ transform:scale(0.97);
 }
 
 .topbar{
@@ -35,191 +93,189 @@ body{
  margin-bottom:8px;
 }
 .saved-toggle{
- background:linear-gradient(145deg, rgba(12, 42, 74, 0.92), rgba(6, 20, 39, 0.96));
- color:#67e8ff;
- border:1px solid rgba(0, 215, 255, 0.55);
+ background:linear-gradient(145deg, rgba(12, 38, 68, 0.94), rgba(6, 19, 37, 0.97));
+ color:#7ce8ff;
+ border:1px solid rgba(56, 189, 248, 0.36);
  border-radius:999px;
- padding:7px 14px;font-size:12px;font-weight:bold;
+ padding:6px 12px;font-size:11px;font-weight:bold;
  cursor:pointer;display:inline-flex;align-items:center;gap:6px;
- box-shadow:0 0 12px rgba(0, 190, 255, 0.22), inset 0 0 8px rgba(0, 180, 255, 0.1);
- transition:transform 0.16s ease, box-shadow 0.16s ease;
+ box-shadow:0 3px 10px rgba(0, 0, 0, 0.25);
+ text-shadow:none;
+ transition:transform 0.14s ease;
 }
 .saved-toggle:active{
  transform:scale(0.97);
- box-shadow:0 0 18px rgba(0, 225, 255, 0.45);
 }
 
-header{text-align:center;margin:6px 0 16px}
+header{text-align:center;margin:6px 0 14px}
 header h1{
- background:linear-gradient(180deg, #fff5bd 0%, #ffd700 52%, #e29d18 100%);
+ background:linear-gradient(180deg, #fff4b8 0%, #f5c828 55%, #d69415 100%);
  -webkit-background-clip:text;
  -webkit-text-fill-color:transparent;
- filter:drop-shadow(0 0 10px rgba(255, 210, 0, 0.35));
- font-size:24px;font-weight:800;letter-spacing:0.5px;margin:0;
+ filter:none;
+ font-size:23px;font-weight:800;letter-spacing:0.5px;margin:0;
 }
 header p{
- color:#8adfff;font-size:11px;letter-spacing:2px;margin:5px 0 0;font-weight:600;
+ color:#8ecae6;font-size:11px;letter-spacing:1.8px;margin:4px 0 0;font-weight:600;
 }
 .date{
- color:#a8d2ec;font-size:13px;text-align:center;margin-bottom:15px;
- text-shadow:0 0 8px rgba(0, 190, 255, 0.2);
+ color:#a8d2ec;font-size:12px;text-align:center;margin-bottom:14px;
+ text-shadow:none;
 }
 
 .products{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .card{
- background:linear-gradient(145deg, rgba(16, 46, 82, 0.94), rgba(6, 19, 38, 0.97));
- border:1px solid rgba(0, 215, 255, 0.52);
- border-radius:16px;padding:12px;min-width:0;
- box-shadow:0 0 14px rgba(0, 185, 255, 0.2), inset 0 0 12px rgba(0, 165, 255, 0.08);
+ background:linear-gradient(145deg, rgba(15, 42, 74, 0.95), rgba(6, 18, 36, 0.98));
+ border:1px solid rgba(56, 189, 248, 0.32);
+ border-radius:15px;padding:12px;min-width:0;
+ box-shadow:0 5px 14px rgba(0, 0, 0, 0.24);
 }
 .card h2{
- font-size:17px;margin:0 0 12px;
- color:#ffd84d;
- text-shadow:0 0 9px rgba(255, 210, 50, 0.32);
+ font-size:16px;margin:0 0 10px;
+ color:#ffd447;
+ text-shadow:none;
 }
 .card.ruby{
- border-color:rgba(255, 100, 126, 0.45);
- box-shadow:0 0 14px rgba(255, 80, 115, 0.16), inset 0 0 12px rgba(255, 80, 115, 0.06);
+ border-color:rgba(251, 113, 133, 0.32);
 }
 .card.ruby h2{
- color:#ff6e88;
- text-shadow:0 0 9px rgba(255, 100, 126, 0.32);
+ color:#ff758f;
+ text-shadow:none;
 }
 
-label{display:block;font-size:11px;color:#b4d2e8;margin:10px 0 5px}
+label{display:block;font-size:11px;color:#b4d2e8;margin:9px 0 4px}
 input{
  width:100%;min-width:0;
- background:rgba(3, 14, 29, 0.88);
- border:1px solid rgba(0, 195, 255, 0.38);border-radius:9px;
- color:#ffffff;padding:10px 7px;font-size:14px;outline:none;
- transition:border-color 0.16s ease, box-shadow 0.16s ease;
+ background:rgba(3, 13, 27, 0.9);
+ border:1px solid rgba(56, 189, 248, 0.28);border-radius:9px;
+ color:#ffffff;padding:9px 7px;font-size:14px;outline:none;
+ transition:border-color 0.14s ease;
 }
 input:focus{
- border-color:#38e4ff;
- box-shadow:0 0 10px rgba(0, 220, 255, 0.35);
+ border-color:#38bdf8;
+ box-shadow:0 0 0 2px rgba(56, 189, 248, 0.14);
 }
 
 .total{
- margin-top:12px;padding:10px 6px;
- background:rgba(3, 15, 31, 0.9);
- border:1px solid rgba(0, 200, 255, 0.25);
+ margin-top:11px;padding:9px 6px;
+ background:rgba(3, 14, 29, 0.92);
+ border:1px solid rgba(56, 189, 248, 0.20);
  border-radius:10px;text-align:center;
 }
 .total small{display:block;color:#9bc0d8;font-size:10px;white-space:nowrap}
 .total strong{
- display:block;color:#42f0be;font-size:16px;margin-top:5px;white-space:nowrap;
- text-shadow:0 0 8px rgba(66, 240, 190, 0.28);
+ display:block;color:#3de5b5;font-size:15px;margin-top:4px;white-space:nowrap;
+ text-shadow:none;
 }
 .ruby .total strong{
- color:#ff889e;
- text-shadow:0 0 8px rgba(255, 136, 158, 0.28);
+ color:#ff859b;
+ text-shadow:none;
 }
 
 .section{
- background:linear-gradient(145deg, rgba(15, 44, 78, 0.94), rgba(6, 19, 38, 0.97));
- border:1px solid rgba(0, 210, 255, 0.48);
- border-radius:16px;padding:13px;margin-top:14px;
- box-shadow:0 0 14px rgba(0, 185, 255, 0.18), inset 0 0 12px rgba(0, 165, 255, 0.07);
+ background:linear-gradient(145deg, rgba(14, 40, 70, 0.95), rgba(6, 18, 36, 0.98));
+ border:1px solid rgba(56, 189, 248, 0.28);
+ border-radius:15px;padding:12px;margin-top:12px;
+ box-shadow:0 5px 14px rgba(0, 0, 0, 0.22);
 }
 .section h3{
- margin:0 0 12px;color:#5ce3ff;font-size:15px;
- text-shadow:0 0 8px rgba(0, 210, 255, 0.3);
+ margin:0 0 10px;color:#66dcff;font-size:14px;
+ text-shadow:none;
 }
 
 .cashrow{
  display:grid;
  grid-template-columns:minmax(0,1fr) 65px minmax(0,1fr);
- align-items:center;gap:7px;margin:10px 0;
+ align-items:center;gap:7px;margin:8px 0;
 }
 .cashrow span{font-size:12px;color:#dff2ff}
-.cashrow input{text-align:center;padding:10px 3px;font-size:13px}
+.cashrow input{text-align:center;padding:9px 3px;font-size:13px}
 .cash-amount{
- text-align:right;color:#42f0be;
+ text-align:right;color:#3de5b5;
  font-size:12px;font-weight:bold;overflow-wrap:anywhere;
 }
 
 .grand{
  text-align:center;
- background:rgba(3, 15, 31, 0.92);
- border:1px solid rgba(0, 215, 255, 0.32);
- padding:14px;border-radius:12px;margin-top:10px;
- box-shadow:inset 0 0 12px rgba(0, 180, 255, 0.1);
+ background:rgba(3, 14, 29, 0.92);
+ border:1px solid rgba(56, 189, 248, 0.24);
+ padding:12px;border-radius:11px;margin-top:8px;
 }
 .grand small{color:#a9cde4;font-size:11px;letter-spacing:0.4px}
 .grand strong{
- display:block;font-size:22px;color:#43f2c2;margin-top:5px;
- text-shadow:0 0 10px rgba(67, 242, 194, 0.3);
+ display:block;font-size:20px;color:#3de5b5;margin-top:4px;
+ text-shadow:none;
 }
 
 .result{
- text-align:center;padding:14px;
- background:rgba(3, 15, 31, 0.92);
- border:1px solid rgba(0, 200, 255, 0.28);
- border-radius:12px;
+ text-align:center;padding:12px;
+ background:rgba(3, 14, 29, 0.92);
+ border:1px solid rgba(56, 189, 248, 0.22);
+ border-radius:11px;
 }
-.result strong{font-size:22px;display:block;margin-top:8px}
-.status{font-size:14px;font-weight:bold;margin-top:10px}
-.ok{color:#3cf0ad;text-shadow:0 0 8px rgba(60, 240, 173, 0.28)}
-.short{color:#ff6b81;text-shadow:0 0 8px rgba(255, 107, 129, 0.28)}
-.over{color:#ffd25a;text-shadow:0 0 8px rgba(255, 210, 90, 0.28)}
+.result strong{font-size:20px;display:block;margin-top:6px}
+.status{font-size:13px;font-weight:bold;margin-top:8px;text-shadow:none}
+.ok{color:#3ce8a8}
+.short{color:#ff6b81}
+.over{color:#ffd25a}
 
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 button{
- border:0;border-radius:11px;padding:13px;
- background:linear-gradient(180deg, #00c6ff 0%, #0072ff 100%);
- color:#ffffff;font-weight:bold;font-size:14px;
+ border:0;border-radius:10px;padding:11px;
+ background:linear-gradient(180deg, #00a6e6 0%, #0b5fd6 100%);
+ color:#ffffff;font-weight:bold;font-size:13px;
  cursor:pointer;
- border:1px solid rgba(130, 232, 255, 0.65);
- box-shadow:0 0 14px rgba(0, 195, 255, 0.42);
- transition:transform 0.15s ease, box-shadow 0.15s ease;
+ border:1px solid rgba(125, 225, 255, 0.42);
+ box-shadow:0 3px 10px rgba(0, 0, 0, 0.25);
+ text-shadow:none;
+ transition:transform 0.14s ease;
 }
 button:active{
  transform:scale(0.97);
- box-shadow:0 0 20px rgba(0, 220, 255, 0.65);
 }
 button.reset{
- background:linear-gradient(145deg, rgba(24, 48, 76, 0.95), rgba(13, 27, 45, 0.98));
+ background:linear-gradient(145deg, rgba(22, 44, 70, 0.95), rgba(12, 25, 42, 0.98));
  color:#dceeff;
- border:1px solid rgba(130, 185, 225, 0.35);
- box-shadow:0 4px 12px rgba(0, 0, 0, 0.25);
+ border:1px solid rgba(130, 185, 225, 0.28);
+ box-shadow:0 3px 8px rgba(0, 0, 0, 0.22);
 }
 
 footer{
  text-align:center;
- color:#ffd84d;
- font-size:11px;font-weight:700;letter-spacing:0.6px;
- margin:18px 0 10px;
- padding:8px 12px;
+ color:#f3cf4c;
+ font-size:11px;font-weight:700;letter-spacing:0.5px;
+ margin:14px 0 8px;
+ padding:7px 10px;
  border-radius:10px;
- border:1px solid rgba(255, 215, 0, 0.42);
- background:linear-gradient(90deg, rgba(255, 215, 0, 0.04), rgba(255, 215, 0, 0.15), rgba(255, 215, 0, 0.04));
- text-shadow:0 0 8px rgba(255, 200, 0, 0.3);
+ border:1px solid rgba(255, 210, 50, 0.28);
+ background:linear-gradient(90deg, rgba(255, 210, 50, 0.03), rgba(255, 210, 50, 0.10), rgba(255, 210, 50, 0.03));
+ text-shadow:none;
 }
 
 .drawer-backdrop{
  position:fixed;inset:0;background:rgba(2,8,16,0.72);
  backdrop-filter:blur(3px);
- opacity:0;pointer-events:none;transition:opacity 0.22s ease;
+ opacity:0;pointer-events:none;transition:opacity 0.2s ease;
  z-index:40;
 }
 .drawer-backdrop.open{opacity:1;pointer-events:auto}
 .drawer{
  position:fixed;top:0;right:0;height:100vh;width:min(86vw,350px);
  background:linear-gradient(160deg, #0b223d 0%, #051121 100%);
- border-left:1px solid rgba(0, 215, 255, 0.5);
- box-shadow:-8px 0 28px rgba(0, 0, 0, 0.55);
- transform:translateX(100%);transition:transform 0.25s ease;
+ border-left:1px solid rgba(56, 189, 248, 0.36);
+ box-shadow:-8px 0 24px rgba(0, 0, 0, 0.5);
+ transform:translateX(100%);transition:transform 0.22s ease;
  z-index:50;display:flex;flex-direction:column;padding:14px;
 }
 .drawer.open{transform:translateX(0)}
 .drawer-head{
  display:flex;justify-content:space-between;align-items:center;
- padding-bottom:10px;border-bottom:1px solid rgba(0, 200, 255, 0.28);
+ padding-bottom:10px;border-bottom:1px solid rgba(56, 189, 248, 0.24);
 }
-.drawer-head h3{margin:0;color:#5ce3ff;font-size:16px}
+.drawer-head h3{margin:0;color:#66dcff;font-size:15px}
 .close-btn{
  background:rgba(16, 45, 76, 0.9);color:#d6ecff;padding:6px 11px;
- border-radius:8px;font-size:13px;border:1px solid rgba(0, 200, 255, 0.35);
+ border-radius:8px;font-size:13px;border:1px solid rgba(56, 189, 248, 0.3);
  box-shadow:none;
 }
 .drawer-list{
@@ -232,7 +288,7 @@ footer{
 }
 .saved-item{
  background:rgba(12, 35, 62, 0.92);
- border:1px solid rgba(0, 200, 255, 0.35);
+ border:1px solid rgba(56, 189, 248, 0.28);
  border-radius:12px;padding:11px;
 }
 .saved-time{font-size:11px;color:#9fc0d6;margin-bottom:6px}
@@ -240,39 +296,39 @@ footer{
  display:flex;justify-content:space-between;align-items:center;
  gap:8px;font-size:12px;margin-bottom:6px;
 }
-.saved-amounts strong{color:#43f2c2;font-size:14px}
+.saved-amounts strong{color:#3de5b5;font-size:14px}
 .saved-status{font-size:12px;font-weight:bold;margin-bottom:9px}
 .saved-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .mini-btn{
  padding:8px;font-size:12px;border-radius:8px;
 }
 .mini-btn.load{
- background:linear-gradient(180deg, #00c6ff 0%, #0072ff 100%);
+ background:linear-gradient(180deg, #00a6e6 0%, #0b5fd6 100%);
  color:#ffffff;
 }
 .mini-btn.del{
  background:rgba(68, 22, 36, 0.9);
  color:#ff889d;
- border:1px solid rgba(255, 100, 126, 0.45);
+ border:1px solid rgba(251, 113, 133, 0.35);
  box-shadow:none;
 }
 
 .toast{
- position:fixed;left:50%;bottom:20px;
- transform:translate(-50%,16px);
+ position:fixed;left:50%;bottom:58px;
+ transform:translate(-50%,14px);
  background:linear-gradient(145deg, #0c354d, #071e2e);
  color:#6ef7c8;
- border:1px solid rgba(0, 225, 255, 0.55);
+ border:1px solid rgba(56, 189, 248, 0.42);
  border-radius:999px;
- padding:10px 18px;font-size:13px;font-weight:bold;
- box-shadow:0 0 16px rgba(0, 200, 255, 0.35);
- opacity:0;pointer-events:none;transition:all 0.22s ease;
- z-index:60;white-space:nowrap;
+ padding:8px 16px;font-size:12px;font-weight:bold;
+ box-shadow:0 6px 16px rgba(0, 0, 0, 0.4);
+ opacity:0;pointer-events:none;transition:all 0.2s ease;
+ z-index:980;white-space:nowrap;
 }
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
 @media(max-width:350px){
- body{padding:7px}
+ body{padding:7px 7px 66px}
  .products{gap:5px}
  .card{padding:8px}
  .card h2{font-size:14px}
@@ -282,6 +338,15 @@ footer{
 </style>
 </head>
 <body>
+<!-- Splash Screen -->
+<div id="splashScreen" role="dialog" aria-label="Welcome Screen">
+ <img src="./splash.jpg" alt="SH Sales Rep Pro" class="splash-img">
+ <div class="splash-scrim"></div>
+ <div class="splash-actions">
+  <button type="button" class="splash-continue-btn" onclick="dismissSplash()">Continue</button>
+ </div>
+</div>
+
 <main id="salesRepPage">
 <div class="topbar">
  <button type="button" class="saved-toggle"
@@ -368,6 +433,46 @@ footer{
 </div>
 
 <footer>SH SALE REP PRO • VERSION 1.3</footer>
+
+<!-- Slim Bottom Nav Bar on Sales Page -->
+<nav class="sh-bottom-nav" aria-label="Primary Navigation">
+ <button type="button" class="sh-nav-btn is-active" onclick="showSalesPage()">
+  <span class="sh-nav-icon">
+   <svg viewBox="0 0 24 24" fill="none">
+    <path d="M5 17L10 12L13.5 15.5L19 9" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M15 9H19V13" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+   </svg>
+  </span>
+  <span>Sales</span>
+ </button>
+ <button type="button" class="sh-nav-btn" onclick="SHWayOutlet.openTab()">
+  <span class="sh-nav-icon">
+   <svg viewBox="0 0 24 24" fill="none">
+    <path d="M12 21C12 21 19 14.8 19 9.8C19 5.9 15.9 3 12 3C8.1 3 5 5.9 5 9.8C5 14.8 12 21 12 21Z" stroke="#ffffff" stroke-width="2.1"/>
+    <circle cx="12" cy="9.8" r="2.5" fill="#ffffff"/>
+   </svg>
+  </span>
+  <span>Way</span>
+ </button>
+ <button type="button" class="sh-nav-btn" onclick="triggerSalesBackup()">
+  <span class="sh-nav-icon gold-icon">
+   <svg viewBox="0 0 24 24" fill="none">
+    <path d="M12 4V14M12 14L8 10M12 14L16 10" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M5 17V19C5 20.1 5.9 21 7 21H17C18.1 21 19 20.1 19 19V17" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+   </svg>
+  </span>
+  <span>Backup</span>
+ </button>
+ <button type="button" class="sh-nav-btn" onclick="triggerSalesRestore()">
+  <span class="sh-nav-icon gold-icon">
+   <svg viewBox="0 0 24 24" fill="none">
+    <path d="M12 15V5M12 5L8 9M12 5L16 9" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M5 17V19C5 20.1 5.9 21 7 21H17C18.1 21 19 20.1 19 19V17" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+   </svg>
+  </span>
+  <span>Restore</span>
+ </button>
+</nav>
 </main>
 
 <section id="shWayOutletView" style="display:none"></section>
@@ -386,6 +491,37 @@ footer{
 const denominations=[10000,5000,1000,500,200,100,50];
 const HISTORY_KEY='sh_sale_rep_history_v1';
 const DRAFT_KEY='sh_sale_rep_data';
+
+function dismissSplash(){
+ const el=document.getElementById('splashScreen');
+ if(el){
+  el.classList.add('is-hidden');
+ }
+}
+
+function showSalesPage(){
+ const wayView=document.getElementById('shWayOutletView');
+ const salesPage=document.getElementById('salesRepPage');
+ if(wayView)wayView.style.display='none';
+ if(salesPage)salesPage.style.display='';
+ window.scrollTo({top:0,behavior:'instant'});
+}
+
+function triggerSalesBackup(){
+ if(window.SHWayOutlet&&typeof window.SHWayOutlet.exportBackup==='function'){
+  window.SHWayOutlet.exportBackup();
+ }else if(window.SHWayOutlet&&typeof window.SHWayOutlet.openTab==='function'){
+  window.SHWayOutlet.openTab();
+ }
+}
+
+function triggerSalesRestore(){
+ if(window.SHWayOutlet&&typeof window.SHWayOutlet.triggerRestore==='function'){
+  window.SHWayOutlet.triggerRestore();
+ }else if(window.SHWayOutlet&&typeof window.SHWayOutlet.openTab==='function'){
+  window.SHWayOutlet.openTab();
+ }
+}
 
 // Persistent Storage + IndexedDB Mirror (App ပိတ်/ရှင်းလည်း မပျောက်အောင်)
 const SHVault=(function(){
