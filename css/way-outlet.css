@@ -347,3 +347,266 @@
   min-height: 38px !important;padding: 8px 13px !important;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;text-shadow: none !important;
 }
+/* Full-Screen Live GPS Map & Neon Card Toast */
+.shwo-fullmap-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1600;
+  display: flex;
+  flex-direction: column;
+  background: #040d1b;
+}
+
+.shwo-fullmap-topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: linear-gradient(180deg, rgba(8, 25, 50, 0.98), rgba(4, 14, 30, 0.98));
+  border-bottom: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.shwo-fullmap-back {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 10px;
+  font-size: 18px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.shwo-fullmap-head-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.shwo-fullmap-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: #ffd84d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shwo-fullmap-sub {
+  font-size: 11px;
+  color: #7dd3fc;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shwo-fullmap-save-btn {
+  padding: 8px 15px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 800;
+  background: linear-gradient(180deg, #06b6d4 0%, #0284c7 100%);
+  color: #ffffff;
+  border: 1px solid rgba(125, 211, 252, 0.65);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.35);
+  flex-shrink: 0;
+}
+
+.shwo-fullmap-canvas-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.shwo-fullmap-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.shwo-fullmap-controls {
+  position: absolute;
+  right: 12px;
+  bottom: 14px;
+  z-index: 450;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shwo-fullmap-float-btn {
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 800;
+  background: rgba(6, 20, 40, 0.94);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.shwo-fullmap-bottombar {
+  padding: 9px 12px env(safe-area-inset-bottom, 10px);
+  background: linear-gradient(180deg, rgba(4, 14, 30, 0.98), rgba(7, 22, 44, 0.99));
+  border-top: 1px solid rgba(56, 189, 248, 0.30);
+}
+
+.shwo-fullmap-coord-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #e2f1ff;
+  flex-wrap: wrap;
+}
+
+.shwo-fullmap-hint {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-top: 4px;
+}
+
+/* Live Blue Dot Marker */
+.shwo-bluedot-wrap {
+  position: relative;
+}
+
+.shwo-bluedot-core {
+  width: 16px;
+  height: 16px;
+  margin: 4px;
+  border-radius: 50%;
+  background: #2563eb;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 0 10px rgba(37, 99, 235, 0.95);
+}
+
+.shwo-bluedot-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(56, 189, 248, 0.35);
+  animation: shwoBluePulse 1.8s infinite ease-out;
+}
+
+@keyframes shwoBluePulse {
+  0% { transform: scale(0.75); opacity: 0.9; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+
+/* Outlet Flag / Pin Marker */
+.shwo-outlet-flag-wrap {
+  overflow: visible !important;
+}
+
+.shwo-outlet-flag-marker {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  transform: translate(-10px, -18px);
+}
+
+.shwo-outlet-flag-tag {
+  background: rgba(6, 20, 38, 0.94);
+  color: #ffd84d;
+  border: 1px solid rgba(255, 216, 77, 0.75);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+
+.shwo-outlet-flag-pole {
+  font-size: 20px;
+  line-height: 1;
+  color: #fb7185;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+  margin-top: 1px;
+}
+
+/* Neon Card Notification */
+.shwo-neon-card {
+  position: fixed;
+  top: 66px;
+  left: 50%;
+  transform: translate(-50%, -14px);
+  z-index: 2200;
+  width: min(92vw, 390px);
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(7, 20, 38, 0.95);
+  border: 1px solid rgba(34, 211, 238, 0.85);
+  box-shadow:
+    0 0 14px rgba(34, 211, 238, 0.42),
+    0 0 30px rgba(34, 211, 238, 0.18),
+    inset 0 0 10px rgba(34, 211, 238, 0.14);
+  backdrop-filter: blur(10px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+
+.shwo-neon-card.tone-warn {
+  border-color: rgba(251, 191, 36, 0.85);
+  box-shadow:
+    0 0 14px rgba(251, 191, 36, 0.35),
+    inset 0 0 10px rgba(251, 191, 36, 0.12);
+}
+
+.shwo-neon-card.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.shwo-neon-card-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.shwo-neon-card-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 900;
+  color: #041322;
+  background: #22d3ee;
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.75);
+  flex-shrink: 0;
+}
+
+.shwo-neon-card.tone-warn .shwo-neon-card-icon {
+  background: #fbbf24;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.7);
+}
+
+.shwo-neon-card-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.shwo-neon-card-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ecfeff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shwo-neon-card-sub {
+  font-size: 11px;
+  color: #67e8f9;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
