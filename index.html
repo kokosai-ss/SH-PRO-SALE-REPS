@@ -24,7 +24,7 @@ body{
   linear-gradient(180deg, #07162c 0%, #040d1b 55%, #051224 100%);
  color:#eaf6ff;
  font-family:'Pyidaungsu', Arial, sans-serif;
- padding:12px 12px 68px;
+ padding:12px 12px 84px;
  overflow-x:hidden;
 }
 
@@ -252,11 +252,62 @@ footer{
  text-shadow:none;
 }
 
+/* Fixed Bottom Nav Bar (Single clean bar across Sales & Way views) */
+.sh-bottom-nav{
+ position:fixed;
+ left:0;
+ right:0;
+ bottom:0;
+ z-index:900;
+ height:62px;
+ display:grid;
+ grid-template-columns:repeat(4, 1fr);
+ align-items:center;
+ gap:4px;
+ padding:4px 8px env(safe-area-inset-bottom, 6px);
+ background:linear-gradient(180deg, rgba(8, 24, 48, 0.97) 0%, rgba(3, 11, 24, 0.99) 100%);
+ border-top:1px solid rgba(56, 189, 248, 0.30);
+ box-shadow:0 -4px 16px rgba(0, 0, 0, 0.45);
+}
+.sh-bottom-nav .sh-nav-btn{
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ gap:2px;
+ height:100%;
+ padding:4px 2px;
+ margin:0;
+ border:0;
+ border-radius:10px;
+ background:transparent;
+ box-shadow:none;
+ color:#9cc5e4;
+ font-size:11px;
+ font-weight:700;
+ line-height:1.1;
+}
+.sh-bottom-nav .sh-nav-btn.is-active{
+ background:rgba(14, 165, 233, 0.16);
+ color:#7ce8ff;
+}
+.sh-bottom-nav .sh-nav-icon{
+ width:20px;
+ height:20px;
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+}
+.sh-bottom-nav .sh-nav-icon svg{
+ width:18px;
+ height:18px;
+}
+
 .drawer-backdrop{
  position:fixed;inset:0;background:rgba(2,8,16,0.72);
  backdrop-filter:blur(3px);
  opacity:0;pointer-events:none;transition:opacity 0.2s ease;
- z-index:40;
+ z-index:940;
 }
 .drawer-backdrop.open{opacity:1;pointer-events:auto}
 .drawer{
@@ -265,7 +316,7 @@ footer{
  border-left:1px solid rgba(56, 189, 248, 0.36);
  box-shadow:-8px 0 24px rgba(0, 0, 0, 0.5);
  transform:translateX(100%);transition:transform 0.22s ease;
- z-index:50;display:flex;flex-direction:column;padding:14px;
+ z-index:950;display:flex;flex-direction:column;padding:14px;
 }
 .drawer.open{transform:translateX(0)}
 .drawer-head{
@@ -314,7 +365,7 @@ footer{
 }
 
 .toast{
- position:fixed;left:50%;bottom:58px;
+ position:fixed;left:50%;bottom:74px;
  transform:translate(-50%,14px);
  background:linear-gradient(145deg, #0c354d, #071e2e);
  color:#6ef7c8;
@@ -328,7 +379,7 @@ footer{
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
 @media(max-width:350px){
- body{padding:7px 7px 66px}
+ body{padding:7px 7px 80px}
  .products{gap:5px}
  .card{padding:8px}
  .card h2{font-size:14px}
@@ -433,10 +484,13 @@ footer{
 </div>
 
 <footer>SH SALE REP PRO • VERSION 1.3</footer>
+</main>
 
-<!-- Slim Bottom Nav Bar on Sales Page -->
+<section id="shWayOutletView" style="display:none"></section>
+
+<!-- Shared Bottom Nav Bar (Outside #salesRepPage and #shWayOutletView so it never duplicates or shifts) -->
 <nav class="sh-bottom-nav" aria-label="Primary Navigation">
- <button type="button" class="sh-nav-btn is-active" onclick="showSalesPage()">
+ <button type="button" class="sh-nav-btn is-active" data-nav="sales" onclick="showSalesPage()">
   <span class="sh-nav-icon">
    <svg viewBox="0 0 24 24" fill="none">
     <path d="M5 17L10 12L13.5 15.5L19 9" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -445,7 +499,7 @@ footer{
   </span>
   <span>Sales</span>
  </button>
- <button type="button" class="sh-nav-btn" onclick="SHWayOutlet.openTab()">
+ <button type="button" class="sh-nav-btn" data-nav="ways" onclick="SHWayOutlet.openTab()">
   <span class="sh-nav-icon">
    <svg viewBox="0 0 24 24" fill="none">
     <path d="M12 21C12 21 19 14.8 19 9.8C19 5.9 15.9 3 12 3C8.1 3 5 5.9 5 9.8C5 14.8 12 21 12 21Z" stroke="#ffffff" stroke-width="2.1"/>
@@ -454,7 +508,7 @@ footer{
   </span>
   <span>Way</span>
  </button>
- <button type="button" class="sh-nav-btn" onclick="triggerSalesBackup()">
+ <button type="button" class="sh-nav-btn" data-nav="backup" onclick="triggerSalesBackup()">
   <span class="sh-nav-icon gold-icon">
    <svg viewBox="0 0 24 24" fill="none">
     <path d="M12 4V14M12 14L8 10M12 14L16 10" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
@@ -463,7 +517,7 @@ footer{
   </span>
   <span>Backup</span>
  </button>
- <button type="button" class="sh-nav-btn" onclick="triggerSalesRestore()">
+ <button type="button" class="sh-nav-btn" data-nav="restore" onclick="triggerSalesRestore()">
   <span class="sh-nav-icon gold-icon">
    <svg viewBox="0 0 24 24" fill="none">
     <path d="M12 15V5M12 5L8 9M12 5L16 9" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
@@ -473,9 +527,7 @@ footer{
   <span>Restore</span>
  </button>
 </nav>
-</main>
 
-<section id="shWayOutletView" style="display:none"></section>
 <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawer()"></div>
 <aside class="drawer" id="savedDrawer" aria-label="Saved Records">
  <div class="drawer-head">
@@ -499,11 +551,18 @@ function dismissSplash(){
  }
 }
 
+function setActiveNav(key){
+ document.querySelectorAll('.sh-bottom-nav .sh-nav-btn').forEach(btn=>{
+  btn.classList.toggle('is-active', btn.dataset.nav === key);
+ });
+}
+
 function showSalesPage(){
  const wayView=document.getElementById('shWayOutletView');
  const salesPage=document.getElementById('salesRepPage');
  if(wayView)wayView.style.display='none';
  if(salesPage)salesPage.style.display='';
+ setActiveNav('sales');
  window.scrollTo({top:0,behavior:'instant'});
 }
 
@@ -516,7 +575,9 @@ function triggerSalesBackup(){
 }
 
 function triggerSalesRestore(){
- if(window.SHWayOutlet&&typeof window.SHWayOutlet.triggerRestore==='function'){
+ if(window.SHWayOutlet&&typeof window.SHWayOutlet.importBackup==='function'){
+  window.SHWayOutlet.importBackup();
+ }else if(window.SHWayOutlet&&typeof window.SHWayOutlet.triggerRestore==='function'){
   window.SHWayOutlet.triggerRestore();
  }else if(window.SHWayOutlet&&typeof window.SHWayOutlet.openTab==='function'){
   window.SHWayOutlet.openTab();
