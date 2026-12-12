@@ -322,3 +322,67 @@
   height: 13px;
   filter: none;
 }
+/* === Button Position & Size Fix (Prevent floating / overlapping buttons) === */
+#shWayOutletView .shwo-back-btn {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  flex: 0 0 38px !important;
+  padding: 0 !important;
+  border-radius: 11px !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+#shWayOutletView .shwo-icon-btn {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  flex: 0 0 32px !important;
+  padding: 0 !important;
+  border-radius: 9px !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+#shWayOutletView .shwo-actions {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex-shrink: 0 !important;
+}
+
+#shWayOutletView .shwo-btn {
+  min-height: 38px !important;
+  padding: 8px 13px !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
+  text-shadow: none !important;
+}
+
+#shWayOutletView .shwo-route-card .shwo-arrow {
+  position: absolute !important;
+  right: 13px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  line-height: 1 !important;
+}
+
+#shWayOutletView .shwo-bottom-nav,
+.sh-bottom-nav {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45) !important;
+}
+
+#shWayOutletView .shwo-nav-btn,
+.sh-nav-btn {
+  padding: 4px 2px !important;
+  min-height: 0 !important;
+  border-radius: 10px !important;
+}
