@@ -1,9 +1,9 @@
-/* SH Sales Rep Pro — Way & Outlet Management v2.4 (Neon Gold UI)
+/* SH Sales Rep Pro — Way & Outlet Management v2.5 (Neon Gold UI)
    Fixed routes: O1-O4 and A1-A4.
    Hierarchy: Area > Fixed Way (1-8) > Custom Location/Area > Outlets.
    Independent local data storage with IndexedDB mirror & History vault,
    Excel (.xlsx) backup/restore, GPS lookup for Area/Location & Address,
-   Clear Visit Data & Channel presets. */
+   Clear Visit Data & Blue-Box Channel presets. */
 (function () {
   "use strict";
 
@@ -653,7 +653,7 @@
     const list = (Array.isArray(entries) ? entries : []).filter(row => {
       if (!q) return true;
       return [
-        row.way, row.location, row.outletName, row.channel, row.visitDate, row.pg, row.ruby, row.notes
+        row.way, row.location, row.outletName, row.channel, row.channelDesc, row.visitDate, row.pg, row.ruby, row.notes
       ].join(" ").toLowerCase().includes(q);
     });
 
@@ -664,10 +664,14 @@
     return list.map(row => {
       const pgShow = row.pg !== "" && row.pg !== undefined ? row.pg : "-";
       const rubyShow = row.ruby !== "" && row.ruby !== undefined ? row.ruby : "-";
+      const chCode = String(row.channel || "").trim().toUpperCase();
       return `
         <div style="border:1px solid rgba(255,216,77,0.22);border-radius:10px;padding:8px 10px;margin-bottom:7px;background:rgba(255,255,255,0.03);">
-          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <strong>${esc(row.outletName)}</strong>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong>${esc(row.outletName)}</strong>
+              ${chCode ? `<span style="display:inline-block;padding:1px 7px;border-radius:6px;font-size:11px;font-weight:800;color:#7dd3fc;background:rgba(14,165,233,0.16);border:1px solid rgba(56,189,248,0.55);">${esc(chCode)}</span>` : ""}
+            </div>
             <span style="font-size:12px;color:#7dd3fc;font-weight:700;">${esc(row.way)} · ${esc(row.location)}</span>
           </div>
           <div style="font-size:12px;margin-top:4px;display:flex;flex-wrap:wrap;gap:10px;">
@@ -693,7 +697,7 @@
           ${esc(snap.totalOutlets ?? 0)} Outlets · Total PG: <strong>${esc(snap.totalPg ?? 0)}</strong> · Total Ruby: <strong>${esc(snap.totalRuby ?? 0)}</strong>
         </div>
         <div style="margin-bottom:10px;">
-          <input id="shwoSnapFilterInput" class="shwo-search" type="search" value="${esc(filterQuery || "")}" placeholder="Way (O1..A4) / Location / ဆိုင်အမည် / PG / Ruby ရှာရန်" style="width:100%;">
+          <input id="shwoSnapFilterInput" class="shwo-search" type="search" value="${esc(filterQuery || "")}" placeholder="Way (O1..A4) / Location / ဆိုင်အမည် / Channel (CC) / PG / Ruby ရှာရန်" style="width:100%;">
         </div>
         <div id="shwoSnapEntriesWrap">
           ${renderSnapshotEntriesRows(snap.entries || [], filterQuery || "")}
@@ -969,8 +973,7 @@
       bindSingleGpsButton(formEl, {
         btnSelector: "#shwoLocGpsBtn",
         inputSelector: '[name="name"]',
-        statusSelector: "#shwoLocGpsStatusNote",
-        defaultNote: "ကိုယ်တိုင်ရိုက်ထည့်နိုင်သလို 📍 GPS နှိပ်ပြီး ရောက်နေတဲ့နေရာ Auto ထည့်နိုင်သည်။"
+        statusSelector: "#shwoLocGpsStatusNote"
       });
     });
   }
@@ -998,8 +1001,7 @@
       bindSingleGpsButton(formEl, {
         btnSelector: "#shwoLocGpsBtn",
         inputSelector: '[name="name"]',
-        statusSelector: "#shwoLocGpsStatusNote",
-        defaultNote: "ကိုယ်တိုင်ရိုက်ထည့်နိုင်သလို 📍 GPS နှိပ်ပြီး ရောက်နေတဲ့နေရာ Auto ထည့်နိုင်သည်။"
+        statusSelector: "#shwoLocGpsStatusNote"
       });
     });
   }
@@ -1130,6 +1132,27 @@
             </label>`).join("")}
         </div>`;
     }
+    if (field.type === "channelBoxes") {
+      const boxOptions = [
+        { value: "CC", label: "CC" },
+        { value: "CK", label: "CK" },
+        { value: "DT", label: "DT" },
+        { value: "GT", label: "GT" },
+        { value: "HO", label: "HO" },
+        { value: "CUSTOM", label: "Custom" }
+      ];
+      return `
+        <div class="shwo-field-wrap">
+          <span class="shwo-label">${esc(field.label || "Channel")}</span>
+          <input type="hidden" name="channelSelect" value="${esc(field.value || "CC")}">
+          <div id="shwoChannelBoxesWrap" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
+            ${boxOptions.map(opt => {
+              const isSelected = String(field.value || "CC").toUpperCase() === opt.value;
+              return `<button type="button" data-channel-box="${esc(opt.value)}" style="padding:7px 14px;border-radius:9px;font-size:13px;font-weight:800;cursor:pointer;transition:all 0.15s ease;color:${isSelected ? "#ffffff" : "#7dd3fc"};background:${isSelected ? "rgba(2,132,199,0.45)" : "rgba(14,165,233,0.10)"};border:1.5px solid ${isSelected ? "#38bdf8" : "rgba(56,189,248,0.45)"};box-shadow:${isSelected ? "0 0 10px rgba(56,189,248,0.35)" : "none"};">${esc(opt.label)}</button>`;
+            }).join("")}
+          </div>
+        </div>`;
+    }
     if (field.type === "select") {
       return `
         <label class="shwo-field-wrap">
@@ -1197,28 +1220,79 @@
         async pos => {
           const lat = pos.coords.latitude;
           const lon = pos.coords.longitude;
-          const coordText = `GPS: ${lat.toFixed(6)}, ${lon.toFixed(6)}`;
-          let resolvedText = coordText;
+          const shortCoord = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+          let parts = [];
 
           try {
-            const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`;
-            const resp = await fetch(url, { headers: { Accept: "application/json" } });
+            const nomUrl = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=18&addressdetails=1`;
+            const resp = await fetch(nomUrl, { headers: { Accept: "application/json" } });
             if (resp.ok) {
               const info = await resp.json();
               const a = info.address || {};
-              const parts = [
-                a.road || a.pedestrian || a.street || a.neighbourhood,
-                a.suburb || a.quarter || a.village,
-                a.city || a.town || a.county || a.state
+              const cityName = a.city || a.town || a.county || a.state || "";
+              const rawList = [
+                a.road,
+                a.pedestrian,
+                a.street,
+                a.neighbourhood,
+                a.suburb,
+                a.quarter,
+                a.village,
+                cityName
               ].filter(Boolean);
-              if (parts.length) {
-                resolvedText = parts.join(", ");
+
+              if (rawList.length > 0) {
+                parts = rawList;
               } else if (info.display_name) {
-                resolvedText = String(info.display_name).split(",").slice(0, 3).map(s => s.trim()).join(", ");
+                parts = String(info.display_name)
+                  .split(",")
+                  .map(s => s.trim())
+                  .filter(Boolean)
+                  .slice(0, 3);
               }
             }
-          } catch (geoErr) {
-            console.warn("Reverse geocode fallback to coordinates:", geoErr);
+          } catch (e) {
+            console.warn("Nominatim lookup failed:", e);
+          }
+
+          if (parts.length <= 1) {
+            try {
+              const bdcUrl = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&localityLanguage=en`;
+              const resp2 = await fetch(bdcUrl);
+              if (resp2.ok) {
+                const b = await resp2.json();
+                const extra = [b.locality, b.city || b.principalSubdivision].filter(Boolean);
+                const merged = [...parts, ...extra].filter(Boolean);
+                const dedup = [];
+                merged.forEach(item => {
+                  if (!dedup.some(x => x.toLowerCase() === String(item).toLowerCase())) {
+                    dedup.push(item);
+                  }
+                });
+                if (dedup.length > parts.length) {
+                  parts = dedup;
+                }
+              }
+            } catch (e2) {
+              console.warn("BigDataCloud lookup failed:", e2);
+            }
+          }
+
+          const cleanParts = [];
+          parts.forEach(item => {
+            const s = String(item).trim();
+            if (s && !cleanParts.some(x => x.toLowerCase() === s.toLowerCase())) {
+              cleanParts.push(s);
+            }
+          });
+
+          let resolvedText = "";
+          if (cleanParts.length >= 2) {
+            resolvedText = `${cleanParts.slice(0, 3).join(", ")} (${shortCoord})`;
+          } else if (cleanParts.length === 1) {
+            resolvedText = `${cleanParts[0]} (${shortCoord})`;
+          } else {
+            resolvedText = `GPS: ${shortCoord}`;
           }
 
           targetInput.value = resolvedText;
@@ -1243,8 +1317,7 @@
     bindSingleGpsButton(formEl, {
       btnSelector: "#shwoGpsBtn",
       inputSelector: '[name="address"]',
-      statusSelector: "#shwoGpsStatusNote",
-      defaultNote: "လိပ်စာကို ကိုယ်တိုင်ရိုက်နိုင်သလို 📍 GPS နှိပ်ပြီး လမ်း/နေရာ Auto ဆွဲထည့်နိုင်သည်။"
+      statusSelector: "#shwoGpsStatusNote"
     });
   }
 
@@ -1257,23 +1330,36 @@
   }
 
   function bindChannelAutoForm(formEl, data, initialChannel, initialCustomCode, initialDesc) {
-    const selectEl = formEl.querySelector('[name="channelSelect"]');
+    const hiddenInput = formEl.querySelector('[name="channelSelect"]');
+    const boxesWrap = formEl.querySelector('#shwoChannelBoxesWrap');
     const customWrap = formEl.querySelector('#shwoCustomChannelWrap');
     const customInput = formEl.querySelector('[name="customChannelCode"]');
     const descInput = formEl.querySelector('[name="channelDesc"]');
     const previewEl = formEl.querySelector('#shwoChannelPreviewNote');
-    if (!selectEl || !descInput) return;
+    if (!hiddenInput || !descInput) return;
 
     function getActiveCode() {
-      const sel = String(selectEl.value || "").toUpperCase();
+      const sel = String(hiddenInput.value || "").toUpperCase();
       if (sel === "CUSTOM") {
         return String((customInput && customInput.value) || "").trim().toUpperCase();
       }
       return sel;
     }
 
+    function paintBoxes(activeSel) {
+      if (!boxesWrap) return;
+      boxesWrap.querySelectorAll("[data-channel-box]").forEach(btn => {
+        const isSel = String(btn.dataset.channelBox || "").toUpperCase() === activeSel;
+        btn.style.color = isSel ? "#ffffff" : "#7dd3fc";
+        btn.style.background = isSel ? "rgba(2,132,199,0.45)" : "rgba(14,165,233,0.10)";
+        btn.style.borderColor = isSel ? "#38bdf8" : "rgba(56,189,248,0.45)";
+        btn.style.boxShadow = isSel ? "0 0 10px rgba(56,189,248,0.35)" : "none";
+      });
+    }
+
     function syncUI(applySavedDesc) {
-      const sel = String(selectEl.value || "").toUpperCase();
+      const sel = String(hiddenInput.value || "CC").toUpperCase();
+      paintBoxes(sel);
       if (customWrap) {
         customWrap.style.display = sel === "CUSTOM" ? "" : "none";
       }
@@ -1285,19 +1371,26 @@
       const descVal = String(descInput.value || "").trim();
       if (previewEl) {
         if (!code && !descVal) {
-          previewEl.textContent = "Channel ရွေးလိုက်ရင် အောက်မှာ အရှည်ကောက်/အဓိပ္ပာယ် auto တက်လာမယ် (သို့မဟုတ် ကိုယ်တိုင် ရိုက်ထည့်သိမ်းထားနိုင်တယ်)။";
+          previewEl.textContent = "Channel အကွက်ကို နှိပ်ပါ (သို့မဟုတ် ကိုယ်တိုင် ရိုက်ထည့်သိမ်းထားနိုင်တယ်)။";
         } else {
-          previewEl.textContent = `Preview: [${code || "CHANNEL"}]${descVal ? " — " + descVal : ""}`;
+          previewEl.textContent = `Selected: [${code || "CHANNEL"}]${descVal ? " — " + descVal : ""}`;
         }
       }
     }
 
-    if (initialChannel) selectEl.value = initialChannel;
+    if (initialChannel) hiddenInput.value = String(initialChannel).toUpperCase();
     if (customInput && initialCustomCode) customInput.value = initialCustomCode;
     if (initialDesc) descInput.value = initialDesc;
     syncUI(!initialDesc);
 
-    selectEl.addEventListener("change", () => syncUI(true));
+    if (boxesWrap) {
+      boxesWrap.addEventListener("click", e => {
+        const boxBtn = e.target.closest("[data-channel-box]");
+        if (!boxBtn) return;
+        hiddenInput.value = String(boxBtn.dataset.channelBox || "CC").toUpperCase();
+        syncUI(true);
+      });
+    }
     if (customInput) customInput.addEventListener("input", () => syncUI(true));
     descInput.addEventListener("input", () => syncUI(false));
   }
@@ -1313,18 +1406,10 @@
 
     return [
       {
-        type: "select",
+        type: "channelBoxes",
         name: "channelSelect",
-        label: "Channel Type (Drop-down)",
-        value: selectVal,
-        options: [
-          { value: "CC", label: "CC" },
-          { value: "CK", label: "CK" },
-          { value: "DT", label: "DT" },
-          { value: "GT", label: "GT" },
-          { value: "HO", label: "HO" },
-          { value: "CUSTOM", label: "Custom (ကိုယ်ပိုင် Code)" }
-        ]
+        label: "Channel Type",
+        value: selectVal
       },
       `<div id="shwoCustomChannelWrap" style="display:none">
         <label class="shwo-field-wrap">
@@ -1334,7 +1419,7 @@
       </div>`,
       {
         name: "channelDesc",
-        label: "အရှည်ကောက် / Channel Description (Auto)",
+        label: "အရှည်ကောက် / Channel Description",
         value: descVal,
         placeholder: "ဥပမာ - Convenience Store",
         helperId: "shwoChannelPreviewNote",
