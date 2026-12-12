@@ -1,8 +1,8 @@
-/* SH Sales Rep Pro — Way & Outlet Management v2.6 (Clean Unified Nav)
+/* SH Sales Rep Pro — Way & Outlet Management v2.7 (Full-Screen Live GPS Map)
    Fixed routes: O1-O4 and A1-A4.
    Hierarchy: Area > Fixed Way (1-8) > Custom Location/Area > Outlets.
    Independent local data storage with IndexedDB mirror & History vault,
-   Excel (.xlsx) backup/restore, GPS lookup for Area/Location & Address,
+   Excel (.xlsx) backup/restore, Full-Screen Map with Live Blue Dot & Outlet Pin,
    Clear Visit Data & Blue-Box Channel presets. */
 (function () {
   "use strict";
@@ -33,6 +33,7 @@
   let moduleOpen = false;
   let viewStack = [];
   let historyDbPromise = null;
+  let activeMapSession = null;
 
   const $ = (selector, root) => (root || document).querySelector(selector);
   const esc = value => String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({
@@ -44,6 +45,408 @@
   }
 
   function getRoot() { return document.getElementById(ROOT_ID); }
+
+  // Neon Card Toast (replaces browser alert popups inside map & module)
+  function showNeonCard(message, subText = "", tone = "cyan") {
+    const parent = document.body;
+    const old = document.getElementById("shwoNeonCardToast");
+    if (old) {
+      clearTimeout(old._hideTimer);
+      old.remove();
+    }
+
+    const card = document.createElement("div");
+    card.id = "shwoNeonCardToast";
+    card.className = `shwo-neon-card tone-${tone}`;
+    card.innerHTML = `
+      <div class="shwo-neon-card-row">
+        <span class="shwo-neon-card-icon">${tone === "warn" ? "⚠" : "✓"}</span>
+        <div class="shwo-neon-card-body">
+          <div class="shwo-neon-card-title">${esc(message)}</div>
+          ${subText ? `<div class="shwo-neon-card-sub">${esc(subText)}</div>` : ""}
+        </div>
+      </div>
+    `;
+    parent.appendChild(card);
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => card.classList.add("show"));
+    });
+
+    card._hideTimer = setTimeout(() => {
+      card.classList.remove("show");
+      setTimeout(() => {
+        if (card.parentNode) card.remove();
+      }, 260);
+    }, 2600);
+  }
+
+  function parseLatLngFromText(text) {
+    const str = String(text || "");
+    const match = str.match(/(-?\d{1,2}\.\d{3,8})\s*,\s*(-?\d{1,3}\.\d{3,8})/);
+    if (!match) return null;
+    const lat = parseFloat(match[1]);
+    const lng = parseFloat(match[2]);
+    if (Number.isNaN(lat) || Number.isNaN(lng)) return null;
+    if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+    return { lat, lng };
+  }
+
+  function formatCoordShort(lat, lng) {
+    return `${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}`;
+  }
+
+  async function reverseGeocodePlace(lat, lng) {
+    let parts = [];
+    try {
+      const nomUrl = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=18&addressdetails=1`;
+      const resp = await fetch(nomUrl, { headers: { Accept: "application/json" } });
+      if (resp.ok) {
+        const info = await resp.json();
+        const a = info.address || {};
+        const cityName = a.city || a.town || a.county || a.state || "";
+        const rawList = [
+          a.road,
+          a.pedestrian,
+          a.street,
+          a.neighbourhood,
+          a.suburb,
+          a.quarter,
+          a.village,
+          cityName
+        ].filter(Boolean);
+
+        if (rawList.length > 0) {
+          parts = rawList;
+        } else if (info.display_name) {
+          parts = String(info.display_name)
+            .split(",")
+            .map(s => s.trim())
+            .filter(Boolean)
+            .slice(0, 3);
+        }
+      }
+    } catch (e) {
+      console.warn("Nominatim lookup failed:", e);
+    }
+
+    if (parts.length <= 1) {
+      try {
+        const bdcUrl = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lng)}&localityLanguage=en`;
+        const resp2 = await fetch(bdcUrl);
+        if (resp2.ok) {
+          const b = await resp2.json();
+          const extra = [b.locality, b.city || b.principalSubdivision].filter(Boolean);
+          const merged = [...parts, ...extra].filter(Boolean);
+          const dedup = [];
+          merged.forEach(item => {
+            if (!dedup.some(x => x.toLowerCase() === String(item).toLowerCase())) {
+              dedup.push(item);
+            }
+          });
+          if (dedup.length > parts.length) {
+            parts = dedup;
+          }
+        }
+      } catch (e2) {
+        console.warn("BigDataCloud lookup failed:", e2);
+      }
+    }
+
+    const cleanParts = [];
+    parts.forEach(item => {
+      const s = String(item).trim();
+      if (s && !cleanParts.some(x => x.toLowerCase() === s.toLowerCase())) {
+        cleanParts.push(s);
+      }
+    });
+
+    const shortCoord = formatCoordShort(lat, lng);
+    if (cleanParts.length >= 2) {
+      return `${cleanParts.slice(0, 3).join(", ")} (${shortCoord})`;
+    }
+    if (cleanParts.length === 1) {
+      return `${cleanParts[0]} (${shortCoord})`;
+    }
+    return `GPS: ${shortCoord}`;
+  }
+
+  function closeFullScreenMap() {
+    if (activeMapSession) {
+      if (activeMapSession.watchId != null && navigator.geolocation && navigator.geolocation.clearWatch) {
+        try { navigator.geolocation.clearWatch(activeMapSession.watchId); } catch (e) {}
+      }
+      if (activeMapSession.map) {
+        try { activeMapSession.map.remove(); } catch (e) {}
+      }
+      if (activeMapSession.overlayEl && activeMapSession.overlayEl.parentNode) {
+        activeMapSession.overlayEl.remove();
+      }
+      activeMapSession = null;
+    }
+  }
+
+  // Full-Screen Map View with Live Blue Dot, Outlet Flag/Pin, Save (stays on map) & Back Arrow
+  function openFullScreenMapPicker(options) {
+    closeFullScreenMap();
+
+    if (typeof L === "undefined") {
+      showNeonCard("မြေပုံ Library မပွင့်သေးပါ", "Internet / VPN စစ်ပြီး ထပ်စမ်းပါ", "warn");
+      return;
+    }
+
+    const titleText = options.title || "Outlet Map Location";
+    const pinLabelText = (options.pinLabel || "Outlet").trim() || "Outlet";
+    const initialCoords = options.initialCoords || null;
+    const onSaveLocation = options.onSave;
+
+    const overlay = document.createElement("div");
+    overlay.id = "shwoFullMapScreen";
+    overlay.className = "shwo-fullmap-screen";
+    overlay.innerHTML = `
+      <div class="shwo-fullmap-topbar">
+        <button type="button" class="shwo-fullmap-back" id="shwoMapBackBtn" aria-label="Back">←</button>
+        <div class="shwo-fullmap-head-info">
+          <div class="shwo-fullmap-title">${esc(titleText)}</div>
+          <div class="shwo-fullmap-sub" id="shwoMapGpsStatus">Live GPS ရှာနေပါသည်...</div>
+        </div>
+        <button type="button" class="shwo-fullmap-save-btn" id="shwoMapSaveBtn">Save</button>
+      </div>
+
+      <div class="shwo-fullmap-canvas-wrap">
+        <div id="shwoLeafletMapCanvas" class="shwo-fullmap-canvas"></div>
+        <div class="shwo-fullmap-controls">
+          <button type="button" class="shwo-fullmap-float-btn" id="shwoMapCenterBlueBtn" title="Center Blue Dot">⌖ Blue Dot</button>
+          <button type="button" class="shwo-fullmap-float-btn" id="shwoMapPinAtBlueBtn" title="Drop Pin at Blue Dot">⚑ Pin Here</button>
+        </div>
+      </div>
+
+      <div class="shwo-fullmap-bottombar">
+        <div class="shwo-fullmap-coord-line">
+          <span>⚑ Pin: <strong id="shwoMapPinCoordText">${initialCoords ? esc(formatCoordShort(initialCoords.lat, initialCoords.lng)) : "မြေပုံပေါ် နှိပ်/ရွှေ့ပါ"}</strong></span>
+          <span id="shwoMapBlueStatusText">● Blue Dot: Waiting...</span>
+        </div>
+        <div class="shwo-fullmap-hint">လမ်းပေါ် နှိပ်ပြီး အလံ/Pin ချနိုင်သလို၊ အပြာစက်မှာ ⚑ Pin Here နှိပ်ပြီး Save လုပ်နိုင်ပါသည်။</div>
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+
+    const startLatLng = initialCoords ? [initialCoords.lat, initialCoords.lng] : [20.789, 97.037];
+    const startZoom = initialCoords ? 17 : 15;
+
+    const map = L.map("shwoLeafletMapCanvas", {
+      zoomControl: true,
+      attributionControl: true
+    }).setView(startLatLng, startZoom);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap"
+    }).addTo(map);
+
+    setTimeout(() => {
+      map.invalidateSize();
+    }, 120);
+
+    let blueDotMarker = null;
+    let accuracyCircle = null;
+    let latestBlueCoords = null;
+    let hasCenteredOnce = Boolean(initialCoords);
+
+    let selectedCoords = initialCoords ? { lat: initialCoords.lat, lng: initialCoords.lng } : null;
+    let pinMarker = null;
+
+    const pinCoordEl = overlay.querySelector("#shwoMapPinCoordText");
+    const blueStatusEl = overlay.querySelector("#shwoMapBlueStatusText");
+    const gpsStatusEl = overlay.querySelector("#shwoMapGpsStatus");
+
+    const flagIcon = L.divIcon({
+      className: "shwo-outlet-flag-wrap",
+      html: `
+        <div class="shwo-outlet-flag-marker">
+          <span class="shwo-outlet-flag-tag">${esc(pinLabelText)}</span>
+          <span class="shwo-outlet-flag-pole">⚑</span>
+        </div>
+      `,
+      iconSize: [120, 44],
+      iconAnchor: [16, 40]
+    });
+
+    function updatePinOnMap(lat, lng, shouldPan) {
+      selectedCoords = { lat, lng };
+      if (!pinMarker) {
+        pinMarker = L.marker([lat, lng], {
+          icon: flagIcon,
+          draggable: true
+        }).addTo(map);
+
+        pinMarker.on("dragend", ev => {
+          const pos = ev.target.getLatLng();
+          updatePinOnMap(pos.lat, pos.lng, false);
+        });
+      } else {
+        pinMarker.setLatLng([lat, lng]);
+      }
+
+      if (pinCoordEl) {
+        pinCoordEl.textContent = formatCoordShort(lat, lng);
+      }
+      if (shouldPan) {
+        map.panTo([lat, lng], { animate: true });
+      }
+    }
+
+    if (initialCoords) {
+      updatePinOnMap(initialCoords.lat, initialCoords.lng, false);
+    }
+
+    map.on("click", ev => {
+      updatePinOnMap(ev.latlng.lat, ev.latlng.lng, false);
+    });
+
+    const blueDotIcon = L.divIcon({
+      className: "shwo-bluedot-wrap",
+      html: `<div class="shwo-bluedot-pulse"></div><div class="shwo-bluedot-core"></div>`,
+      iconSize: [24, 24],
+      iconAnchor: [12, 12]
+    });
+
+    let watchId = null;
+    if (navigator.geolocation && navigator.geolocation.watchPosition) {
+      watchId = navigator.geolocation.watchPosition(
+        pos => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const acc = pos.coords.accuracy || 15;
+          latestBlueCoords = { lat, lng, acc };
+
+          if (!blueDotMarker) {
+            blueDotMarker = L.marker([lat, lng], {
+              icon: blueDotIcon,
+              interactive: false,
+              zIndexOffset: 500
+            }).addTo(map);
+          } else {
+            blueDotMarker.setLatLng([lat, lng]);
+          }
+
+          if (!accuracyCircle) {
+            accuracyCircle = L.circle([lat, lng], {
+              radius: Math.min(Math.max(acc, 8), 120),
+              color: "#38bdf8",
+              fillColor: "#38bdf8",
+              fillOpacity: 0.14,
+              weight: 1.2,
+              interactive: false
+            }).addTo(map);
+          } else {
+            accuracyCircle.setLatLng([lat, lng]);
+            accuracyCircle.setRadius(Math.min(Math.max(acc, 8), 120));
+          }
+
+          if (blueStatusEl) {
+            blueStatusEl.textContent = `● Blue Dot: ${formatCoordShort(lat, lng)}`;
+          }
+          if (gpsStatusEl) {
+            gpsStatusEl.textContent = `Live GPS Active (±${Math.round(acc)}m)`;
+          }
+
+          // If no pin yet, drop initial pin at user's live blue dot once
+          if (!selectedCoords) {
+            updatePinOnMap(lat, lng, false);
+          }
+
+          if (!hasCenteredOnce) {
+            hasCenteredOnce = true;
+            map.setView([lat, lng], 17, { animate: true });
+          }
+        },
+        err => {
+          console.warn("Live GPS watch error:", err);
+          if (gpsStatusEl) {
+            gpsStatusEl.textContent = "GPS Location ဖွင့်ထားခြင်း ရှိ/မရှိ စစ်ပါ";
+          }
+          if (blueStatusEl) {
+            blueStatusEl.textContent = "● Blue Dot: Off / Permission Needed";
+          }
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 1000 }
+      );
+    } else {
+      if (gpsStatusEl) gpsStatusEl.textContent = "ဒီစက်မှာ Live GPS မရပါ";
+    }
+
+    overlay.querySelector("#shwoMapCenterBlueBtn").addEventListener("click", () => {
+      if (!latestBlueCoords) {
+        showNeonCard("Blue Dot နေရာ မရသေးပါ", "Location (GPS) ဖွင့်ထားကြောင်း စစ်ပါ", "warn");
+        return;
+      }
+      map.setView([latestBlueCoords.lat, latestBlueCoords.lng], 17, { animate: true });
+      showNeonCard("Blue Dot ဆီ ဗဟိုပြုလိုက်ပါပြီ", formatCoordShort(latestBlueCoords.lat, latestBlueCoords.lng), "cyan");
+    });
+
+    overlay.querySelector("#shwoMapPinAtBlueBtn").addEventListener("click", () => {
+      if (!latestBlueCoords) {
+        showNeonCard("Blue Dot နေရာ မရသေးပါ", "Location (GPS) ဖွင့်ထားကြောင်း စစ်ပါ", "warn");
+        return;
+      }
+      updatePinOnMap(latestBlueCoords.lat, latestBlueCoords.lng, true);
+      showNeonCard("Blue Dot နေရာမှာ Pin ချပြီးပါပြီ", formatCoordShort(latestBlueCoords.lat, latestBlueCoords.lng), "cyan");
+    });
+
+    // Save stays on the map and shows Neon Card
+    const saveBtn = overlay.querySelector("#shwoMapSaveBtn");
+    saveBtn.addEventListener("click", async () => {
+      const targetPt = selectedCoords || (latestBlueCoords ? { lat: latestBlueCoords.lat, lng: latestBlueCoords.lng } : null);
+      if (!targetPt) {
+        showNeonCard("သိမ်းရန် နေရာ မရွေးရသေးပါ", "မြေပုံပေါ် နှိပ်ပါ သို့မဟုတ် GPS ဖွင့်ပါ", "warn");
+        return;
+      }
+
+      saveBtn.disabled = true;
+      const prevLabel = saveBtn.textContent;
+      saveBtn.textContent = "...";
+
+      const coordStr = formatCoordShort(targetPt.lat, targetPt.lng);
+      let addressText = `GPS: ${coordStr}`;
+
+      try {
+        addressText = await reverseGeocodePlace(targetPt.lat, targetPt.lng);
+      } catch (e) {
+        addressText = `GPS: ${coordStr}`;
+      }
+
+      if (typeof onSaveLocation === "function") {
+        onSaveLocation({
+          lat: targetPt.lat,
+          lng: targetPt.lng,
+          coordText: coordStr,
+          addressText
+        });
+      }
+
+      saveBtn.disabled = false;
+      saveBtn.textContent = prevLabel;
+
+      showNeonCard(
+        `${pinLabelText} Location Saved`,
+        `${coordStr} · ထွက်ရန် ← Back နှိပ်ပါ`,
+        "cyan"
+      );
+    });
+
+    // Only Back arrow exits full-screen map
+    overlay.querySelector("#shwoMapBackBtn").addEventListener("click", () => {
+      closeFullScreenMap();
+    });
+
+    activeMapSession = {
+      map,
+      watchId,
+      overlayEl: overlay
+    };
+  }
 
   // Persistent hidden file input so Restore works from ANY screen
   function getBackupFileInput() {
@@ -722,7 +1125,6 @@
     }
   }
 
-  // Sync active tab highlight on the existing bottom bar
   function syncExternalBottomBar(activeTab) {
     if (typeof window.setActiveNav === "function") {
       window.setActiveNav(activeTab);
@@ -938,7 +1340,8 @@
       bindSingleGpsButton(formEl, {
         btnSelector: "#shwoLocGpsBtn",
         inputSelector: '[name="name"]',
-        statusSelector: "#shwoLocGpsStatusNote"
+        statusSelector: "#shwoLocGpsStatusNote",
+        labelResolver: () => (formEl.querySelector('[name="name"]')?.value || "").trim() || "Area"
       });
     });
   }
@@ -966,7 +1369,8 @@
       bindSingleGpsButton(formEl, {
         btnSelector: "#shwoLocGpsBtn",
         inputSelector: '[name="name"]',
-        statusSelector: "#shwoLocGpsStatusNote"
+        statusSelector: "#shwoLocGpsStatusNote",
+        labelResolver: () => (formEl.querySelector('[name="name"]')?.value || "").trim() || "Area"
       });
     });
   }
@@ -1055,6 +1459,7 @@
       const chCode = String(outlet.channel || "").trim().toUpperCase();
       const chDesc = String(outlet.channelDesc || getChannelLabelForCode(chCode, data) || "").trim();
       const telHref = sanitizePhone(outlet.contact);
+      const hasCoords = outlet.lat != null && outlet.lng != null && !Number.isNaN(Number(outlet.lat)) && !Number.isNaN(Number(outlet.lng));
       return `
       <article class="shwo-outlet">
         <div class="shwo-outlet-icon">▣</div>
@@ -1071,6 +1476,7 @@
             </div>` : ""}
           <div class="shwo-detail">
             ${outlet.address ? `<span>⌖ ${esc(outlet.address)}</span>` : ""}
+            ${hasCoords ? `<span>⚑ ${esc(formatCoordShort(outlet.lat, outlet.lng))}</span>` : ""}
             ${outlet.contact ? `<span>☎ ${telHref ? `<a href="tel:${esc(telHref)}" style="color:#7dd3fc;text-decoration:none;font-weight:700;">${esc(outlet.contact)}</a>` : esc(outlet.contact)}</span>` : ""}
             ${outlet.visitDate ? `<span>▦ Visit: ${esc(outlet.visitDate)}</span>` : ""}
             ${outlet.notes ? `<span>✎ ${esc(outlet.notes)}</span>` : ""}
@@ -1139,7 +1545,7 @@
             <button class="shwo-btn secondary" type="button" id="shwoLocGpsBtn" style="padding:4px 10px;font-size:12px;">📍 GPS</button>
           </div>
           <input class="shwo-field" name="${esc(field.name)}" id="${esc(field.id || "shwoLocationInput")}" type="text" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""} style="margin-top:6px;">
-          <span class="shwo-channel-auto-note" id="shwoLocGpsStatusNote">ကိုယ်တိုင်ရိုက်ထည့်နိုင်သလို 📍 GPS နှိပ်ပြီး ရောက်နေတဲ့နေရာ Auto ထည့်နိုင်သည်။</span>
+          <span class="shwo-channel-auto-note" id="shwoLocGpsStatusNote">📍 GPS နှိပ်ပြီး Full-Screen မြေပုံဖြင့် နေရာမှတ်နိုင်သည်။</span>
         </div>`;
     }
     if (field.type === "addressGps") {
@@ -1150,7 +1556,7 @@
             <button class="shwo-btn secondary" type="button" id="shwoGpsBtn" style="padding:4px 10px;font-size:12px;">📍 GPS</button>
           </div>
           <input class="shwo-field" name="${esc(field.name)}" id="${esc(field.id || "shwoAddressInput")}" type="text" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""} style="margin-top:6px;">
-          <span class="shwo-channel-auto-note" id="shwoGpsStatusNote">လိပ်စာကို ကိုယ်တိုင်ရိုက်နိုင်သလို 📍 GPS နှိပ်ပြီး လမ်း/နေရာ Auto ဆွဲထည့်နိုင်သည်။</span>
+          <span class="shwo-channel-auto-note" id="shwoGpsStatusNote">📍 GPS နှိပ်ပြီး Full-Screen မြေပုံပေါ်မှ Blue Dot နှင့် Pin မှတ်နိုင်သည်။</span>
         </div>`;
     }
     return `
@@ -1167,113 +1573,40 @@
     const gpsBtn = formEl.querySelector(opts.btnSelector);
     const targetInput = formEl.querySelector(opts.inputSelector);
     const statusNote = formEl.querySelector(opts.statusSelector);
+    const latInput = formEl.querySelector('[name="lat"]');
+    const lngInput = formEl.querySelector('[name="lng"]');
     if (!gpsBtn || !targetInput) return;
 
     gpsBtn.addEventListener("click", () => {
-      if (!navigator.geolocation) {
-        if (statusNote) statusNote.textContent = "ဒီစက်မှာ GPS (Geolocation) မရပါ။ ကိုယ်တိုင်ရိုက်ထည့်ပါ။";
-        return;
+      let initialCoords = null;
+      if (latInput && lngInput && String(latInput.value).trim() !== "" && String(lngInput.value).trim() !== "") {
+        const parsedLat = parseFloat(latInput.value);
+        const parsedLng = parseFloat(lngInput.value);
+        if (!Number.isNaN(parsedLat) && !Number.isNaN(parsedLng)) {
+          initialCoords = { lat: parsedLat, lng: parsedLng };
+        }
+      }
+      if (!initialCoords) {
+        initialCoords = parseLatLngFromText(targetInput.value);
       }
 
-      gpsBtn.disabled = true;
-      const prevText = gpsBtn.textContent;
-      gpsBtn.textContent = "📍 ...";
-      if (statusNote) statusNote.textContent = "GPS နေရာ ရှာနေပါသည်...";
+      const pinLabel = typeof opts.labelResolver === "function"
+        ? opts.labelResolver()
+        : "Outlet";
 
-      navigator.geolocation.getCurrentPosition(
-        async pos => {
-          const lat = pos.coords.latitude;
-          const lon = pos.coords.longitude;
-          const shortCoord = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
-          let parts = [];
-
-          try {
-            const nomUrl = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=18&addressdetails=1`;
-            const resp = await fetch(nomUrl, { headers: { Accept: "application/json" } });
-            if (resp.ok) {
-              const info = await resp.json();
-              const a = info.address || {};
-              const cityName = a.city || a.town || a.county || a.state || "";
-              const rawList = [
-                a.road,
-                a.pedestrian,
-                a.street,
-                a.neighbourhood,
-                a.suburb,
-                a.quarter,
-                a.village,
-                cityName
-              ].filter(Boolean);
-
-              if (rawList.length > 0) {
-                parts = rawList;
-              } else if (info.display_name) {
-                parts = String(info.display_name)
-                  .split(",")
-                  .map(s => s.trim())
-                  .filter(Boolean)
-                  .slice(0, 3);
-              }
-            }
-          } catch (e) {
-            console.warn("Nominatim lookup failed:", e);
-          }
-
-          if (parts.length <= 1) {
-            try {
-              const bdcUrl = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&localityLanguage=en`;
-              const resp2 = await fetch(bdcUrl);
-              if (resp2.ok) {
-                const b = await resp2.json();
-                const extra = [b.locality, b.city || b.principalSubdivision].filter(Boolean);
-                const merged = [...parts, ...extra].filter(Boolean);
-                const dedup = [];
-                merged.forEach(item => {
-                  if (!dedup.some(x => x.toLowerCase() === String(item).toLowerCase())) {
-                    dedup.push(item);
-                  }
-                });
-                if (dedup.length > parts.length) {
-                  parts = dedup;
-                }
-              }
-            } catch (e2) {
-              console.warn("BigDataCloud lookup failed:", e2);
-            }
-          }
-
-          const cleanParts = [];
-          parts.forEach(item => {
-            const s = String(item).trim();
-            if (s && !cleanParts.some(x => x.toLowerCase() === s.toLowerCase())) {
-              cleanParts.push(s);
-            }
-          });
-
-          let resolvedText = "";
-          if (cleanParts.length >= 2) {
-            resolvedText = `${cleanParts.slice(0, 3).join(", ")} (${shortCoord})`;
-          } else if (cleanParts.length === 1) {
-            resolvedText = `${cleanParts[0]} (${shortCoord})`;
-          } else {
-            resolvedText = `GPS: ${shortCoord}`;
-          }
-
-          targetInput.value = resolvedText;
-          if (statusNote) statusNote.textContent = `ထည့်ပြီးပါပြီ: ${resolvedText}`;
-          gpsBtn.disabled = false;
-          gpsBtn.textContent = prevText;
-        },
-        err => {
-          console.warn("Geolocation error:", err);
+      openFullScreenMapPicker({
+        title: `${pinLabel} · Full-Screen Map`,
+        pinLabel,
+        initialCoords,
+        onSave: saved => {
+          if (latInput) latInput.value = String(saved.lat);
+          if (lngInput) lngInput.value = String(saved.lng);
+          targetInput.value = saved.addressText;
           if (statusNote) {
-            statusNote.textContent = "GPS ယူမရပါ။ ဖုန်း Location (GPS) ဖွင့်ထားခြင်း ရှိ/မရှိ စစ်ပြီး ထပ်နှိပ်ပါ။";
+            statusNote.textContent = `Saved Pin: ${saved.addressText}`;
           }
-          gpsBtn.disabled = false;
-          gpsBtn.textContent = prevText;
-        },
-        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
-      );
+        }
+      });
     });
   }
 
@@ -1281,7 +1614,8 @@
     bindSingleGpsButton(formEl, {
       btnSelector: "#shwoGpsBtn",
       inputSelector: '[name="address"]',
-      statusSelector: "#shwoGpsStatusNote"
+      statusSelector: "#shwoGpsStatusNote",
+      labelResolver: () => (formEl.querySelector('[name="name"]')?.value || "").trim() || "Outlet"
     });
   }
 
@@ -1402,6 +1736,8 @@
     const fields = [
       { name: "name", label: "Outlet Name", placeholder: "ဆိုင်အမည်", required: true },
       ...buildChannelFields(currentData, null),
+      `<input type="hidden" name="lat" value="">`,
+      `<input type="hidden" name="lng" value="">`,
       { type: "addressGps", name: "address", label: "Address", placeholder: "ဆိုင်လိပ်စာ" },
       { name: "contact", label: "Contact Number", placeholder: "ဖုန်းနံပါတ်", type: "tel" },
       { name: "visitDate", label: "Visit Date", type: "date" },
@@ -1432,12 +1768,19 @@
         data.channelLabels[channelCode] = channelDesc;
       }
 
+      const addressStr = (values.address || "").trim();
+      const parsedFromAddr = parseLatLngFromText(addressStr);
+      const latVal = values.lat !== "" && values.lat != null ? parseFloat(values.lat) : (parsedFromAddr ? parsedFromAddr.lat : null);
+      const lngVal = values.lng !== "" && values.lng != null ? parseFloat(values.lng) : (parsedFromAddr ? parsedFromAddr.lng : null);
+
       loc.outlets.push({
         id: makeId("outlet"),
         name,
         channel: channelCode,
         channelDesc,
-        address: (values.address || "").trim(),
+        address: addressStr,
+        lat: latVal != null && !Number.isNaN(latVal) ? latVal : null,
+        lng: lngVal != null && !Number.isNaN(lngVal) ? lngVal : null,
         contact: (values.contact || "").trim(),
         visitDate: values.visitDate || "",
         pg: (values.pg || "").trim(),
@@ -1464,9 +1807,15 @@
     const customVal = isKnown ? "" : rawCode;
     const descVal = String(outlet.channelDesc || getChannelLabelForCode(rawCode, data) || "").trim();
 
+    const parsedFallback = parseLatLngFromText(outlet.address);
+    const initLat = outlet.lat != null && !Number.isNaN(Number(outlet.lat)) ? outlet.lat : (parsedFallback ? parsedFallback.lat : "");
+    const initLng = outlet.lng != null && !Number.isNaN(Number(outlet.lng)) ? outlet.lng : (parsedFallback ? parsedFallback.lng : "");
+
     const fields = [
       { name: "name", label: "Outlet Name", value: outlet.name, required: true },
       ...buildChannelFields(data, outlet),
+      `<input type="hidden" name="lat" value="${esc(initLat)}">`,
+      `<input type="hidden" name="lng" value="${esc(initLng)}">`,
       { type: "addressGps", name: "address", label: "Address", value: outlet.address },
       { name: "contact", label: "Contact Number", value: outlet.contact, type: "tel" },
       { name: "visitDate", label: "Visit Date", value: outlet.visitDate, type: "date" },
@@ -1496,10 +1845,17 @@
         freshData.channelLabels[channelCode] = channelDesc;
       }
 
+      const addressStr = (values.address || "").trim();
+      const parsedFromAddr = parseLatLngFromText(addressStr);
+      const latVal = values.lat !== "" && values.lat != null ? parseFloat(values.lat) : (parsedFromAddr ? parsedFromAddr.lat : null);
+      const lngVal = values.lng !== "" && values.lng != null ? parseFloat(values.lng) : (parsedFromAddr ? parsedFromAddr.lng : null);
+
       freshOutlet.name = (values.name || "").trim();
       freshOutlet.channel = channelCode;
       freshOutlet.channelDesc = channelDesc;
-      freshOutlet.address = (values.address || "").trim();
+      freshOutlet.address = addressStr;
+      freshOutlet.lat = latVal != null && !Number.isNaN(latVal) ? latVal : null;
+      freshOutlet.lng = lngVal != null && !Number.isNaN(lngVal) ? lngVal : null;
       freshOutlet.contact = (values.contact || "").trim();
       freshOutlet.visitDate = values.visitDate || "";
       freshOutlet.pg = (values.pg || "").trim();
@@ -1581,6 +1937,8 @@
               Ruby: "",
               Visit_Date: "",
               Address: "",
+              Lat: "",
+              Lng: "",
               Contact: "",
               Notes: ""
             });
@@ -1600,6 +1958,8 @@
                 Ruby: outlet.ruby ?? "",
                 Visit_Date: outlet.visitDate || "",
                 Address: outlet.address || "",
+                Lat: outlet.lat ?? "",
+                Lng: outlet.lng ?? "",
                 Contact: outlet.contact || "",
                 Notes: outlet.notes || ""
               });
@@ -1614,7 +1974,7 @@
     wsOutlets["!cols"] = [
       { wch: 8 }, { wch: 8 }, { wch: 28 }, { wch: 22 }, { wch: 26 },
       { wch: 10 }, { wch: 24 }, { wch: 8 }, { wch: 8 }, { wch: 14 },
-      { wch: 24 }, { wch: 16 }, { wch: 24 }
+      { wch: 24 }, { wch: 12 }, { wch: 12 }, { wch: 16 }, { wch: 24 }
     ];
     XLSX.utils.book_append_sheet(wb, wsOutlets, "Outlets");
 
@@ -1708,12 +2068,19 @@
         const chDesc = String(r.Channel_Description || r.channelDesc || getChannelLabelForCode(chCode, fresh) || "").trim();
         if (chCode && chDesc) fresh.channelLabels[chCode] = chDesc;
 
+        const rawLat = r.Lat ?? r.lat ?? "";
+        const rawLng = r.Lng ?? r.lng ?? "";
+        const numLat = String(rawLat).trim() !== "" ? parseFloat(rawLat) : null;
+        const numLng = String(rawLng).trim() !== "" ? parseFloat(rawLng) : null;
+
         locObj.outlets.push({
           id: String(r.Outlet_ID || r.id || "").trim() || makeId("outlet"),
           name: outletName,
           channel: chCode,
           channelDesc: chDesc,
           address: String(r.Address || r.address || "").trim(),
+          lat: numLat != null && !Number.isNaN(numLat) ? numLat : null,
+          lng: numLng != null && !Number.isNaN(numLng) ? numLng : null,
           contact: String(r.Contact || r.contact || "").trim(),
           visitDate: String(r.Visit_Date || r.visitDate || "").trim(),
           pg: r.PG === "" || r.PG == null ? "" : String(r.PG).trim(),
@@ -1800,6 +2167,7 @@
   }
 
   function goBack() {
+    closeFullScreenMap();
     if (history.state && history.state.shwoModule) {
       history.back();
     } else {
@@ -1808,6 +2176,7 @@
   }
 
   function showSalesRepPage() {
+    closeFullScreenMap();
     moduleOpen = false;
     viewStack = [];
     const moduleRoot = getRoot();
@@ -1828,7 +2197,6 @@
     const target = event.target.closest("button, [data-location], [data-action]");
     if (!target) return;
 
-    // 1. Handle clicks inside #shWayOutletView
     if (root && root.contains(target)) {
       if (target.dataset.clearWayVisit) return clearWayVisitData(target.dataset.clearWayVisit);
       if (target.dataset.clearLocationVisit) return clearLocationVisitData(target.dataset.clearLocationVisit);
@@ -1861,7 +2229,6 @@
       return;
     }
 
-    // 2. Handle clicks on the shared bottom bar / header buttons outside #shWayOutletView
     const action = target.dataset.action || "";
     const text = (target.textContent || "").trim().toLowerCase();
 
@@ -1902,6 +2269,7 @@
   }
 
   function handlePopState(event) {
+    closeFullScreenMap();
     if (event.state && event.state.shwoModule) {
       moduleOpen = true;
       const depth = Math.max(0, Math.min(event.state.depth || 0, viewStack.length - 1));
