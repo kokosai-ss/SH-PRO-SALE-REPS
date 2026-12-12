@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet Management v2.5 (Neon Gold UI)
+/* SH Sales Rep Pro — Way & Outlet Management v2.6 (Clean Unified Nav)
    Fixed routes: O1-O4 and A1-A4.
    Hierarchy: Area > Fixed Way (1-8) > Custom Location/Area > Outlets.
    Independent local data storage with IndexedDB mirror & History vault,
@@ -44,6 +44,20 @@
   }
 
   function getRoot() { return document.getElementById(ROOT_ID); }
+
+  // Persistent hidden file input so Restore works from ANY screen
+  function getBackupFileInput() {
+    let input = document.getElementById("shwoBackupFile");
+    if (!input) {
+      input = document.createElement("input");
+      input.type = "file";
+      input.id = "shwoBackupFile";
+      input.accept = ".xlsx,.xls,.json,application/json";
+      input.style.display = "none";
+      document.body.appendChild(input);
+    }
+    return input;
+  }
 
   function openHistoryDb() {
     if (historyDbPromise) return historyDbPromise;
@@ -190,12 +204,8 @@
 
   function shwoAlert(message, title = "SH SALE REP PRO") {
     return new Promise(resolve => {
-      const root = getRoot();
-      if (!root) {
-        alert(message);
-        return resolve();
-      }
-      const old = $("#shwoNeonModal", root);
+      const container = getRoot() || document.body;
+      const old = document.getElementById("shwoNeonModal");
       if (old) old.remove();
 
       const backdrop = document.createElement("div");
@@ -210,7 +220,7 @@
           </div>
         </div>
       `;
-      root.appendChild(backdrop);
+      container.appendChild(backdrop);
 
       const done = () => {
         backdrop.remove();
@@ -225,11 +235,8 @@
 
   function shwoConfirm(message, title = "အတည်ပြုရန်", okLabel = "Delete") {
     return new Promise(resolve => {
-      const root = getRoot();
-      if (!root) {
-        return resolve(confirm(message));
-      }
-      const old = $("#shwoNeonModal", root);
+      const container = getRoot() || document.body;
+      const old = document.getElementById("shwoNeonModal");
       if (old) old.remove();
 
       const backdrop = document.createElement("div");
@@ -245,7 +252,7 @@
           </div>
         </div>
       `;
-      root.appendChild(backdrop);
+      container.appendChild(backdrop);
 
       const finish = val => {
         backdrop.remove();
@@ -715,58 +722,18 @@
     }
   }
 
-  function bottomNavMarkup(activeKey) {
-    const salesIcon3D = `
-      <span class="shwo-nav-3d gold-3d" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none">
-          <path d="M5 9h14l-1.2 10.5a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 9Z" fill="#fff8d6" stroke="#5c2d00" stroke-width="1.3"/>
-          <path d="M8.5 9V6.8a3.5 3.5 0 0 1 7 0V9" stroke="#5c2d00" stroke-width="1.7" stroke-linecap="round"/>
-          <circle cx="12" cy="14.5" r="2.2" fill="#d97706"/>
-        </svg>
-      </span>`;
-
-    const waysIcon3D = `
-      <span class="shwo-nav-3d" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none">
-          <path d="M4 7.5 10 5l4 2 6-2.5v12L14 17l-4-2-6 2.5v-12Z" fill="#e6faff" stroke="#00357a" stroke-width="1.3" stroke-linejoin="round"/>
-        </svg>
-      </span>`;
-
-    const backupIcon3D = `
-      <span class="shwo-nav-3d" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none">
-          <path d="M12 4v10m0 0-3.5-3.5M12 14l3.5-3.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M5 17.5v1a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-1" stroke="#c8f4ff" stroke-width="1.8" stroke-linecap="round"/>
-        </svg>
-      </span>`;
-
-    const restoreIcon3D = `
-      <span class="shwo-nav-3d" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none">
-          <path d="M12 15V5m0 0-3.5 3.5M12 5l3.5 3.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M5 17.5v1a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-1" stroke="#c8f4ff" stroke-width="1.8" stroke-linecap="round"/>
-        </svg>
-      </span>`;
-
-    return `
-      <nav class="shwo-bottom-nav" aria-label="Primary Navigation">
-        <button class="shwo-nav-btn ${activeKey === "sales" ? "is-active" : ""}" type="button" data-action="open-sales">
-          ${salesIcon3D}
-          <span>Sales</span>
-        </button>
-        <button class="shwo-nav-btn ${activeKey === "ways" ? "is-active" : ""}" type="button" data-action="go-ways-home">
-          ${waysIcon3D}
-          <span>Way</span>
-        </button>
-        <button class="shwo-nav-btn" type="button" data-action="export-backup">
-          ${backupIcon3D}
-          <span>Backup</span>
-        </button>
-        <button class="shwo-nav-btn" type="button" data-action="import-backup">
-          ${restoreIcon3D}
-          <span>Restore</span>
-        </button>
-      </nav>`;
+  // Sync active tab highlight on the existing bottom bar
+  function syncExternalBottomBar(activeTab) {
+    document.querySelectorAll("nav button, .bottom-nav button, .nav-bar button, .tab-bar button, footer button").forEach(btn => {
+      const label = (btn.textContent || "").trim().toLowerCase();
+      if (label === "sales") {
+        btn.classList.toggle("active", activeTab === "sales");
+        btn.classList.toggle("is-active", activeTab === "sales");
+      } else if (label === "way" || label === "ways") {
+        btn.classList.toggle("active", activeTab === "ways");
+        btn.classList.toggle("is-active", activeTab === "ways");
+      }
+    });
   }
 
   function openTab() {
@@ -780,9 +747,10 @@
     root.style.display = "block";
     moduleOpen = true;
     viewStack = [{ type: "home" }];
+    syncExternalBottomBar("ways");
     try { history.pushState({ shwoModule: true, depth: 0 }, "", location.href); } catch (e) {}
     renderHome(false);
-    root.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function renderHome(pushHistory) {
@@ -795,19 +763,19 @@
     saveData(data);
     const root = getRoot();
     if (!root) return;
+    getBackupFileInput();
     root.innerHTML = `
-      <div class="shwo-shell">
+      <div class="shwo-shell" style="padding-bottom:90px;">
         <header class="shwo-header">
           <div class="shwo-brand">
             <div style="font-size:11px;font-weight:800;color:#ffd84d;letter-spacing:0.8px;margin-bottom:3px;">♛ SH SALES REP PRO</div>
-            <h2 class="shwo-title">WAY & OUTLET MANAGEMENT</h2>
+            <h2 class="shwo-title">WAY &amp; OUTLET MANAGEMENT</h2>
             <p class="shwo-subtitle">Sales &amp; Outlet Management · Offline Route Records</p>
           </div>
           <div class="shwo-header-tools">
-            <button class="shwo-btn secondary" type="button" data-action="back-sales">← Sales</button>
+            <button class="shwo-btn secondary" type="button" data-action="open-sales">← Sales</button>
             <button class="shwo-btn secondary" type="button" data-action="export-backup">Backup</button>
             <button class="shwo-btn secondary" type="button" data-action="import-backup">Restore</button>
-            <input class="shwo-file-input" id="shwoBackupFile" type="file" accept=".xlsx,.xls,.json,application/json">
           </div>
         </header>
         <section class="shwo-panel">
@@ -826,8 +794,7 @@
           </div>
           <p class="shwo-footer-note">★ SH SALES REP PRO ★ · O1–O4 နှင့် A1–A4 Way ရှစ်ခု နေရာခွဲ၍ Outlet စာရင်း သိမ်းဆည်းနိုင်သည်</p>
         </section>
-      </div>
-      ${bottomNavMarkup("ways")}`;
+      </div>`;
   }
 
   function renderWays(areaCode, pushHistory) {
@@ -843,7 +810,7 @@
     const root = getRoot();
     if (!root) return;
     root.innerHTML = `
-      <div class="shwo-shell">
+      <div class="shwo-shell" style="padding-bottom:90px;">
         <header class="shwo-header">
           <div class="shwo-header-leading">
             <button class="shwo-back-btn" type="button" data-action="back">←</button>
@@ -874,8 +841,7 @@
           </div>
           <p class="shwo-footer-note">★ SH SALES REP PRO ★ · ${areaCode} Area Route Management</p>
         </section>
-      </div>
-      ${bottomNavMarkup("ways")}`;
+      </div>`;
   }
 
   function renderLocations(wayId, pushHistory) {
@@ -892,7 +858,7 @@
     const root = getRoot();
     if (!root) return;
     root.innerHTML = `
-      <div class="shwo-shell">
+      <div class="shwo-shell" style="padding-bottom:90px;">
         <header class="shwo-header">
           <div class="shwo-header-leading">
             <button class="shwo-back-btn" type="button" data-action="back">←</button>
@@ -921,8 +887,7 @@
           <div class="shwo-list" id="shwoLocationList">${locationMarkup(locations)}</div>
           <p class="shwo-footer-note">★ SH SALES REP PRO ★ · ${esc(way.name)} Area List</p>
         </section>
-      </div>
-      ${bottomNavMarkup("ways")}`;
+      </div>`;
   }
 
   function locationMarkup(locations) {
@@ -1038,7 +1003,7 @@
     const root = getRoot();
     if (!root) return;
     root.innerHTML = `
-      <div class="shwo-shell">
+      <div class="shwo-shell" style="padding-bottom:90px;">
         <header class="shwo-header">
           <div class="shwo-header-leading">
             <button class="shwo-back-btn" type="button" data-action="back">←</button>
@@ -1065,8 +1030,7 @@
           <div class="shwo-list" id="shwoOutletList">${outletMarkup(loc.outlets)}</div>
           <p class="shwo-footer-note">★ SH SALES REP PRO ★ · ${esc(loc.name)} Outlet Records</p>
         </section>
-      </div>
-      ${bottomNavMarkup("ways")}`;
+      </div>`;
   }
 
   function sanitizePhone(phone) {
@@ -1148,7 +1112,7 @@
           <div id="shwoChannelBoxesWrap" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
             ${boxOptions.map(opt => {
               const isSelected = String(field.value || "CC").toUpperCase() === opt.value;
-              return `<button type="button" data-channel-box="${esc(opt.value)}" style="padding:7px 14px;border-radius:9px;font-size:13px;font-weight:800;cursor:pointer;transition:all 0.15s ease;color:${isSelected ? "#ffffff" : "#7dd3fc"};background:${isSelected ? "rgba(2,132,199,0.45)" : "rgba(14,165,233,0.10)"};border:1.5px solid ${isSelected ? "#38bdf8" : "rgba(56,189,248,0.45)"};box-shadow:${isSelected ? "none" : "none"};">${esc(opt.label)}</button>`;
+              return `<button type="button" data-channel-box="${esc(opt.value)}" style="padding:7px 14px;border-radius:9px;font-size:13px;font-weight:800;cursor:pointer;transition:all 0.15s ease;color:${isSelected ? "#ffffff" : "#7dd3fc"};background:${isSelected ? "rgba(2,132,199,0.45)" : "rgba(14,165,233,0.10)"};border:1.5px solid ${isSelected ? "#38bdf8" : "rgba(56,189,248,0.45)"};">${esc(opt.label)}</button>`;
             }).join("")}
           </div>
         </div>`;
@@ -1850,50 +1814,71 @@
     const salesRoot = document.getElementById("salesRepPage");
     if (moduleRoot) moduleRoot.style.display = "none";
     if (salesRoot) salesRoot.style.display = "block";
+    syncExternalBottomBar("sales");
     window.scrollTo(0, 0);
+  }
+
+  function triggerRestorePicker() {
+    const fileInput = getBackupFileInput();
+    if (fileInput) fileInput.click();
   }
 
   function handleClick(event) {
     const root = getRoot();
-    const target = event.target.closest("button, [data-location]");
-    if (!target || !root || !root.contains(target)) return;
+    const target = event.target.closest("button, [data-location], [data-action]");
+    if (!target) return;
 
-    if (target.dataset.clearWayVisit) return clearWayVisitData(target.dataset.clearWayVisit);
-    if (target.dataset.clearLocationVisit) return clearLocationVisitData(target.dataset.clearLocationVisit);
-    if (target.dataset.editLocation) return editLocation(target.dataset.editLocation);
-    if (target.dataset.deleteLocation) return deleteLocation(target.dataset.deleteLocation);
-    if (target.dataset.location) return renderLocationsOrOutlets(target.dataset.location);
+    // 1. Handle clicks inside #shWayOutletView
+    if (root && root.contains(target)) {
+      if (target.dataset.clearWayVisit) return clearWayVisitData(target.dataset.clearWayVisit);
+      if (target.dataset.clearLocationVisit) return clearLocationVisitData(target.dataset.clearLocationVisit);
+      if (target.dataset.editLocation) return editLocation(target.dataset.editLocation);
+      if (target.dataset.deleteLocation) return deleteLocation(target.dataset.deleteLocation);
+      if (target.dataset.location) return renderOutlets(target.dataset.location, true);
 
-    if (target.dataset.area) return renderWays(target.dataset.area, true);
-    if (target.dataset.way) return renderLocations(target.dataset.way, true);
-    if (target.dataset.editOutlet) return editOutlet(target.dataset.editOutlet);
-    if (target.dataset.deleteOutlet) return deleteOutlet(target.dataset.deleteOutlet);
+      if (target.dataset.area) return renderWays(target.dataset.area, true);
+      if (target.dataset.way) return renderLocations(target.dataset.way, true);
+      if (target.dataset.editOutlet) return editOutlet(target.dataset.editOutlet);
+      if (target.dataset.deleteOutlet) return deleteOutlet(target.dataset.deleteOutlet);
 
-    switch (target.dataset.action) {
-      case "back": goBack(); break;
-      case "back-sales": goBack(); break;
-      case "open-sales": showSalesRepPage(); break;
-      case "go-ways-home": renderHome(true); break;
-      case "save-way-history": saveAllWaysToHistory(); break;
-      case "open-way-history": openWayHistoryModal(); break;
-      case "add-location": addLocation(); break;
-      case "add-outlet": addOutlet(); break;
-      case "cancel-form": {
-        const panel = $("#shwoFormPanel", root);
-        if (panel) panel.remove();
-        break;
+      switch (target.dataset.action) {
+        case "back": goBack(); break;
+        case "back-sales":
+        case "open-sales": showSalesRepPage(); break;
+        case "go-ways-home": renderHome(true); break;
+        case "save-way-history": saveAllWaysToHistory(); break;
+        case "open-way-history": openWayHistoryModal(); break;
+        case "add-location": addLocation(); break;
+        case "add-outlet": addOutlet(); break;
+        case "cancel-form": {
+          const panel = $("#shwoFormPanel", root);
+          if (panel) panel.remove();
+          break;
+        }
+        case "export-backup": exportBackup(); break;
+        case "import-backup": triggerRestorePicker(); break;
       }
-      case "export-backup": exportBackup(); break;
-      case "import-backup": {
-        const fileInput = $("#shwoBackupFile", root);
-        if (fileInput) fileInput.click();
-        break;
+      return;
+    }
+
+    // 2. Handle clicks on the shared bottom bar / header buttons outside #shWayOutletView
+    const action = target.dataset.action || "";
+    const text = (target.textContent || "").trim().toLowerCase();
+
+    if (action === "open-sales" || text === "sales") {
+      showSalesRepPage();
+    } else if (action === "go-ways-home" || action === "open-way" || text === "way" || text === "ways" || text === "way & outlet") {
+      openTab();
+    } else if (action === "export-backup" || text === "backup") {
+      // Only intercept if inside Way & Outlet view, or if no separate Sales backup handler exists
+      if (moduleOpen || !target.onclick) {
+        exportBackup();
+      }
+    } else if (action === "import-backup" || text === "restore") {
+      if (moduleOpen || !target.onclick) {
+        triggerRestorePicker();
       }
     }
-  }
-
-  function renderLocationsOrOutlets(locationId) {
-    renderOutlets(locationId, true);
   }
 
   function handleInput(event) {
@@ -1932,9 +1917,11 @@
     const root = getRoot();
     if (!root || root.dataset.shwoInitialized === "yes") return;
     root.dataset.shwoInitialized = "yes";
-    root.addEventListener("click", handleClick);
+
+    getBackupFileInput();
+    document.addEventListener("click", handleClick);
     root.addEventListener("input", handleInput);
-    root.addEventListener("change", event => {
+    document.addEventListener("change", event => {
       if (event.target && event.target.id === "shwoBackupFile") {
         importBackup(event.target.files && event.target.files[0]);
         event.target.value = "";
@@ -1955,6 +1942,7 @@
     renderOutlets,
     backToSales: goBack,
     exportBackup,
+    importBackup: triggerRestorePicker,
     storageKey: STORAGE_KEY
   };
 
