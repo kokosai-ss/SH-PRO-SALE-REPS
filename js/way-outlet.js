@@ -1148,7 +1148,7 @@
           <div id="shwoChannelBoxesWrap" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
             ${boxOptions.map(opt => {
               const isSelected = String(field.value || "CC").toUpperCase() === opt.value;
-              return `<button type="button" data-channel-box="${esc(opt.value)}" style="padding:7px 14px;border-radius:9px;font-size:13px;font-weight:800;cursor:pointer;transition:all 0.15s ease;color:${isSelected ? "#ffffff" : "#7dd3fc"};background:${isSelected ? "rgba(2,132,199,0.45)" : "rgba(14,165,233,0.10)"};border:1.5px solid ${isSelected ? "#38bdf8" : "rgba(56,189,248,0.45)"};box-shadow:${isSelected ? "0 0 10px rgba(56,189,248,0.35)" : "none"};">${esc(opt.label)}</button>`;
+              return `<button type="button" data-channel-box="${esc(opt.value)}" style="padding:7px 14px;border-radius:9px;font-size:13px;font-weight:800;cursor:pointer;transition:all 0.15s ease;color:${isSelected ? "#ffffff" : "#7dd3fc"};background:${isSelected ? "rgba(2,132,199,0.45)" : "rgba(14,165,233,0.10)"};border:1.5px solid ${isSelected ? "#38bdf8" : "rgba(56,189,248,0.45)"};box-shadow:${isSelected ? "none" : "none"};">${esc(opt.label)}</button>`;
             }).join("")}
           </div>
         </div>`;
