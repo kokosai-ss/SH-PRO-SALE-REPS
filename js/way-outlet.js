@@ -186,7 +186,7 @@
     }
   }
 
-  // Full-Screen Map View with Live Blue Dot, Outlet Flag/Pin, Save (stays on map) & Back Arrow
+  // Full-Screen Map View with Live Blue Dot, Outlet Flag/Pin, Pin Lock, G-Maps & Save
   function openFullScreenMapPicker(options) {
     closeFullScreenMap();
 
@@ -217,23 +217,24 @@
         <div id="shwoLeafletMapCanvas" class="shwo-fullmap-canvas"></div>
         <div class="shwo-fullmap-controls">
           <button type="button" class="shwo-fullmap-float-btn" id="shwoMapCenterBlueBtn" title="Center Blue Dot">⌖ Blue Dot</button>
-          <button type="button" class="shwo-fullmap-float-btn" id="shwoMapPinAtBlueBtn" title="Drop Pin at Blue Dot">⚑ Pin Here</button>
+          <button type="button" class="shwo-fullmap-float-btn" id="shwoMapPinAtBlueBtn" title="Pin / Move Pin">⚑ Pin Here</button>
+          <button type="button" class="shwo-fullmap-float-btn" id="shwoMapOpenGmapsBtn" title="Open in Google Maps">🗺️ G-Maps</button>
         </div>
       </div>
 
       <div class="shwo-fullmap-bottombar">
         <div class="shwo-fullmap-coord-line">
-          <span>⚑ Pin: <strong id="shwoMapPinCoordText">${initialCoords ? esc(formatCoordShort(initialCoords.lat, initialCoords.lng)) : "မြေပုံပေါ် နှိပ်/ရွှေ့ပါ"}</strong></span>
+          <span>⚑ Pin: <strong id="shwoMapPinCoordText">${initialCoords ? esc(formatCoordShort(initialCoords.lat, initialCoords.lng)) + " (Locked)" : "မြေပုံပေါ် နှိပ်/ရွှေ့ပါ"}</strong></span>
           <span id="shwoMapBlueStatusText">● Blue Dot: Waiting...</span>
         </div>
-        <div class="shwo-fullmap-hint">လမ်းပေါ် နှိပ်ပြီး အလံ/Pin ချနိုင်သလို၊ အပြာစက်မှာ ⚑ Pin Here နှိပ်ပြီး Save လုပ်နိုင်ပါသည်။</div>
+        <div class="shwo-fullmap-hint">Save နှိပ်ပြီးရင် Pin Lock ကျသွားမည် (ပြန်ရွှေ့ရန် 🔓 Move Pin နှိပ်ပါ)။ လမ်း/ဆိုင် အသေးစိတ်ကြည့်ရန် 🗺️ G-Maps နှိပ်ပါ။</div>
       </div>
     `;
 
     document.body.appendChild(overlay);
 
     const startLatLng = initialCoords ? [initialCoords.lat, initialCoords.lng] : [20.789, 97.037];
-    const startZoom = initialCoords ? 17 : 15;
+    const startZoom = initialCoords ? 17 : 16;
 
     const map = L.map("shwoLeafletMapCanvas", {
       zoomControl: true,
@@ -256,10 +257,22 @@
 
     let selectedCoords = initialCoords ? { lat: initialCoords.lat, lng: initialCoords.lng } : null;
     let pinMarker = null;
+    let isPinLocked = Boolean(initialCoords);
 
     const pinCoordEl = overlay.querySelector("#shwoMapPinCoordText");
     const blueStatusEl = overlay.querySelector("#shwoMapBlueStatusText");
     const gpsStatusEl = overlay.querySelector("#shwoMapGpsStatus");
+    const pinAtBlueBtn = overlay.querySelector("#shwoMapPinAtBlueBtn");
+
+    function syncPinLockUI() {
+      if (pinMarker && pinMarker.dragging) {
+        if (isPinLocked) pinMarker.dragging.disable();
+        else pinMarker.dragging.enable();
+      }
+      if (pinAtBlueBtn) {
+        pinAtBlueBtn.textContent = isPinLocked ? "🔓 Move Pin" : "⚑ Pin Here";
+      }
+    }
 
     const flagIcon = L.divIcon({
       className: "shwo-outlet-flag-wrap",
@@ -278,10 +291,11 @@
       if (!pinMarker) {
         pinMarker = L.marker([lat, lng], {
           icon: flagIcon,
-          draggable: true
+          draggable: !isPinLocked
         }).addTo(map);
 
         pinMarker.on("dragend", ev => {
+          if (isPinLocked) return;
           const pos = ev.target.getLatLng();
           updatePinOnMap(pos.lat, pos.lng, false);
         });
@@ -289,8 +303,10 @@
         pinMarker.setLatLng([lat, lng]);
       }
 
+      syncPinLockUI();
+
       if (pinCoordEl) {
-        pinCoordEl.textContent = formatCoordShort(lat, lng);
+        pinCoordEl.textContent = `${formatCoordShort(lat, lng)}${isPinLocked ? " (Locked)" : ""}`;
       }
       if (shouldPan) {
         map.panTo([lat, lng], { animate: true });
@@ -299,9 +315,12 @@
 
     if (initialCoords) {
       updatePinOnMap(initialCoords.lat, initialCoords.lng, false);
+    } else {
+      syncPinLockUI();
     }
 
     map.on("click", ev => {
+      if (isPinLocked) return;
       updatePinOnMap(ev.latlng.lat, ev.latlng.lng, false);
     });
 
@@ -352,7 +371,6 @@
             gpsStatusEl.textContent = `Live GPS Active (±${Math.round(acc)}m)`;
           }
 
-          // If no pin yet, drop initial pin at user's live blue dot once
           if (!selectedCoords) {
             updatePinOnMap(lat, lng, false);
           }
@@ -387,6 +405,16 @@
     });
 
     overlay.querySelector("#shwoMapPinAtBlueBtn").addEventListener("click", () => {
+      if (isPinLocked) {
+        isPinLocked = false;
+        syncPinLockUI();
+        if (selectedCoords && pinCoordEl) {
+          pinCoordEl.textContent = formatCoordShort(selectedCoords.lat, selectedCoords.lng);
+        }
+        showNeonCard("Pin ပြန်ရွှေ့လို့ရပါပြီ", "မြေပုံပေါ် နှိပ်ပါ သို့မဟုတ် ⚑ Pin Here ထပ်နှိပ်ပါ", "cyan");
+        return;
+      }
+
       if (!latestBlueCoords) {
         showNeonCard("Blue Dot နေရာ မရသေးပါ", "Location (GPS) ဖွင့်ထားကြောင်း စစ်ပါ", "warn");
         return;
@@ -395,7 +423,16 @@
       showNeonCard("Blue Dot နေရာမှာ Pin ချပြီးပါပြီ", formatCoordShort(latestBlueCoords.lat, latestBlueCoords.lng), "cyan");
     });
 
-    // Save stays on the map and shows Neon Card
+    overlay.querySelector("#shwoMapOpenGmapsBtn").addEventListener("click", () => {
+      const targetPt = selectedCoords || (latestBlueCoords ? { lat: latestBlueCoords.lat, lng: latestBlueCoords.lng } : null);
+      if (!targetPt) {
+        showNeonCard("ဖွင့်ရန် Coordinate မရှိသေးပါ", "မြေပုံပေါ် နှိပ်ပါ သို့မဟုတ် GPS ဖွင့်ပါ", "warn");
+        return;
+      }
+      const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(targetPt.lat + "," + targetPt.lng)}`;
+      window.open(gmapsUrl, "_blank", "noopener,noreferrer");
+    });
+
     const saveBtn = overlay.querySelector("#shwoMapSaveBtn");
     saveBtn.addEventListener("click", async () => {
       const targetPt = selectedCoords || (latestBlueCoords ? { lat: latestBlueCoords.lat, lng: latestBlueCoords.lng } : null);
@@ -426,17 +463,22 @@
         });
       }
 
+      isPinLocked = true;
+      syncPinLockUI();
+      if (pinCoordEl) {
+        pinCoordEl.textContent = `${coordStr} (Locked)`;
+      }
+
       saveBtn.disabled = false;
       saveBtn.textContent = prevLabel;
 
       showNeonCard(
-        `${pinLabelText} Location Saved`,
+        `${pinLabelText} Location Saved · Locked`,
         `${coordStr} · ထွက်ရန် ← Back နှိပ်ပါ`,
         "cyan"
       );
     });
 
-    // Only Back arrow exits full-screen map
     overlay.querySelector("#shwoMapBackBtn").addEventListener("click", () => {
       closeFullScreenMap();
     });
