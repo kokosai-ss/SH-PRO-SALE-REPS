@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet Management v2.9 (Live Stock Tracker + Color Summary + GPS Map)
+/* SH Sales Rep Pro — Way & Outlet Management v3.0 (Box Auto-Calc + Dual-Row Stock Tracker + Compact Header)
    Fixed routes: O1-O4 and A1-A4.
    Hierarchy: Area > Fixed Way (1-8) > Custom Location/Area > Outlets.
    Independent local data storage with IndexedDB mirror & History vault,
@@ -13,6 +13,7 @@
   const STOCK_STORAGE_KEY = "sh_sales_rep_pro_stock_tracker_v1";
   const HISTORY_DB_NAME = "sh_sales_rep_pro_history_db_v1";
   const HISTORY_STORE = "way_outlet_snapshots";
+  const UNITS_PER_BOX = 50;
   const AREAS = ["O", "A"];
   const FIXED_WAYS = {
     O: ["O1", "O2", "O3", "O4"],
@@ -167,13 +168,19 @@
   // --- Live Stock Tracker State & Calculations ---
   function defaultStockState() {
     return {
-      wayScope: "ALL", // "ALL" or "O1".."A4"
+      wayScope: "ALL",
+      pgBoxes: "",
       pgTaken: "",
+      rubyBoxes: "",
       rubyTaken: "",
-      redempTaken: "",
-      redempGiven: "",
-      focTaken: "",
-      focGiven: "",
+      redempPgTaken: "",
+      redempPgGiven: "",
+      redempRubyTaken: "",
+      redempRubyGiven: "",
+      focPgTaken: "",
+      focPgGiven: "",
+      focRubyTaken: "",
+      focRubyGiven: "",
       lastSavedLabel: ""
     };
   }
@@ -227,13 +234,21 @@
     const rubyTakenNum = parseNumericQty(s.rubyTaken);
     const rubyRemNum = rubyTakenNum - rubySold;
 
-    const redempTakenNum = parseNumericQty(s.redempTaken);
-    const redempGivenNum = parseNumericQty(s.redempGiven);
-    const redempRemNum = redempTakenNum - redempGivenNum;
+    const redempPgTakenNum = parseNumericQty(s.redempPgTaken);
+    const redempPgGivenNum = parseNumericQty(s.redempPgGiven);
+    const redempPgRemNum = redempPgTakenNum - redempPgGivenNum;
 
-    const focTakenNum = parseNumericQty(s.focTaken);
-    const focGivenNum = parseNumericQty(s.focGiven);
-    const focRemNum = focTakenNum - focGivenNum;
+    const redempRubyTakenNum = parseNumericQty(s.redempRubyTaken);
+    const redempRubyGivenNum = parseNumericQty(s.redempRubyGiven);
+    const redempRubyRemNum = redempRubyTakenNum - redempRubyGivenNum;
+
+    const focPgTakenNum = parseNumericQty(s.focPgTaken);
+    const focPgGivenNum = parseNumericQty(s.focPgGiven);
+    const focPgRemNum = focPgTakenNum - focPgGivenNum;
+
+    const focRubyTakenNum = parseNumericQty(s.focRubyTaken);
+    const focRubyGivenNum = parseNumericQty(s.focRubyGiven);
+    const focRubyRemNum = focRubyTakenNum - focRubyGivenNum;
 
     return {
       pgTakenNum,
@@ -242,12 +257,10 @@
       rubyTakenNum,
       rubySold,
       rubyRemNum,
-      redempTakenNum,
-      redempGivenNum,
-      redempRemNum,
-      focTakenNum,
-      focGivenNum,
-      focRemNum
+      redempPgRemNum,
+      redempRubyRemNum,
+      focPgRemNum,
+      focRubyRemNum
     };
   }
 
@@ -261,21 +274,24 @@
     const stock = loadStockState();
     const m = computeStockMetrics(data, stock);
 
-    const setTxt = (sel, val, isNeg) => {
-      const el = panel.querySelector(sel);
+    const setTxt = (key, val, isNeg) => {
+      const el = panel.querySelector(`[data-stock-out="${key}"]`);
       if (!el) return;
       el.textContent = formatCleanNumber(val);
       el.classList.toggle("is-negative", Boolean(isNeg));
     };
 
-    setTxt('[data-stock-out="pg-sold"]', m.pgSold, false);
-    setTxt('[data-stock-out="pg-rem"]', m.pgRemNum, m.pgRemNum < 0);
+    setTxt("pg-sold", m.pgSold, false);
+    setTxt("pg-rem", m.pgRemNum, m.pgRemNum < 0);
 
-    setTxt('[data-stock-out="ruby-sold"]', m.rubySold, false);
-    setTxt('[data-stock-out="ruby-rem"]', m.rubyRemNum, m.rubyRemNum < 0);
+    setTxt("ruby-sold", m.rubySold, false);
+    setTxt("ruby-rem", m.rubyRemNum, m.rubyRemNum < 0);
 
-    setTxt('[data-stock-out="redemp-rem"]', m.redempRemNum, m.redempRemNum < 0);
-    setTxt('[data-stock-out="foc-rem"]', m.focRemNum, m.focRemNum < 0);
+    setTxt("redemp-pg-rem", m.redempPgRemNum, m.redempPgRemNum < 0);
+    setTxt("redemp-ruby-rem", m.redempRubyRemNum, m.redempRubyRemNum < 0);
+
+    setTxt("foc-pg-rem", m.focPgRemNum, m.focPgRemNum < 0);
+    setTxt("foc-ruby-rem", m.focRubyRemNum, m.focRubyRemNum < 0);
   }
 
   function renderLiveStockTrackerHtml(data) {
@@ -301,14 +317,17 @@
         <div class="shwo-stock-grid">
           <!-- PG Card (Yellow) -->
           <div class="shwo-stock-card tone-pg">
-            <div class="shwo-stock-card-top">
+            <div class="shwo-stock-top-bar">
               <span class="shwo-stock-badge badge-pg">PG</span>
-              <span class="shwo-stock-auto-tag">AUTO</span>
+              <span class="shwo-box-inline">
+                <input type="number" step="any" inputmode="decimal" class="shwo-box-input" data-stock-boxes="pg" value="${esc(stock.pgBoxes)}" placeholder="ပုံး" aria-label="PG Boxes">
+                <span>ပုံး</span>
+              </span>
             </div>
             <div class="shwo-stock-metrics">
               <label class="shwo-stock-col">
                 <span>ယူတာ</span>
-                <input type="number" inputmode="numeric" class="shwo-stock-input" data-stock-field="pgTaken" value="${esc(stock.pgTaken)}" placeholder="0">
+                <input type="number" step="any" inputmode="decimal" class="shwo-stock-input" data-stock-field="pgTaken" value="${esc(stock.pgTaken)}" placeholder="0">
               </label>
               <div class="shwo-stock-col">
                 <span>အရောင်း</span>
@@ -323,14 +342,17 @@
 
           <!-- Ruby Card (Red) -->
           <div class="shwo-stock-card tone-ruby">
-            <div class="shwo-stock-card-top">
+            <div class="shwo-stock-top-bar">
               <span class="shwo-stock-badge badge-ruby">RUBY</span>
-              <span class="shwo-stock-auto-tag">AUTO</span>
+              <span class="shwo-box-inline">
+                <input type="number" step="any" inputmode="decimal" class="shwo-box-input" data-stock-boxes="ruby" value="${esc(stock.rubyBoxes)}" placeholder="ပုံး" aria-label="Ruby Boxes">
+                <span>ပုံး</span>
+              </span>
             </div>
             <div class="shwo-stock-metrics">
               <label class="shwo-stock-col">
                 <span>ယူတာ</span>
-                <input type="number" inputmode="numeric" class="shwo-stock-input" data-stock-field="rubyTaken" value="${esc(stock.rubyTaken)}" placeholder="0">
+                <input type="number" step="any" inputmode="decimal" class="shwo-stock-input" data-stock-field="rubyTaken" value="${esc(stock.rubyTaken)}" placeholder="0">
               </label>
               <div class="shwo-stock-col">
                 <span>အရောင်း</span>
@@ -343,56 +365,52 @@
             </div>
           </div>
 
-          <!-- Pack Redemption Card (Purple) -->
+          <!-- Pack Redemption Card (Purple, Dual-Row PG / Ruby) -->
           <div class="shwo-stock-card tone-redemp">
-            <div class="shwo-stock-card-top">
+            <div class="shwo-stock-top-bar">
               <span class="shwo-stock-badge badge-redemp">PACK REDEMPTION</span>
             </div>
-            <div class="shwo-stock-metrics">
-              <label class="shwo-stock-col">
-                <span>ယူတာ</span>
-                <input type="number" inputmode="numeric" class="shwo-stock-input" data-stock-field="redempTaken" value="${esc(stock.redempTaken)}" placeholder="0">
-              </label>
-              <label class="shwo-stock-col">
-                <span>လဲပေး</span>
-                <input type="number" inputmode="numeric" class="shwo-stock-input" data-stock-field="redempGiven" value="${esc(stock.redempGiven)}" placeholder="0">
-              </label>
-              <div class="shwo-stock-col">
-                <span>ကျန်</span>
-                <strong class="shwo-stock-val val-redemp ${m.redempRemNum < 0 ? "is-negative" : ""}" data-stock-out="redemp-rem">${esc(formatCleanNumber(m.redempRemNum))}</strong>
-              </div>
+            <div class="shwo-dual-row">
+              <span class="shwo-sub-tag tag-pg">PG</span>
+              <input type="number" step="any" inputmode="decimal" class="shwo-mini-input" data-stock-field="redempPgTaken" value="${esc(stock.redempPgTaken)}" placeholder="ယူ" aria-label="Redemption PG Taken">
+              <input type="number" step="any" inputmode="decimal" class="shwo-mini-input" data-stock-field="redempPgGiven" value="${esc(stock.redempPgGiven)}" placeholder="လဲ" aria-label="Redemption PG Given">
+              <span class="shwo-mini-rem val-redemp ${m.redempPgRemNum < 0 ? "is-negative" : ""}" data-stock-out="redemp-pg-rem">${esc(formatCleanNumber(m.redempPgRemNum))}</span>
+            </div>
+            <div class="shwo-dual-row">
+              <span class="shwo-sub-tag tag-ruby">Ruby</span>
+              <input type="number" step="any" inputmode="decimal" class="shwo-mini-input" data-stock-field="redempRubyTaken" value="${esc(stock.redempRubyTaken)}" placeholder="ယူ" aria-label="Redemption Ruby Taken">
+              <input type="number" step="any" inputmode="decimal" class="shwo-mini-input" data-stock-field="redempRubyGiven" value="${esc(stock.redempRubyGiven)}" placeholder="လဲ" aria-label="Redemption Ruby Given">
+              <span class="shwo-mini-rem val-redemp ${m.redempRubyRemNum < 0 ? "is-negative" : ""}" data-stock-out="redemp-ruby-rem">${esc(formatCleanNumber(m.redempRubyRemNum))}</span>
             </div>
           </div>
 
-          <!-- FOC Card (Emerald) -->
+          <!-- FOC Card (Emerald, Dual-Row PG / Ruby) -->
           <div class="shwo-stock-card tone-foc">
-            <div class="shwo-stock-card-top">
+            <div class="shwo-stock-top-bar">
               <span class="shwo-stock-badge badge-foc">FOC</span>
             </div>
-            <div class="shwo-stock-metrics">
-              <label class="shwo-stock-col">
-                <span>ယူတာ</span>
-                <input type="number" inputmode="numeric" class="shwo-stock-input" data-stock-field="focTaken" value="${esc(stock.focTaken)}" placeholder="0">
-              </label>
-              <label class="shwo-stock-col">
-                <span>ပေးပြီး</span>
-                <input type="number" inputmode="numeric" class="shwo-stock-input" data-stock-field="focGiven" value="${esc(stock.focGiven)}" placeholder="0">
-              </label>
-              <div class="shwo-stock-col">
-                <span>ကျန်</span>
-                <strong class="shwo-stock-val val-foc ${m.focRemNum < 0 ? "is-negative" : ""}" data-stock-out="foc-rem">${esc(formatCleanNumber(m.focRemNum))}</strong>
-              </div>
+            <div class="shwo-dual-row">
+              <span class="shwo-sub-tag tag-pg">PG</span>
+              <input type="number" step="any" inputmode="decimal" class="shwo-mini-input" data-stock-field="focPgTaken" value="${esc(stock.focPgTaken)}" placeholder="ယူ" aria-label="FOC PG Taken">
+              <input type="number" step="any" inputmode="decimal" class="shwo-mini-input" data-stock-field="focPgGiven" value="${esc(stock.focPgGiven)}" placeholder="ပေး" aria-label="FOC PG Given">
+              <span class="shwo-mini-rem val-foc ${m.focPgRemNum < 0 ? "is-negative" : ""}" data-stock-out="foc-pg-rem">${esc(formatCleanNumber(m.focPgRemNum))}</span>
+            </div>
+            <div class="shwo-dual-row">
+              <span class="shwo-sub-tag tag-ruby">Ruby</span>
+              <input type="number" step="any" inputmode="decimal" class="shwo-mini-input" data-stock-field="focRubyTaken" value="${esc(stock.focRubyTaken)}" placeholder="ယူ" aria-label="FOC Ruby Taken">
+              <input type="number" step="any" inputmode="decimal" class="shwo-mini-input" data-stock-field="focRubyGiven" value="${esc(stock.focRubyGiven)}" placeholder="ပေး" aria-label="FOC Ruby Given">
+              <span class="shwo-mini-rem val-foc ${m.focRubyRemNum < 0 ? "is-negative" : ""}" data-stock-out="foc-ruby-rem">${esc(formatCleanNumber(m.focRubyRemNum))}</span>
             </div>
           </div>
         </div>
 
         <div class="shwo-stock-footer">
           <span class="shwo-stock-saved-note" id="shwoStockSavedNote">
-            ${stock.lastSavedLabel ? `Saved: ${esc(stock.lastSavedLabel)}` : "ယူတာ ဂဏန်းထည့်ပြီး လမ်းထွက်သုံးနိုင်သည်"}
+            ${stock.lastSavedLabel ? `Saved: ${esc(stock.lastSavedLabel)}` : "ပုံးထည့်ရင် ×50 တွက်သည် · မပြည့်ရင် ယူတာထဲ ရိုက်ပါ"}
           </span>
           <div class="shwo-stock-actions">
-            <button type="button" class="shwo-btn secondary" data-action="reset-stock-tracker" style="min-height:32px;padding:5px 11px;font-size:12px;">Reset</button>
-            <button type="button" class="shwo-btn" data-action="save-stock-tracker" style="min-height:32px;padding:5px 13px;font-size:12px;">Save</button>
+            <button type="button" class="shwo-btn secondary" data-action="reset-stock-tracker" style="min-height:30px;padding:4px 10px;font-size:11.5px;">Reset</button>
+            <button type="button" class="shwo-btn" data-action="save-stock-tracker" style="min-height:30px;padding:4px 12px;font-size:11.5px;">Save</button>
           </div>
         </div>
       </section>
@@ -414,18 +432,18 @@
     const snapshot = buildAllWaysSnapshot(data);
     snapshot.stockSummary = {
       wayScope: stock.wayScope || "ALL",
+      pgBoxes: stock.pgBoxes || "",
       pgTaken: m.pgTakenNum,
       pgSold: m.pgSold,
       pgRemaining: m.pgRemNum,
+      rubyBoxes: stock.rubyBoxes || "",
       rubyTaken: m.rubyTakenNum,
       rubySold: m.rubySold,
       rubyRemaining: m.rubyRemNum,
-      redempTaken: m.redempTakenNum,
-      redempGiven: m.redempGivenNum,
-      redempRemaining: m.redempRemNum,
-      focTaken: m.focTakenNum,
-      focGiven: m.focGivenNum,
-      focRemaining: m.focRemNum
+      redempPgRemaining: m.redempPgRemNum,
+      redempRubyRemaining: m.redempRubyRemNum,
+      focPgRemaining: m.focPgRemNum,
+      focRubyRemaining: m.focRubyRemNum
     };
 
     try {
@@ -446,7 +464,7 @@
 
   async function handleResetStockTracker() {
     const ok = await shwoConfirm(
-      "Live Stock Tracker ထဲက PG, Ruby, Pack Redemption, FOC ယူတာ/ပေးပြီး ဂဏန်းတွေကို Reset ရှင်းမှာ သေချာပါသလား?\n(ဆိုင်ထဲက ရောင်းထားတဲ့ စာရင်းတွေ မပျက်ပါ)",
+      "Live Stock Tracker ထဲက ပုံး၊ ယူတာ၊ လဲ/ပေး ဂဏန်းတွေကို Reset ရှင်းမှာ သေချာပါသလား?\n(ဆိုင်ထဲက ရောင်းထားတဲ့ စာရင်းတွေ မပျက်ပါ)",
       "Stock Tracker Reset",
       "Reset"
     );
@@ -459,15 +477,43 @@
     };
     saveStockState(fresh);
     renderHome(false);
-    showNeonCard("Stock Tracker ကို Reset လုပ်ပြီးပါပြီ", "ယူတာ ဂဏန်းအသစ် ပြန်ထည့်နိုင်ပါပြီ", "cyan");
+    showNeonCard("Stock Tracker ကို Reset လုပ်ပြီးပါပြီ", "အသစ် ပြန်ထည့်နိုင်ပါပြီ", "cyan");
   }
 
-  // 3D Neon Button & Card Polish + Summary Colors + Live Stock Tracker Styles
+  // 3D Neon Button & Card Polish + Compact Header + Summary Colors + Live Stock Tracker Styles
   function inject3dNeonWayStyles() {
     if (document.getElementById("shwo3dNeonPolishStyle")) return;
     const style = document.createElement("style");
     style.id = "shwo3dNeonPolishStyle";
     style.textContent = `
+      #shWayOutletView .shwo-header {
+        padding: 10px 12px !important;
+        margin-bottom: 10px !important;
+        border-radius: 14px !important;
+      }
+      #shWayOutletView .shwo-title {
+        font-size: 16px !important;
+        line-height: 1.2 !important;
+      }
+      #shWayOutletView .shwo-subtitle {
+        font-size: 11px !important;
+        margin-top: 2px !important;
+      }
+      #shWayOutletView .shwo-mark {
+        width: 32px !important;
+        height: 32px !important;
+        font-size: 15px !important;
+      }
+      #shWayOutletView .shwo-panel {
+        padding: 12px !important;
+        border-radius: 16px !important;
+      }
+      #shWayOutletView .shwo-section-head {
+        margin-bottom: 10px !important;
+      }
+      #shWayOutletView .shwo-section-title {
+        font-size: 14px !important;
+      }
       #shWayOutletView .shwo-area,
       #shWayOutletView .shwo-route-card,
       #shWayOutletView .shwo-location-card {
@@ -480,6 +526,9 @@
           0 0 14px rgba(56, 189, 248, 0.22),
           inset 0 1px 0 rgba(186, 230, 253, 0.35) !important;
         transition: transform 0.12s ease, box-shadow 0.12s ease !important;
+      }
+      #shWayOutletView .shwo-area {
+        padding: 11px 12px !important;
       }
       #shWayOutletView .shwo-area:active,
       #shWayOutletView .shwo-route-card:active,
@@ -597,9 +646,9 @@
 
       /* Live Stock Tracker 2x2 Grid */
       #shWayOutletView .shwo-stock-box {
-        margin-top: 12px;
-        padding: 12px;
-        border-radius: 16px;
+        margin-top: 10px;
+        padding: 10px;
+        border-radius: 14px;
         border: 1px solid rgba(56, 189, 248, 0.36);
         background: linear-gradient(160deg, rgba(11, 34, 62, 0.96) 0%, rgba(5, 16, 33, 0.99) 100%);
         box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(186, 230, 253, 0.22);
@@ -609,24 +658,24 @@
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        margin-bottom: 10px;
+        margin-bottom: 8px;
       }
       #shWayOutletView .shwo-stock-title {
         margin: 0;
-        font-size: 13px;
+        font-size: 12.5px;
         font-weight: 900;
         letter-spacing: 0.4px;
         color: #7dd3fc;
       }
       #shWayOutletView .shwo-stock-sub {
-        font-size: 10.5px;
+        font-size: 10px;
         color: #94a3b8;
-        margin-top: 2px;
+        margin-top: 1px;
       }
       #shWayOutletView .shwo-stock-scope {
-        padding: 5px 8px;
-        border-radius: 9px;
-        font-size: 11px;
+        padding: 4px 7px;
+        border-radius: 8px;
+        font-size: 10.5px;
         font-weight: 800;
         color: #e0f2fe;
         background: rgba(14, 165, 233, 0.16);
@@ -639,11 +688,14 @@
         gap: 8px;
       }
       #shWayOutletView .shwo-stock-card {
-        padding: 9px;
-        border-radius: 12px;
+        padding: 8px;
+        border-radius: 11px;
         background: rgba(8, 24, 46, 0.9);
         border: 1px solid rgba(148, 163, 184, 0.25);
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
       }
       #shWayOutletView .shwo-stock-card.tone-pg {
         border-color: rgba(253, 224, 71, 0.45);
@@ -661,19 +713,21 @@
         border-color: rgba(52, 211, 153, 0.45);
         background: linear-gradient(160deg, rgba(12, 54, 42, 0.35), rgba(8, 24, 46, 0.94));
       }
-      #shWayOutletView .shwo-stock-card-top {
+      #shWayOutletView .shwo-stock-top-bar {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 4px;
-        margin-bottom: 7px;
+        margin-bottom: 6px;
+        min-height: 22px;
       }
       #shWayOutletView .shwo-stock-badge {
-        font-size: 10.5px;
+        font-size: 10px;
         font-weight: 900;
-        letter-spacing: 0.3px;
-        padding: 2px 7px;
+        letter-spacing: 0.2px;
+        padding: 2px 6px;
         border-radius: 6px;
+        white-space: nowrap;
       }
       #shWayOutletView .badge-pg {
         color: #fde047;
@@ -695,11 +749,26 @@
         background: rgba(52, 211, 153, 0.14);
         border: 1px solid rgba(52, 211, 153, 0.45);
       }
-      #shWayOutletView .shwo-stock-auto-tag {
-        font-size: 9px;
+      #shWayOutletView .shwo-box-inline {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        font-size: 10px;
+        font-weight: 700;
+        color: #cbd5e1;
+      }
+      #shWayOutletView .shwo-box-input {
+        width: 38px;
+        height: 21px;
+        padding: 1px 3px;
+        border-radius: 6px;
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        background: rgba(4, 13, 28, 0.92);
+        color: #f8fafc;
+        font-size: 11px;
         font-weight: 800;
-        color: #7dd3fc;
-        opacity: 0.85;
+        text-align: center;
+        outline: none;
       }
       #shWayOutletView .shwo-stock-metrics {
         display: grid;
@@ -711,60 +780,97 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 3px;
+        gap: 2px;
         margin: 0;
       }
       #shWayOutletView .shwo-stock-col > span {
-        font-size: 10px;
+        font-size: 9.5px;
         font-weight: 700;
         color: #94a3b8;
       }
       #shWayOutletView .shwo-stock-input {
         width: 100%;
         min-width: 0;
-        height: 28px;
-        padding: 2px 3px;
-        border-radius: 7px;
+        height: 25px;
+        padding: 1px 2px;
+        border-radius: 6px;
         border: 1px solid rgba(56, 189, 248, 0.4);
         background: rgba(4, 13, 28, 0.9);
         color: #f8fafc;
-        font-size: 12.5px;
+        font-size: 11.5px;
         font-weight: 800;
         text-align: center;
         outline: none;
       }
-      #shWayOutletView .shwo-stock-input:focus {
+      #shWayOutletView .shwo-stock-input:focus,
+      #shWayOutletView .shwo-box-input:focus,
+      #shWayOutletView .shwo-mini-input:focus {
         border-color: #38bdf8;
-        box-shadow: 0 0 8px rgba(56, 189, 248, 0.35);
+        box-shadow: 0 0 7px rgba(56, 189, 248, 0.35);
       }
       #shWayOutletView .shwo-stock-val {
         display: flex;
         align-items: center;
         justify-content: center;
-        height: 28px;
-        font-size: 13.5px;
+        height: 25px;
+        font-size: 12.5px;
         font-weight: 900;
+      }
+      #shWayOutletView .shwo-dual-row {
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) 32px;
+        align-items: center;
+        gap: 3px;
+        margin-top: 4px;
+      }
+      #shWayOutletView .shwo-sub-tag {
+        font-size: 9.5px;
+        font-weight: 900;
+        text-align: left;
+      }
+      #shWayOutletView .tag-pg { color: #fde047; }
+      #shWayOutletView .tag-ruby { color: #fb7185; }
+      #shWayOutletView .shwo-mini-input {
+        width: 100%;
+        min-width: 0;
+        height: 22px;
+        padding: 1px 2px;
+        border-radius: 5px;
+        border: 1px solid rgba(148, 163, 184, 0.38);
+        background: rgba(4, 13, 28, 0.92);
+        color: #f8fafc;
+        font-size: 10.5px;
+        font-weight: 800;
+        text-align: center;
+        outline: none;
+      }
+      #shWayOutletView .shwo-mini-rem {
+        font-size: 11px;
+        font-weight: 900;
+        text-align: right;
+        white-space: nowrap;
       }
       #shWayOutletView .val-pg { color: #fde047; }
       #shWayOutletView .val-ruby { color: #fb7185; }
       #shWayOutletView .val-redemp { color: #c084fc; }
       #shWayOutletView .val-foc { color: #34d399; }
       #shWayOutletView .val-rem { color: #7dd3fc; }
-      #shWayOutletView .shwo-stock-val.is-negative {
+      #shWayOutletView .shwo-stock-val.is-negative,
+      #shWayOutletView .shwo-mini-rem.is-negative {
         color: #f43f5e !important;
       }
       #shWayOutletView .shwo-stock-footer {
-        margin-top: 10px;
-        padding-top: 8px;
+        margin-top: 8px;
+        padding-top: 7px;
         border-top: 1px solid rgba(56, 189, 248, 0.2);
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 8px;
+        gap: 6px;
         flex-wrap: wrap;
       }
       #shWayOutletView .shwo-stock-saved-note {
-        font-size: 11px;
+        font-size: 10px;
         color: #94a3b8;
         font-weight: 600;
       }
@@ -2092,12 +2198,11 @@
     if (!root) return;
     getBackupFileInput();
     root.innerHTML = `
-      <div class="shwo-shell" style="padding-bottom:90px;">
+      <div class="shwo-shell" style="padding-bottom:84px;">
         <header class="shwo-header">
           <div class="shwo-brand">
-            <div style="font-size:11px;font-weight:800;color:#ffd84d;letter-spacing:0.8px;margin-bottom:3px;">♛ SH SALES REP PRO</div>
-            <h2 class="shwo-title">WAY &amp; OUTLET MANAGEMENT</h2>
-            <p class="shwo-subtitle">Sales &amp; Outlet Management · Offline Route Records</p>
+            <h2 class="shwo-title">♛ WAY &amp; OUTLET MANAGEMENT</h2>
+            <p class="shwo-subtitle">SH Sales Rep Pro · Offline Route &amp; Stock</p>
           </div>
           <div class="shwo-mark">♛</div>
         </header>
@@ -2112,14 +2217,13 @@
                 <span>
                   <strong>${areaCode} AREA</strong>
                   <small>${s.wayCount} Ways · ${s.totalCount} Outlets</small>
-                  <small style="margin-top:4px;font-weight:700;">${formatSummaryHtml(s)}</small>
+                  <small style="margin-top:3px;font-weight:700;">${formatSummaryHtml(s)}</small>
                 </span>
                 <span class="shwo-arrow">›</span>
               </button>`;
             }).join("")}
           </div>
           ${renderLiveStockTrackerHtml(data)}
-          <p class="shwo-footer-note">★ SH SALES REP PRO ★ · O1–O4 နှင့် A1–A4 Way ရှစ်ခု နေရာခွဲ၍ Outlet စာရင်း သိမ်းဆည်းနိုင်သည်</p>
         </section>
       </div>`;
   }
@@ -2138,12 +2242,11 @@
     const root = getRoot();
     if (!root) return;
     root.innerHTML = `
-      <div class="shwo-shell" style="padding-bottom:90px;">
+      <div class="shwo-shell" style="padding-bottom:84px;">
         <header class="shwo-header">
           <div class="shwo-header-leading">
             <button class="shwo-back-btn" type="button" data-action="back">←</button>
             <div class="shwo-brand">
-              <div style="font-size:11px;font-weight:800;color:#ffd84d;letter-spacing:0.8px;margin-bottom:2px;">♛ SH SALES REP PRO</div>
               <h2 class="shwo-title">${areaCode} AREA</h2>
               <p class="shwo-subtitle">${areaCode}1 မှ ${areaCode}4 အထိ Way များ</p>
             </div>
@@ -2171,7 +2274,6 @@
             <span class="shwo-totals-text">${areaCode} Area Total · ${formatSummaryHtml(areaSummary)}</span>
             <button class="shwo-btn secondary" type="button" data-reset-area-pgruby="${esc(areaCode)}" style="min-height:32px;padding:5px 11px;font-size:12px;">Reset PG/Ruby</button>
           </div>
-          <p class="shwo-footer-note">★ SH SALES REP PRO ★ · ${areaCode} Area Route Management</p>
         </section>
       </div>`;
   }
@@ -2191,12 +2293,11 @@
     const root = getRoot();
     if (!root) return;
     root.innerHTML = `
-      <div class="shwo-shell" style="padding-bottom:90px;">
+      <div class="shwo-shell" style="padding-bottom:84px;">
         <header class="shwo-header">
           <div class="shwo-header-leading">
             <button class="shwo-back-btn" type="button" data-action="back">←</button>
             <div class="shwo-brand">
-              <div style="font-size:11px;font-weight:800;color:#ffd84d;letter-spacing:0.8px;margin-bottom:2px;">♛ SH SALES REP PRO</div>
               <h2 class="shwo-title">${esc(way.name)} AREAS</h2>
               <p class="shwo-subtitle">${esc(currentArea)} Area · နေရာ/မြို့ ခွဲများ</p>
             </div>
@@ -2221,7 +2322,6 @@
             <button class="shwo-btn" type="button" data-action="add-location">＋ Add Area</button>
           </div>
           <div class="shwo-list" id="shwoLocationList">${locationMarkup(locations)}</div>
-          <p class="shwo-footer-note">★ SH SALES REP PRO ★ · ${esc(way.name)} Area List</p>
         </section>
       </div>`;
   }
@@ -2342,12 +2442,11 @@
     const root = getRoot();
     if (!root) return;
     root.innerHTML = `
-      <div class="shwo-shell" style="padding-bottom:90px;">
+      <div class="shwo-shell" style="padding-bottom:84px;">
         <header class="shwo-header">
           <div class="shwo-header-leading">
             <button class="shwo-back-btn" type="button" data-action="back">←</button>
             <div class="shwo-brand">
-              <div style="font-size:11px;font-weight:800;color:#ffd84d;letter-spacing:0.8px;margin-bottom:2px;">♛ SH SALES REP PRO</div>
               <h2 class="shwo-title">${esc(loc.name)}</h2>
               <p class="shwo-subtitle">${esc(currentArea)} Area · ${esc(way.name)} · Outlet List</p>
             </div>
@@ -2376,7 +2475,6 @@
             <button class="shwo-btn" type="button" data-action="add-outlet">＋ Add Outlet</button>
           </div>
           <div class="shwo-list" id="shwoOutletList">${outletMarkup(loc.outlets)}</div>
-          <p class="shwo-footer-note">★ SH SALES REP PRO ★ · ${esc(loc.name)} Outlet Records</p>
         </section>
       </div>`;
   }
@@ -3247,7 +3345,34 @@
   function handleInput(event) {
     if (!event.target) return;
 
-    // Live Stock Tracker inputs (PG / Ruby / Pack Redemption / FOC)
+    // Box input auto-calculates Taken = Boxes * 50 when box value is entered
+    if (event.target.dataset && event.target.dataset.stockBoxes) {
+      const kind = event.target.dataset.stockBoxes; // "pg" | "ruby"
+      const rawBox = String(event.target.value || "").trim();
+      const stock = loadStockState();
+      if (kind === "pg") {
+        stock.pgBoxes = event.target.value;
+        if (rawBox !== "") {
+          const calcUnits = parseNumericQty(rawBox) * UNITS_PER_BOX;
+          stock.pgTaken = formatCleanNumber(calcUnits);
+          const takenInp = document.querySelector('#shwoLiveStockTracker [data-stock-field="pgTaken"]');
+          if (takenInp) takenInp.value = stock.pgTaken;
+        }
+      } else if (kind === "ruby") {
+        stock.rubyBoxes = event.target.value;
+        if (rawBox !== "") {
+          const calcUnits = parseNumericQty(rawBox) * UNITS_PER_BOX;
+          stock.rubyTaken = formatCleanNumber(calcUnits);
+          const takenInp = document.querySelector('#shwoLiveStockTracker [data-stock-field="rubyTaken"]');
+          if (takenInp) takenInp.value = stock.rubyTaken;
+        }
+      }
+      saveStockState(stock);
+      refreshLiveStockCardDOM();
+      return;
+    }
+
+    // Live Stock Tracker numeric inputs (Taken / Given)
     if (event.target.dataset && event.target.dataset.stockField) {
       const field = event.target.dataset.stockField;
       const stock = loadStockState();
