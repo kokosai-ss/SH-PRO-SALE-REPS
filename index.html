@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#040d1b">
 <title>SH Sale Rep Pro</title>
- <link rel="manifest" href="./manifest.json">
- <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" media="print" onload="this.media='all'">
- <link rel="stylesheet" href="./css/way-outlet.css">
+<link rel="manifest" href="./manifest.json">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="./css/way-outlet.css">
 <style>
 *{box-sizing:border-box}
 html,body{
@@ -15,18 +15,19 @@ html,body{
  text-size-adjust:100%;
  touch-action:pan-y;
  overscroll-behavior-x:none;
+ margin:0;
+ height:100%;
+ overflow:hidden;
 }
 body{
- margin:0;
- min-height:100vh;
+ height:100dvh;
  background-color:#040d1b;
  background-image:
-  radial-gradient(ellipse 80% 40% at 50% -8%, rgba(0, 185, 255, 0.12), transparent 70%),
+  radial-gradient(ellipse 80% 40% at 50% -8%, rgba(0, 185, 255, 0.14), transparent 70%),
   linear-gradient(180deg, #07162c 0%, #040d1b 55%, #051224 100%);
  color:#eaf6ff;
  font-family:'Pyidaungsu', Arial, sans-serif;
- padding:12px 12px 84px;
- overflow-x:hidden;
+ padding-bottom:62px;
 }
 
 /* Splash Screen (Full Image + Continue Button) */
@@ -74,14 +75,14 @@ body{
  width:100%;
  padding:13px 20px;
  border-radius:13px;
- border:1px solid rgba(135, 232, 255, 0.55);
+ border:1px solid rgba(125, 225, 255, 0.58);
  background:linear-gradient(180deg, #00a8e8 0%, #0a5fd6 100%);
  color:#ffffff;
  font-size:15px;
  font-weight:800;
  letter-spacing:0.6px;
  cursor:pointer;
- box-shadow:0 6px 18px rgba(0, 0, 0, 0.5);
+ box-shadow:0 0 14px rgba(56, 189, 248, 0.25), 0 6px 18px rgba(0, 0, 0, 0.5);
  text-shadow:none;
  transition:transform 0.14s ease;
 }
@@ -89,18 +90,43 @@ body{
  transform:scale(0.97);
 }
 
+/* Sales Page: Locked Neon Header + Scrollable Body */
+#salesRepPage{
+ height:100%;
+ display:flex;
+ flex-direction:column;
+ padding:10px 12px 10px;
+ overflow:hidden;
+}
+.sales-locked-header{
+ flex:0 0 auto;
+ background:linear-gradient(145deg, rgba(14, 40, 72, 0.96), rgba(6, 18, 36, 0.99));
+ border:1px solid rgba(56, 189, 248, 0.45);
+ border-radius:15px;
+ padding:10px 12px 11px;
+ margin-bottom:10px;
+ box-shadow:0 0 14px rgba(56, 189, 248, 0.16), 0 5px 14px rgba(0, 0, 0, 0.32);
+}
+.sales-scroll-body{
+ flex:1 1 auto;
+ min-height:0;
+ overflow-y:auto;
+ -webkit-overflow-scrolling:touch;
+ padding-bottom:12px;
+}
+
 .topbar{
  display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;
- margin-bottom:8px;
+ margin-bottom:4px;
 }
 .saved-toggle{
  background:linear-gradient(145deg, rgba(12, 38, 68, 0.94), rgba(6, 19, 37, 0.97));
  color:#7ce8ff;
- border:1px solid rgba(56, 189, 248, 0.36);
+ border:1px solid rgba(56, 189, 248, 0.44);
  border-radius:999px;
- padding:6px 12px;font-size:11px;font-weight:bold;
+ padding:5px 12px;font-size:11px;font-weight:bold;
  cursor:pointer;display:inline-flex;align-items:center;gap:6px;
- box-shadow:0 3px 10px rgba(0, 0, 0, 0.25);
+ box-shadow:0 0 10px rgba(56, 189, 248, 0.16), 0 3px 10px rgba(0, 0, 0, 0.25);
  text-shadow:none;
  transition:transform 0.14s ease;
 }
@@ -108,80 +134,81 @@ body{
  transform:scale(0.97);
 }
 
-header{text-align:center;margin:6px 0 14px}
+header{text-align:center;margin:2px 0 6px}
 header h1{
  background:linear-gradient(180deg, #fff4b8 0%, #f5c828 55%, #d69415 100%);
  -webkit-background-clip:text;
  -webkit-text-fill-color:transparent;
- filter:none;
- font-size:23px;font-weight:800;letter-spacing:0.5px;margin:0;
+ filter:drop-shadow(0 0 8px rgba(245, 200, 40, 0.18));
+ font-size:22px;font-weight:800;letter-spacing:0.5px;margin:0;
 }
 header p{
- color:#8ecae6;font-size:11px;letter-spacing:1.8px;margin:4px 0 0;font-weight:600;
+ color:#8ecae6;font-size:11px;letter-spacing:1.8px;margin:3px 0 0;font-weight:600;
 }
 .date{
- color:#a8d2ec;font-size:12px;text-align:center;margin-bottom:14px;
- text-shadow:none;
+ color:#7ce8ff;font-size:12px;font-weight:700;text-align:center;margin:0;
+ text-shadow:0 0 8px rgba(56, 189, 248, 0.2);
 }
 
 .products{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .card{
  background:linear-gradient(145deg, rgba(15, 42, 74, 0.95), rgba(6, 18, 36, 0.98));
- border:1px solid rgba(56, 189, 248, 0.32);
+ border:1px solid rgba(56, 189, 248, 0.36);
  border-radius:15px;padding:12px;min-width:0;
- box-shadow:0 5px 14px rgba(0, 0, 0, 0.24);
+ box-shadow:0 0 12px rgba(56, 189, 248, 0.10), 0 5px 14px rgba(0, 0, 0, 0.24);
 }
 .card h2{
  font-size:16px;margin:0 0 10px;
  color:#ffd447;
- text-shadow:none;
+ text-shadow:0 0 8px rgba(255, 212, 71, 0.22);
 }
 .card.ruby{
- border-color:rgba(251, 113, 133, 0.32);
+ border-color:rgba(251, 113, 133, 0.38);
+ box-shadow:0 0 12px rgba(251, 113, 133, 0.10), 0 5px 14px rgba(0, 0, 0, 0.24);
 }
 .card.ruby h2{
  color:#ff758f;
- text-shadow:none;
+ text-shadow:0 0 8px rgba(255, 117, 143, 0.22);
 }
 
 label{display:block;font-size:11px;color:#b4d2e8;margin:9px 0 4px}
 input{
  width:100%;min-width:0;
  background:rgba(3, 13, 27, 0.9);
- border:1px solid rgba(56, 189, 248, 0.28);border-radius:9px;
+ border:1px solid rgba(56, 189, 248, 0.30);border-radius:9px;
  color:#ffffff;padding:9px 7px;font-size:14px;outline:none;
- transition:border-color 0.14s ease;
+ transition:border-color 0.14s ease, box-shadow 0.14s ease;
 }
 input:focus{
  border-color:#38bdf8;
- box-shadow:0 0 0 2px rgba(56, 189, 248, 0.14);
+ box-shadow:0 0 0 2px rgba(56, 189, 248, 0.18), 0 0 10px rgba(56, 189, 248, 0.2);
 }
 
 .total{
  margin-top:11px;padding:9px 6px;
  background:rgba(3, 14, 29, 0.92);
- border:1px solid rgba(56, 189, 248, 0.20);
+ border:1px solid rgba(56, 189, 248, 0.24);
  border-radius:10px;text-align:center;
 }
 .total small{display:block;color:#9bc0d8;font-size:10px;white-space:nowrap}
 .total strong{
  display:block;color:#3de5b5;font-size:15px;margin-top:4px;white-space:nowrap;
- text-shadow:none;
+ text-shadow:0 0 8px rgba(61, 229, 181, 0.22);
 }
 .ruby .total strong{
  color:#ff859b;
- text-shadow:none;
+ text-shadow:0 0 8px rgba(255, 133, 155, 0.22);
 }
 
 .section{
  background:linear-gradient(145deg, rgba(14, 40, 70, 0.95), rgba(6, 18, 36, 0.98));
- border:1px solid rgba(56, 189, 248, 0.28);
+ border:1px solid rgba(56, 189, 248, 0.32);
  border-radius:15px;padding:12px;margin-top:12px;
- box-shadow:0 5px 14px rgba(0, 0, 0, 0.22);
+ box-shadow:0 0 12px rgba(56, 189, 248, 0.10), 0 5px 14px rgba(0, 0, 0, 0.22);
 }
 .section h3{
  margin:0 0 10px;color:#66dcff;font-size:14px;
- text-shadow:none;
+ text-shadow:0 0 8px rgba(102, 220, 255, 0.22);
 }
 
 .cashrow{
@@ -199,26 +226,26 @@ input:focus{
 .grand{
  text-align:center;
  background:rgba(3, 14, 29, 0.92);
- border:1px solid rgba(56, 189, 248, 0.24);
+ border:1px solid rgba(56, 189, 248, 0.28);
  padding:12px;border-radius:11px;margin-top:8px;
 }
 .grand small{color:#a9cde4;font-size:11px;letter-spacing:0.4px}
 .grand strong{
  display:block;font-size:20px;color:#3de5b5;margin-top:4px;
- text-shadow:none;
+ text-shadow:0 0 10px rgba(61, 229, 181, 0.24);
 }
 
 .result{
  text-align:center;padding:12px;
  background:rgba(3, 14, 29, 0.92);
- border:1px solid rgba(56, 189, 248, 0.22);
+ border:1px solid rgba(56, 189, 248, 0.26);
  border-radius:11px;
 }
 .result strong{font-size:20px;display:block;margin-top:6px}
-.status{font-size:13px;font-weight:bold;margin-top:8px;text-shadow:none}
-.ok{color:#3ce8a8}
-.short{color:#ff6b81}
-.over{color:#ffd25a}
+.status{font-size:13px;font-weight:bold;margin-top:8px}
+.ok{color:#3ce8a8;text-shadow:0 0 8px rgba(60, 232, 168, 0.25)}
+.short{color:#ff6b81;text-shadow:0 0 8px rgba(255, 107, 129, 0.25)}
+.over{color:#ffd25a;text-shadow:0 0 8px rgba(255, 210, 90, 0.25)}
 
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 button{
@@ -226,8 +253,8 @@ button{
  background:linear-gradient(180deg, #00a6e6 0%, #0b5fd6 100%);
  color:#ffffff;font-weight:bold;font-size:13px;
  cursor:pointer;
- border:1px solid rgba(125, 225, 255, 0.42);
- box-shadow:0 3px 10px rgba(0, 0, 0, 0.25);
+ border:1px solid rgba(125, 225, 255, 0.45);
+ box-shadow:0 0 10px rgba(56, 189, 248, 0.16), 0 3px 10px rgba(0, 0, 0, 0.25);
  text-shadow:none;
  transition:transform 0.14s ease;
 }
@@ -237,7 +264,7 @@ button:active{
 button.reset{
  background:linear-gradient(145deg, rgba(22, 44, 70, 0.95), rgba(12, 25, 42, 0.98));
  color:#dceeff;
- border:1px solid rgba(130, 185, 225, 0.28);
+ border:1px solid rgba(130, 185, 225, 0.30);
  box-shadow:0 3px 8px rgba(0, 0, 0, 0.22);
 }
 
@@ -248,9 +275,15 @@ footer{
  margin:14px 0 8px;
  padding:7px 10px;
  border-radius:10px;
- border:1px solid rgba(255, 210, 50, 0.28);
- background:linear-gradient(90deg, rgba(255, 210, 50, 0.03), rgba(255, 210, 50, 0.10), rgba(255, 210, 50, 0.03));
+ border:1px solid rgba(255, 210, 50, 0.34);
+ background:linear-gradient(90deg, rgba(255, 210, 50, 0.04), rgba(255, 210, 50, 0.12), rgba(255, 210, 50, 0.04));
+ box-shadow:0 0 10px rgba(255, 210, 50, 0.10);
  text-shadow:none;
+}
+
+#shWayOutletView{
+ height:100%;
+ overflow:hidden;
 }
 
 /* Fixed Bottom Nav Bar (Single clean bar across Sales & Way views) */
@@ -266,9 +299,9 @@ footer{
  align-items:center;
  gap:4px;
  padding:4px 8px env(safe-area-inset-bottom, 6px);
- background:linear-gradient(180deg, rgba(8, 24, 48, 0.97) 0%, rgba(3, 11, 24, 0.99) 100%);
- border-top:1px solid rgba(56, 189, 248, 0.30);
- box-shadow:0 -4px 16px rgba(0, 0, 0, 0.45);
+ background:linear-gradient(180deg, rgba(8, 24, 48, 0.98) 0%, rgba(3, 11, 24, 0.99) 100%);
+ border-top:1px solid rgba(56, 189, 248, 0.42);
+ box-shadow:0 0 16px rgba(56, 189, 248, 0.14), 0 -4px 16px rgba(0, 0, 0, 0.45);
 }
 .sh-bottom-nav .sh-nav-btn{
  display:flex;
@@ -289,7 +322,9 @@ footer{
  line-height:1.1;
 }
 .sh-bottom-nav .sh-nav-btn.is-active{
- background:rgba(14, 165, 233, 0.16);
+ background:rgba(14, 165, 233, 0.18);
+ border:1px solid rgba(56, 189, 248, 0.45);
+ box-shadow:0 0 12px rgba(56, 189, 248, 0.22);
  color:#7ce8ff;
 }
 .sh-bottom-nav .sh-nav-icon{
@@ -305,7 +340,7 @@ footer{
 }
 
 .drawer-backdrop{
- position:fixed;inset:0;background:rgba(2,8,16,0.72);
+ position:fixed;inset:0;background:rgba(2,8,16,0.75);
  backdrop-filter:blur(3px);
  opacity:0;pointer-events:none;transition:opacity 0.2s ease;
  z-index:940;
@@ -314,20 +349,20 @@ footer{
 .drawer{
  position:fixed;top:0;right:0;height:100vh;width:min(86vw,350px);
  background:linear-gradient(160deg, #0b223d 0%, #051121 100%);
- border-left:1px solid rgba(56, 189, 248, 0.36);
- box-shadow:-8px 0 24px rgba(0, 0, 0, 0.5);
+ border-left:1px solid rgba(56, 189, 248, 0.45);
+ box-shadow:0 0 20px rgba(56, 189, 248, 0.16), -8px 0 24px rgba(0, 0, 0, 0.5);
  transform:translateX(100%);transition:transform 0.22s ease;
  z-index:950;display:flex;flex-direction:column;padding:14px;
 }
 .drawer.open{transform:translateX(0)}
 .drawer-head{
  display:flex;justify-content:space-between;align-items:center;
- padding-bottom:10px;border-bottom:1px solid rgba(56, 189, 248, 0.24);
+ padding-bottom:10px;border-bottom:1px solid rgba(56, 189, 248, 0.28);
 }
 .drawer-head h3{margin:0;color:#66dcff;font-size:15px}
 .close-btn{
  background:rgba(16, 45, 76, 0.9);color:#d6ecff;padding:6px 11px;
- border-radius:8px;font-size:13px;border:1px solid rgba(56, 189, 248, 0.3);
+ border-radius:8px;font-size:13px;border:1px solid rgba(56, 189, 248, 0.35);
  box-shadow:none;
 }
 .drawer-list{
@@ -340,7 +375,7 @@ footer{
 }
 .saved-item{
  background:rgba(12, 35, 62, 0.92);
- border:1px solid rgba(56, 189, 248, 0.28);
+ border:1px solid rgba(56, 189, 248, 0.30);
  border-radius:12px;padding:11px;
 }
 .saved-time{font-size:11px;color:#9fc0d6;margin-bottom:6px}
@@ -361,7 +396,7 @@ footer{
 .mini-btn.del{
  background:rgba(68, 22, 36, 0.9);
  color:#ff889d;
- border:1px solid rgba(251, 113, 133, 0.35);
+ border:1px solid rgba(251, 113, 133, 0.38);
  box-shadow:none;
 }
 
@@ -384,10 +419,10 @@ footer{
  width:100%;
  max-width:340px;
  background:linear-gradient(145deg, rgba(15, 42, 74, 0.98), rgba(6, 18, 36, 0.99));
- border:1px solid rgba(56, 189, 248, 0.48);
+ border:1px solid rgba(56, 189, 248, 0.52);
  border-radius:15px;
  padding:16px 14px 14px;
- box-shadow:0 0 18px rgba(56, 189, 248, 0.22), 0 10px 26px rgba(0, 0, 0, 0.55);
+ box-shadow:0 0 18px rgba(56, 189, 248, 0.24), 0 10px 26px rgba(0, 0, 0, 0.55);
  color:#eaf6ff;
 }
 .sh-neon-confirm-title{
@@ -437,17 +472,17 @@ footer{
  transform:translate(-50%,14px);
  background:linear-gradient(145deg, #0c354d, #071e2e);
  color:#6ef7c8;
- border:1px solid rgba(56, 189, 248, 0.42);
+ border:1px solid rgba(56, 189, 248, 0.48);
  border-radius:999px;
  padding:8px 16px;font-size:12px;font-weight:bold;
- box-shadow:0 6px 16px rgba(0, 0, 0, 0.4);
+ box-shadow:0 0 14px rgba(56, 189, 248, 0.2), 0 6px 16px rgba(0, 0, 0, 0.4);
  opacity:0;pointer-events:none;transition:all 0.2s ease;
  z-index:980;white-space:nowrap;
 }
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
 @media(max-width:350px){
- body{padding:7px 7px 80px}
+ #salesRepPage{padding:7px 7px 8px}
  .products{gap:5px}
  .card{padding:8px}
  .card h2{font-size:14px}
@@ -467,86 +502,92 @@ footer{
 </div>
 
 <main id="salesRepPage">
-<div class="topbar">
- <button type="button" class="saved-toggle"
-  onclick="openDrawer()">
-  <span>SAVED</span>
-  <span id="savedCount">(0)</span>
- </button>
-</div>
-
-<header>
-<h1>SH SALE REP PRO</h1>
-<p>SALES & CASH RECONCILIATION</p>
-</header>
-
-<div class="date" id="today"></div>
-
-<div class="products">
- <div class="card">
-  <h2>PG</h2>
-  <label>Retail Price</label>
-  <input id="pgRetailPrice" type="number" min="0" placeholder="ဈေးနှုန်း">
-  <label>Retail Qty (တောင့်)</label>
-  <input id="pgRetailQty" type="number" min="0" placeholder="အရေအတွက်">
-  <label>Wholesale Price (WS)</label>
-  <input id="pgWsPrice" type="number" min="0" placeholder="ဈေးနှုန်း">
-  <label>WS Qty (တောင့်)</label>
-  <input id="pgWsQty" type="number" min="0" placeholder="အရေအတွက်">
-  <div class="total">
-   <small>PG TOTAL</small>
-   <strong id="pgTotal">0 Ks</strong>
+ <!-- Locked Neon Header Block -->
+ <div class="sales-locked-header">
+  <div class="topbar">
+   <button type="button" class="saved-toggle"
+    onclick="openDrawer()">
+    <span>SAVED</span>
+    <span id="savedCount">(0)</span>
+   </button>
   </div>
+
+  <header>
+   <h1>SH SALE REP PRO</h1>
+   <p>SALES & CASH RECONCILIATION</p>
+  </header>
+
+  <div class="date" id="today"></div>
  </div>
 
- <div class="card ruby">
-  <h2>RUBY</h2>
-  <label>Retail Price</label>
-  <input id="rbRetailPrice" type="number" min="0" placeholder="ဈေးနှုန်း">
-  <label>Retail Qty (တောင့်)</label>
-  <input id="rbRetailQty" type="number" min="0" placeholder="အရေအတွက်">
-  <label>Wholesale Price (WS)</label>
-  <input id="rbWsPrice" type="number" min="0" placeholder="ဈေးနှုန်း">
-  <label>WS Qty (တောင့်)</label>
-  <input id="rbWsQty" type="number" min="0" placeholder="အရေအတွက်">
-  <div class="total">
-   <small>RUBY TOTAL</small>
-   <strong id="rbTotal">0 Ks</strong>
+ <!-- Scrollable Sales Body -->
+ <div class="sales-scroll-body">
+  <div class="products">
+   <div class="card">
+    <h2>PG</h2>
+    <label>Retail Price</label>
+    <input id="pgRetailPrice" type="number" min="0" placeholder="ဈေးနှုန်း">
+    <label>Retail Qty (တောင့်)</label>
+    <input id="pgRetailQty" type="number" min="0" placeholder="အရေအတွက်">
+    <label>Wholesale Price (WS)</label>
+    <input id="pgWsPrice" type="number" min="0" placeholder="ဈေးနှုန်း">
+    <label>WS Qty (တောင့်)</label>
+    <input id="pgWsQty" type="number" min="0" placeholder="အရေအတွက်">
+    <div class="total">
+     <small>PG TOTAL</small>
+     <strong id="pgTotal">0 Ks</strong>
+    </div>
+   </div>
+
+   <div class="card ruby">
+    <h2>RUBY</h2>
+    <label>Retail Price</label>
+    <input id="rbRetailPrice" type="number" min="0" placeholder="ဈေးနှုန်း">
+    <label>Retail Qty (တောင့်)</label>
+    <input id="rbRetailQty" type="number" min="0" placeholder="အရေအတွက်">
+    <label>Wholesale Price (WS)</label>
+    <input id="rbWsPrice" type="number" min="0" placeholder="ဈေးနှုန်း">
+    <label>WS Qty (တောင့်)</label>
+    <input id="rbWsQty" type="number" min="0" placeholder="အရေအတွက်">
+    <div class="total">
+     <small>RUBY TOTAL</small>
+     <strong id="rbTotal">0 Ks</strong>
+    </div>
+   </div>
   </div>
+
+  <div class="section">
+   <h3>CASH COUNT – ငွေစက္ကူစာရင်း</h3>
+   <div id="cashInputs"></div>
+   <div class="grand">
+    <small>CASH TOTAL</small>
+    <strong id="cashTotal">0 Ks</strong>
+   </div>
+  </div>
+
+  <div class="section">
+   <h3>FINAL BALANCE – စာရင်းတိုက်စစ်ခြင်း</h3>
+   <div class="result">
+    <small>အရောင်းငွေနှင့် လက်ခံငွေ ကွာဟချက်</small>
+    <strong id="difference">0 Ks</strong>
+    <div class="status ok" id="status">OK – စာရင်းကိုက်ညီသည်</div>
+   </div>
+  </div>
+
+  <div class="section">
+   <div class="grand">
+    <small>GRAND TOTAL – PG + RUBY</small>
+    <strong id="grandTotal">0 Ks</strong>
+   </div>
+  </div>
+
+  <div class="actions">
+   <button type="button" onclick="saveData()">SAVE DATA</button>
+   <button type="button" class="reset" onclick="resetData()">RESET</button>
+  </div>
+
+  <footer>SH SALE REP PRO • VERSION 1.3</footer>
  </div>
-</div>
-
-<div class="section">
- <h3>CASH COUNT – ငွေစက္ကူစာရင်း</h3>
- <div id="cashInputs"></div>
- <div class="grand">
-  <small>CASH TOTAL</small>
-  <strong id="cashTotal">0 Ks</strong>
- </div>
-</div>
-
-<div class="section">
- <h3>FINAL BALANCE – စာရင်းတိုက်စစ်ခြင်း</h3>
- <div class="result">
-  <small>အရောင်းငွေနှင့် လက်ခံငွေ ကွာဟချက်</small>
-  <strong id="difference">0 Ks</strong>
-  <div class="status ok" id="status">OK – စာရင်းကိုက်ညီသည်</div>
- </div>
-</div>
-
-<div class="section">
- <div class="grand">
-  <small>GRAND TOTAL – PG + RUBY</small>
-  <strong id="grandTotal">0 Ks</strong>
- </div>
-</div>
-
-<div class="actions">
- <button type="button" onclick="saveData()">SAVE DATA</button>
- <button type="button" class="reset" onclick="resetData()">RESET</button>
-</div>
-
-<footer>SH SALE REP PRO • VERSION 1.3</footer>
 </main>
 
 <section id="shWayOutletView" style="display:none"></section>
@@ -674,10 +715,11 @@ function setActiveNav(key){
 function showSalesPage(){
  const wayView=document.getElementById('shWayOutletView');
  const salesPage=document.getElementById('salesRepPage');
+ const scrollBody=document.querySelector('.sales-scroll-body');
  if(wayView)wayView.style.display='none';
- if(salesPage)salesPage.style.display='';
+ if(salesPage)salesPage.style.display='flex';
+ if(scrollBody)scrollBody.scrollTop=0;
  setActiveNav('sales');
- window.scrollTo({top:0,behavior:'instant'});
 }
 
 function triggerSalesBackup(){
@@ -1036,8 +1078,8 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
- <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
- <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
- <script src="./js/way-outlet.js" defer></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+<script src="./js/way-outlet.js" defer></script>
 </body>
 </html>
