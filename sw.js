@@ -13,14 +13,14 @@ const APP_FILES = [
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async cache => {
-      for (const url of APP_FILES) {
+      await Promise.all(APP_FILES.map(async url => {
         try {
           const response = await fetch(url, { cache: 'reload' });
           if (response.ok) await cache.put(url, response);
         } catch (error) {
           console.log('Cache skipped:', url);
         }
-      }
+      }));
     }).then(() => self.skipWaiting())
   );
 });
