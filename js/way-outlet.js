@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet Management v2.7 (Full-Screen Live GPS Map)
+/* SH Sales Rep Pro — Way & Outlet Management v2.8 (Full-Screen Live GPS Map + Visit/Totals/Reset)
    Fixed routes: O1-O4 and A1-A4.
    Hierarchy: Area > Fixed Way (1-8) > Custom Location/Area > Outlets.
    Independent local data storage with IndexedDB mirror & History vault,
@@ -30,6 +30,7 @@
   let currentWayId = null;
   let currentLocationId = null;
   let searchText = "";
+  let visitFilter = "all"; // "all" | "visited" | "pending"
   let moduleOpen = false;
   let viewStack = [];
   let historyDbPromise = null;
@@ -45,6 +46,111 @@
   }
 
   function getRoot() { return document.getElementById(ROOT_ID); }
+
+  function getTodayDateString() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function parseNumericQty(val) {
+    if (val === undefined || val === null) return 0;
+    const str = String(val).trim();
+    if (!str) return 0;
+    const num = parseFloat(str);
+    return Number.isNaN(num) ? 0 : num;
+  }
+
+  function hasPositiveQty(val) {
+    if (val === undefined || val === null) return false;
+    const str = String(val).trim();
+    if (!str) return false;
+    const num = parseFloat(str);
+    return !Number.isNaN(num) && num > 0;
+  }
+
+  function isOutletVisited(outlet) {
+    if (!outlet || typeof outlet !== "object") return false;
+    if (outlet.visited === true) return true;
+    if (String(outlet.visitDate || "").trim() !== "") return true;
+    if (hasPositiveQty(outlet.pg) || hasPositiveQty(outlet.ruby)) return true;
+    return false;
+  }
+
+  function summarizeOutlets(outlets) {
+    const list = Array.isArray(outlets) ? outlets : [];
+    let pg = 0;
+    let ruby = 0;
+    let visitedCount = 0;
+    list.forEach(outlet => {
+      pg += parseNumericQty(outlet && outlet.pg);
+      ruby += parseNumericQty(outlet && outlet.ruby);
+      if (isOutletVisited(outlet)) visitedCount += 1;
+    });
+    const total = pg + ruby;
+    const totalCount = list.length;
+    const pendingCount = Math.max(0, totalCount - visitedCount);
+    return { pg, ruby, total, totalCount, visitedCount, pendingCount };
+  }
+
+  function summarizeLocation(loc) {
+    return summarizeOutlets(loc && Array.isArray(loc.outlets) ? loc.outlets : []);
+  }
+
+  function summarizeWay(way) {
+    const locs = ensureWayLocations(way);
+    let pg = 0;
+    let ruby = 0;
+    let totalCount = 0;
+    let visitedCount = 0;
+    locs.forEach(loc => {
+      const s = summarizeLocation(loc);
+      pg += s.pg;
+      ruby += s.ruby;
+      totalCount += s.totalCount;
+      visitedCount += s.visitedCount;
+    });
+    return {
+      pg,
+      ruby,
+      total: pg + ruby,
+      totalCount,
+      visitedCount,
+      pendingCount: Math.max(0, totalCount - visitedCount),
+      locCount: locs.length
+    };
+  }
+
+  function summarizeArea(data, areaCode) {
+    const area = data && data.areas && data.areas[areaCode];
+    const ways = (area && Array.isArray(area.ways)) ? area.ways : [];
+    let pg = 0;
+    let ruby = 0;
+    let totalCount = 0;
+    let visitedCount = 0;
+    ways.forEach(way => {
+      const s = summarizeWay(way);
+      pg += s.pg;
+      ruby += s.ruby;
+      totalCount += s.totalCount;
+      visitedCount += s.visitedCount;
+    });
+    return {
+      pg,
+      ruby,
+      total: pg + ruby,
+      totalCount,
+      visitedCount,
+      pendingCount: Math.max(0, totalCount - visitedCount),
+      wayCount: ways.length
+    };
+  }
+
+  function formatSummaryLine(summary) {
+    return `PG: ${summary.pg} | Ruby: ${summary.ruby} | Total: ${summary.total}`;
+  }
 
   // 3D Neon Button & Card Polish for Way / Outlet controls (non-destructive)
   function inject3dNeonWayStyles() {
@@ -123,6 +229,37 @@
       #shWayOutletView .shwo-back-btn:active {
         transform: translateY(1.5px) scale(0.95) !important;
       }
+      #shWayOutletView .shwo-filter-bar {
+        display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;
+      }
+      #shWayOutletView .shwo-filter-pill {
+        padding:6px 11px;border-radius:999px;font-size:12px;font-weight:750;
+        border:1px solid rgba(56,189,248,0.35);background:rgba(10,28,50,0.75);
+        color:#9bd6f5;cursor:pointer;transition:all 0.14s ease;
+      }
+      #shWayOutletView .shwo-filter-pill.is-active {
+        background:linear-gradient(180deg,#18b6f6 0%,#0369a1 100%);
+        color:#ffffff;border-color:#7dd3fc;
+        box-shadow:0 0 10px rgba(56,189,248,0.35);
+      }
+      #shWayOutletView .shwo-check-btn.is-visited {
+        background:linear-gradient(180deg,#10b981 0%,#047857 100%) !important;
+        border-color:#6ee7b7 !important;color:#ffffff !important;
+      }
+      #shWayOutletView .shwo-visited-badge {
+        display:inline-flex;align-items:center;gap:3px;padding:2px 7px;
+        border-radius:999px;font-size:10px;font-weight:800;
+        background:rgba(16,185,129,0.18);border:1px solid rgba(52,211,153,0.55);color:#6ee7b7;
+      }
+      #shWayOutletView .shwo-area-totals-box {
+        margin-top:12px;padding:11px 12px;border-radius:13px;
+        border:1px solid rgba(56,189,248,0.34);
+        background:linear-gradient(135deg,rgba(10,33,60,0.92),rgba(5,17,34,0.96));
+        display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+      }
+      #shWayOutletView .shwo-totals-text {
+        font-size:12px;font-weight:800;color:#fde047;
+      }
     `;
     document.head.appendChild(style);
   }
@@ -175,6 +312,143 @@
 
   function formatCoordShort(lat, lng) {
     return `${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}`;
+  }
+
+  function getOutletCoords(outlet) {
+    if (!outlet || typeof outlet !== "object") return null;
+    const latNum = outlet.lat != null && String(outlet.lat).trim() !== "" ? parseFloat(outlet.lat) : NaN;
+    const lngNum = outlet.lng != null && String(outlet.lng).trim() !== "" ? parseFloat(outlet.lng) : NaN;
+    if (!Number.isNaN(latNum) && !Number.isNaN(lngNum) && Math.abs(latNum) <= 90 && Math.abs(lngNum) <= 180) {
+      return { lat: latNum, lng: lngNum };
+    }
+    return parseLatLngFromText(outlet.address);
+  }
+
+  function openOutletOnMap(outletId) {
+    const data = ensureStructure(loadData());
+    const loc = getCurrentLocationObj(data);
+    const outlet = loc && loc.outlets.find(item => item.id === outletId);
+    if (!outlet) return;
+    const coords = getOutletCoords(outlet);
+    if (!coords) {
+      showNeonCard("Map Coordinate မရှိသေးပါ", "Edit (✎) ထဲမှ 📍 GPS ဖြင့် နေရာမှတ်ပါ", "warn");
+      return;
+    }
+
+    if (typeof L !== "undefined") {
+      openFullScreenMapPicker({
+        title: `${outlet.name || "Outlet"} · Saved Location`,
+        pinLabel: outlet.name || "Outlet",
+        initialCoords: coords,
+        onSave: saved => {
+          const freshData = ensureStructure(loadData());
+          const freshLoc = getCurrentLocationObj(freshData);
+          const freshOutlet = freshLoc && freshLoc.outlets.find(item => item.id === outletId);
+          if (!freshOutlet) return;
+          freshOutlet.lat = saved.lat;
+          freshOutlet.lng = saved.lng;
+          if (!freshOutlet.address || freshOutlet.address.startsWith("GPS:")) {
+            freshOutlet.address = saved.addressText;
+          }
+          if (saveData(freshData)) {
+            renderOutlets(currentLocationId, false);
+          }
+        }
+      });
+    } else {
+      const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coords.lat + "," + coords.lng)}`;
+      window.open(gmapsUrl, "_blank", "noopener,noreferrer");
+    }
+  }
+
+  function toggleOutletVisited(outletId) {
+    const data = ensureStructure(loadData());
+    const loc = getCurrentLocationObj(data);
+    const outlet = loc && loc.outlets.find(item => item.id === outletId);
+    if (!outlet) return;
+
+    const currentlyVisited = isOutletVisited(outlet);
+    if (!currentlyVisited) {
+      outlet.visited = true;
+      if (!String(outlet.visitDate || "").trim()) {
+        outlet.visitDate = getTodayDateString();
+      }
+      if (saveData(data)) {
+        renderOutlets(currentLocationId, false);
+        showNeonCard(`${outlet.name} — ဝင်ပြီး မှတ်သားပြီးပါပြီ`, `Date: ${outlet.visitDate}`, "cyan");
+      }
+    } else {
+      // Unmark visit (keep PG/Ruby if entered, clear manual visited flag & date)
+      outlet.visited = false;
+      outlet.visitDate = "";
+      if (hasPositiveQty(outlet.pg) || hasPositiveQty(outlet.ruby)) {
+        outlet.pg = "";
+        outlet.ruby = "";
+      }
+      if (saveData(data)) {
+        renderOutlets(currentLocationId, false);
+        showNeonCard(`${outlet.name} — ကျန်သေး အခြေအနေ ပြန်ပြောင်းပြီး`, "", "cyan");
+      }
+    }
+  }
+
+  async function resetLocationPgRuby(locationId) {
+    const data = ensureStructure(loadData());
+    const area = data.areas[currentArea];
+    const way = area && area.ways.find(w => w.id === currentWayId);
+    const loc = way && ensureWayLocations(way).find(l => l.id === locationId);
+    if (!loc) return;
+
+    const outlets = Array.isArray(loc.outlets) ? loc.outlets : [];
+    const ok = await shwoConfirm(
+      `"${loc.name}" (${way.name}) ထဲက ဆိုင် ${outlets.length} ခုရဲ့ PG နဲ့ Ruby ဂဏန်းတွေကို 0 ပြန်လုပ်မှာ သေချာလား?\n(ဆိုင်အချက်အလက် နဲ့ ဝင်ပြီး အမှန်ခြစ်တွေ မပျက်ပါ)`,
+      `${loc.name} PG & Ruby Reset`,
+      "Reset PG/Ruby"
+    );
+    if (!ok) return;
+
+    outlets.forEach(outlet => {
+      if (outlet && typeof outlet === "object") {
+        outlet.pg = "";
+        outlet.ruby = "";
+      }
+    });
+
+    if (saveData(data)) {
+      renderOutlets(locationId, false);
+      showNeonCard(`"${loc.name}" PG & Ruby ကို 0 ပြန်လုပ်ပြီးပါပြီ`, "", "cyan");
+    }
+  }
+
+  async function resetAreaPgRuby(areaCode) {
+    const data = ensureStructure(loadData());
+    const area = data.areas && data.areas[areaCode];
+    if (!area || !Array.isArray(area.ways)) return;
+
+    const summary = summarizeArea(data, areaCode);
+    const ok = await shwoConfirm(
+      `${areaCode} AREA (O1–O4 / A1–A4) ထဲက PG (${summary.pg}) နဲ့ Ruby (${summary.ruby}) ဂဏန်းတွေကို 0 ပြန်လုပ်မှာ သေချာလား?\n(ဆိုင်စာရင်း နဲ့ ဝင်ပြီး အမှန်ခြစ်တွေ လုံးဝ မပျက်ပါ)`,
+      `${areaCode} Area PG & Ruby Reset`,
+      "Reset PG/Ruby"
+    );
+    if (!ok) return;
+
+    area.ways.forEach(way => {
+      ensureWayLocations(way).forEach(loc => {
+        if (!Array.isArray(loc.outlets)) return;
+        loc.outlets.forEach(outlet => {
+          if (outlet && typeof outlet === "object") {
+            outlet.pg = "";
+            outlet.ruby = "";
+          }
+        });
+      });
+    });
+
+    if (saveData(data)) {
+      renderWays(areaCode, false);
+      showNeonCard(`${areaCode} Area PG & Ruby ကို 0 ပြန်လုပ်ပြီးပါပြီ`, "PG: 0 | Ruby: 0 | Total: 0", "cyan");
+    }
   }
 
   async function reverseGeocodePlace(lat, lng) {
@@ -904,6 +1178,7 @@
 
   function clearOutletVisitFields(outlet) {
     if (!outlet || typeof outlet !== "object") return false;
+    outlet.visited = false;
     outlet.visitDate = "";
     outlet.pg = "";
     outlet.ruby = "";
@@ -1289,6 +1564,7 @@
     currentWayId = null;
     currentLocationId = null;
     searchText = "";
+    visitFilter = "all";
     const data = ensureStructure(loadData());
     const root = getRoot();
     if (!root) return;
@@ -1309,10 +1585,13 @@
           </div>
           <div class="shwo-grid">
             ${AREAS.map(areaCode => {
-              const ways = data.areas[areaCode].ways;
-              const count = ways.reduce((sum, way) => sum + countWayOutlets(way), 0);
+              const s = summarizeArea(data, areaCode);
               return `<button class="shwo-area" type="button" data-area="${areaCode}">
-                <span><strong>${areaCode} AREA</strong><small>${ways.length} Ways · ${count} Outlets</small></span>
+                <span>
+                  <strong>${areaCode} AREA</strong>
+                  <small>${s.wayCount} Ways · ${s.totalCount} Outlets</small>
+                  <small style="color:#fde047;margin-top:4px;font-weight:700;">${esc(formatSummaryLine(s))}</small>
+                </span>
                 <span class="shwo-arrow">›</span>
               </button>`;
             }).join("")}
@@ -1329,8 +1608,10 @@
     currentWayId = null;
     currentLocationId = null;
     searchText = "";
+    visitFilter = "all";
     const data = ensureStructure(loadData());
     const area = data.areas[areaCode];
+    const areaSummary = summarizeArea(data, areaCode);
     const root = getRoot();
     if (!root) return;
     root.innerHTML = `
@@ -1353,15 +1634,19 @@
           </div>
           <div class="shwo-grid shwo-way-grid">
             ${area.ways.map(way => {
-              const locCount = ensureWayLocations(way).length;
-              const outletCount = countWayOutlets(way);
+              const ws = summarizeWay(way);
               return `
               <button class="shwo-route-card" type="button" data-way="${esc(way.id)}">
                 <span class="shwo-route-code">${esc(way.name)}</span>
-                <span class="shwo-route-count">${locCount} Areas · ${outletCount} Outlets</span>
+                <span class="shwo-route-count">${ws.locCount} Areas · ${ws.totalCount} Outlets · ဝင်ပြီး ${ws.visitedCount}</span>
+                <span class="shwo-route-count" style="color:#fde047;font-weight:700;">${esc(formatSummaryLine(ws))}</span>
                 <span class="shwo-arrow">›</span>
               </button>`;
             }).join("")}
+          </div>
+          <div class="shwo-area-totals-box">
+            <span class="shwo-totals-text">${areaCode} Area Total · ${esc(formatSummaryLine(areaSummary))}</span>
+            <button class="shwo-btn secondary" type="button" data-reset-area-pgruby="${esc(areaCode)}" style="min-height:32px;padding:5px 11px;font-size:12px;">Reset PG/Ruby</button>
           </div>
           <p class="shwo-footer-note">★ SH SALES REP PRO ★ · ${areaCode} Area Route Management</p>
         </section>
@@ -1377,7 +1662,9 @@
     currentWayId = wayId;
     currentLocationId = null;
     searchText = "";
+    visitFilter = "all";
     const locations = ensureWayLocations(way);
+    const waySummary = summarizeWay(way);
     const root = getRoot();
     if (!root) return;
     root.innerHTML = `
@@ -1395,7 +1682,10 @@
         </header>
         <section class="shwo-panel">
           <div class="shwo-section-head">
-            <div><h3 class="shwo-section-title">${esc(way.name)} နေရာ/မြို့ စာရင်း</h3><div class="shwo-muted">ဥပမာ — နေရာရိုက်ပါ (ကိုယ်တိုင် ထည့်သွင်းပါ)</div></div>
+            <div>
+              <h3 class="shwo-section-title">${esc(way.name)} နေရာ/မြို့ စာရင်း</h3>
+              <div class="shwo-muted">${esc(formatSummaryLine(waySummary))}</div>
+            </div>
             <span class="shwo-count">${locations.length} Areas</span>
           </div>
           <div class="shwo-toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
@@ -1419,12 +1709,13 @@
       return `<div class="shwo-empty">${locations.length ? "ရှာဖွေမှုနဲ့ ကိုက်ညီတဲ့ နေရာ/မြို့ မတွေ့ပါ။" : "နေရာ/မြို့ မရှိသေးပါ။ + Add Area ကိုနှိပ်ပြီး ကိုယ်တိုင် ထည့်ပါ။"}</div>`;
     }
     return filtered.map(loc => {
-      const count = Array.isArray(loc.outlets) ? loc.outlets.length : 0;
+      const ls = summarizeLocation(loc);
       return `
         <div class="shwo-location-card" role="button" tabindex="0" data-location="${esc(loc.id)}">
           <div class="shwo-location-main">
             <strong>${esc(loc.name)}</strong>
-            <small>${count} Outlets</small>
+            <small>${ls.totalCount} Outlets · ဝင်ပြီး ${ls.visitedCount} / ကျန်သေး ${ls.pendingCount}</small>
+            <small style="color:#fde047;font-weight:700;margin-top:2px;">${esc(formatSummaryLine(ls))}</small>
           </div>
           <span class="shwo-actions">
             <button class="shwo-icon-btn" type="button" title="Edit Area" data-edit-location="${esc(loc.id)}">✎</button>
@@ -1524,6 +1815,7 @@
     if (pushHistory && moduleOpen) pushModuleState({ type: "outlets", area: currentArea, wayId: currentWayId, locationId });
     currentLocationId = locationId;
     searchText = "";
+    const ls = summarizeLocation(loc);
     const root = getRoot();
     if (!root) return;
     root.innerHTML = `
@@ -1541,10 +1833,19 @@
         </header>
         <section class="shwo-panel">
           <div class="shwo-section-head">
-            <div><h3 class="shwo-section-title">${esc(loc.name)} Outlet List</h3><div class="shwo-muted">${esc(way.name)} အောက်ရှိ ဒီနေရာအတွက် ဆိုင်စာရင်း</div></div>
-            <span class="shwo-count">${loc.outlets.length} Outlets</span>
+            <div>
+              <h3 class="shwo-section-title">${esc(loc.name)} Outlet List</h3>
+              <div class="shwo-muted" style="color:#fde047;font-weight:700;">${esc(formatSummaryLine(ls))}</div>
+            </div>
+            <span class="shwo-count">${ls.totalCount} Outlets</span>
+          </div>
+          <div class="shwo-filter-bar" id="shwoVisitFilterBar">
+            <button type="button" class="shwo-filter-pill ${visitFilter === "all" ? "is-active" : ""}" data-visit-filter="all">All (${ls.totalCount})</button>
+            <button type="button" class="shwo-filter-pill ${visitFilter === "visited" ? "is-active" : ""}" data-visit-filter="visited">✓ ဝင်ပြီး (${ls.visitedCount})</button>
+            <button type="button" class="shwo-filter-pill ${visitFilter === "pending" ? "is-active" : ""}" data-visit-filter="pending">ကျန်သေး (${ls.pendingCount})</button>
           </div>
           <div class="shwo-toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+            <button class="shwo-btn secondary" type="button" data-reset-location-pgruby="${esc(loc.id)}">Reset PG/Ruby</button>
             <button class="shwo-btn secondary" type="button" data-clear-location-visit="${esc(loc.id)}">Clear Visit Data</button>
           </div>
           <div class="shwo-toolbar" style="margin-bottom:12px">
@@ -1564,6 +1865,10 @@
   function outletMarkup(outlets) {
     const data = ensureStructure(loadData());
     const filtered = outlets.filter(outlet => {
+      const visited = isOutletVisited(outlet);
+      if (visitFilter === "visited" && !visited) return false;
+      if (visitFilter === "pending" && visited) return false;
+
       const chCode = String(outlet.channel || "").trim();
       const chDesc = String(outlet.channelDesc || getChannelLabelForCode(chCode, data) || "").trim();
       return [
@@ -1571,7 +1876,13 @@
       ].join(" ").toLowerCase().includes(searchText.toLowerCase());
     });
     if (!filtered.length) {
-      return `<div class="shwo-empty">${outlets.length ? "ရှာဖွေမှုနဲ့ ကိုက်ညီတဲ့ Outlet မတွေ့ပါ။" : "Outlet မရှိသေးပါ။ + Add Outlet ကိုနှိပ်ပြီး ထည့်ပါ။"}</div>`;
+      let emptyMsg = "Outlet မရှိသေးပါ။ + Add Outlet ကိုနှိပ်ပြီး ထည့်ပါ။";
+      if (outlets.length) {
+        if (visitFilter === "visited") emptyMsg = "ဒီနေရာမှာ ဝင်ပြီးသား Outlet မရှိသေးပါ။";
+        else if (visitFilter === "pending") emptyMsg = "ဒီနေရာမှာ ကျန်သေးတဲ့ Outlet မရှိတော့ပါ။";
+        else emptyMsg = "ရှာဖွေမှုနဲ့ ကိုက်ညီတဲ့ Outlet မတွေ့ပါ။";
+      }
+      return `<div class="shwo-empty">${emptyMsg}</div>`;
     }
     return filtered.map(outlet => {
       const hasPg = outlet.pg !== undefined && outlet.pg !== null && String(outlet.pg).trim() !== "";
@@ -1579,7 +1890,9 @@
       const chCode = String(outlet.channel || "").trim().toUpperCase();
       const chDesc = String(outlet.channelDesc || getChannelLabelForCode(chCode, data) || "").trim();
       const telHref = sanitizePhone(outlet.contact);
-      const hasCoords = outlet.lat != null && outlet.lng != null && !Number.isNaN(Number(outlet.lat)) && !Number.isNaN(Number(outlet.lng));
+      const coords = getOutletCoords(outlet);
+      const hasCoords = Boolean(coords);
+      const visited = isOutletVisited(outlet);
       return `
       <article class="shwo-outlet">
         <div class="shwo-outlet-icon">▣</div>
@@ -1587,6 +1900,7 @@
           <div class="shwo-outlet-head-row">
             <strong>${esc(outlet.name)}</strong>
             ${chCode ? `<span class="shwo-channel-badge">${esc(chCode)}</span>` : ""}
+            ${visited ? `<span class="shwo-visited-badge">✓ ဝင်ပြီး</span>` : ""}
           </div>
           ${chDesc ? `<div class="shwo-channel-full">${esc(chDesc)}</div>` : ""}
           ${(hasPg || hasRuby) ? `
@@ -1596,13 +1910,15 @@
             </div>` : ""}
           <div class="shwo-detail">
             ${outlet.address ? `<span>⌖ ${esc(outlet.address)}</span>` : ""}
-            ${hasCoords ? `<span>⚑ ${esc(formatCoordShort(outlet.lat, outlet.lng))}</span>` : ""}
+            ${hasCoords ? `<span>⚑ ${esc(formatCoordShort(coords.lat, coords.lng))}</span>` : ""}
             ${outlet.contact ? `<span>☎ ${telHref ? `<a href="tel:${esc(telHref)}" style="color:#7dd3fc;text-decoration:none;font-weight:700;">${esc(outlet.contact)}</a>` : esc(outlet.contact)}</span>` : ""}
             ${outlet.visitDate ? `<span>▦ Visit: ${esc(outlet.visitDate)}</span>` : ""}
             ${outlet.notes ? `<span>✎ ${esc(outlet.notes)}</span>` : ""}
           </div>
         </div>
         <span class="shwo-actions">
+          <button class="shwo-icon-btn shwo-check-btn ${visited ? "is-visited" : ""}" type="button" title="${visited ? "ဝင်ပြီး (ပြန်ဖြုတ်ရန်နှိပ်ပါ)" : "ဝင်ပြီးအဖြစ် မှတ်ရန်"}" data-toggle-visited="${esc(outlet.id)}">✓</button>
+          ${hasCoords ? `<button class="shwo-icon-btn" type="button" title="Open Map" data-open-outlet-map="${esc(outlet.id)}">🗺</button>` : ""}
           ${telHref ? `<a class="shwo-icon-btn" href="tel:${esc(telHref)}" title="Call Outlet" style="text-decoration:none;">☎</a>` : ""}
           <button class="shwo-icon-btn" type="button" title="Edit Outlet" data-edit-outlet="${esc(outlet.id)}">✎</button>
           <button class="shwo-icon-btn" type="button" title="Delete Outlet" data-delete-outlet="${esc(outlet.id)}">×</button>
@@ -1892,6 +2208,9 @@
       const parsedFromAddr = parseLatLngFromText(addressStr);
       const latVal = values.lat !== "" && values.lat != null ? parseFloat(values.lat) : (parsedFromAddr ? parsedFromAddr.lat : null);
       const lngVal = values.lng !== "" && values.lng != null ? parseFloat(values.lng) : (parsedFromAddr ? parsedFromAddr.lng : null);
+      const pgTrim = (values.pg || "").trim();
+      const rubyTrim = (values.ruby || "").trim();
+      const visitDateTrim = values.visitDate || "";
 
       loc.outlets.push({
         id: makeId("outlet"),
@@ -1902,9 +2221,10 @@
         lat: latVal != null && !Number.isNaN(latVal) ? latVal : null,
         lng: lngVal != null && !Number.isNaN(lngVal) ? lngVal : null,
         contact: (values.contact || "").trim(),
-        visitDate: values.visitDate || "",
-        pg: (values.pg || "").trim(),
-        ruby: (values.ruby || "").trim(),
+        visitDate: visitDateTrim,
+        visited: Boolean(visitDateTrim || hasPositiveQty(pgTrim) || hasPositiveQty(rubyTrim)),
+        pg: pgTrim,
+        ruby: rubyTrim,
         notes: (values.notes || "").trim(),
         createdAt: new Date().toISOString()
       });
@@ -1969,6 +2289,9 @@
       const parsedFromAddr = parseLatLngFromText(addressStr);
       const latVal = values.lat !== "" && values.lat != null ? parseFloat(values.lat) : (parsedFromAddr ? parsedFromAddr.lat : null);
       const lngVal = values.lng !== "" && values.lng != null ? parseFloat(values.lng) : (parsedFromAddr ? parsedFromAddr.lng : null);
+      const pgTrim = (values.pg || "").trim();
+      const rubyTrim = (values.ruby || "").trim();
+      const visitDateTrim = values.visitDate || "";
 
       freshOutlet.name = (values.name || "").trim();
       freshOutlet.channel = channelCode;
@@ -1977,9 +2300,12 @@
       freshOutlet.lat = latVal != null && !Number.isNaN(latVal) ? latVal : null;
       freshOutlet.lng = lngVal != null && !Number.isNaN(lngVal) ? lngVal : null;
       freshOutlet.contact = (values.contact || "").trim();
-      freshOutlet.visitDate = values.visitDate || "";
-      freshOutlet.pg = (values.pg || "").trim();
-      freshOutlet.ruby = (values.ruby || "").trim();
+      freshOutlet.visitDate = visitDateTrim;
+      freshOutlet.pg = pgTrim;
+      freshOutlet.ruby = rubyTrim;
+      if (visitDateTrim || hasPositiveQty(pgTrim) || hasPositiveQty(rubyTrim)) {
+        freshOutlet.visited = true;
+      }
       freshOutlet.notes = (values.notes || "").trim();
       if (saveData(freshData)) renderOutlets(currentLocationId, false);
     }, formEl => {
@@ -2192,6 +2518,9 @@
         const rawLng = r.Lng ?? r.lng ?? "";
         const numLat = String(rawLat).trim() !== "" ? parseFloat(rawLat) : null;
         const numLng = String(rawLng).trim() !== "" ? parseFloat(rawLng) : null;
+        const pgStr = r.PG === "" || r.PG == null ? "" : String(r.PG).trim();
+        const rubyStr = r.Ruby === "" || r.Ruby == null ? "" : String(r.Ruby).trim();
+        const visitDateStr = String(r.Visit_Date || r.visitDate || "").trim();
 
         locObj.outlets.push({
           id: String(r.Outlet_ID || r.id || "").trim() || makeId("outlet"),
@@ -2202,9 +2531,10 @@
           lat: numLat != null && !Number.isNaN(numLat) ? numLat : null,
           lng: numLng != null && !Number.isNaN(numLng) ? numLng : null,
           contact: String(r.Contact || r.contact || "").trim(),
-          visitDate: String(r.Visit_Date || r.visitDate || "").trim(),
-          pg: r.PG === "" || r.PG == null ? "" : String(r.PG).trim(),
-          ruby: r.Ruby === "" || r.Ruby == null ? "" : String(r.Ruby).trim(),
+          visitDate: visitDateStr,
+          visited: Boolean(visitDateStr || hasPositiveQty(pgStr) || hasPositiveQty(rubyStr)),
+          pg: pgStr,
+          ruby: rubyStr,
           notes: String(r.Notes || r.notes || "").trim(),
           createdAt: new Date().toISOString()
         });
@@ -2318,6 +2648,29 @@
     if (!target) return;
 
     if (root && root.contains(target)) {
+      if (target.dataset.visitFilter) {
+        visitFilter = target.dataset.visitFilter;
+        const data = ensureStructure(loadData());
+        const loc = getCurrentLocationObj(data);
+        if (loc) renderOutlets(loc.id, false);
+        return;
+      }
+      if (target.dataset.toggleVisited) {
+        toggleOutletVisited(target.dataset.toggleVisited);
+        return;
+      }
+      if (target.dataset.openOutletMap) {
+        openOutletOnMap(target.dataset.openOutletMap);
+        return;
+      }
+      if (target.dataset.resetLocationPgruby) {
+        resetLocationPgRuby(target.dataset.resetLocationPgruby);
+        return;
+      }
+      if (target.dataset.resetAreaPgruby) {
+        resetAreaPgRuby(target.dataset.resetAreaPgruby);
+        return;
+      }
       if (target.dataset.clearWayVisit) return clearWayVisitData(target.dataset.clearWayVisit);
       if (target.dataset.clearLocationVisit) return clearLocationVisitData(target.dataset.clearLocationVisit);
       if (target.dataset.editLocation) return editLocation(target.dataset.editLocation);
