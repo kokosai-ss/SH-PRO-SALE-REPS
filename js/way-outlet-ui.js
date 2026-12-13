@@ -139,16 +139,11 @@
   NS.shwoConfirm = shwoConfirm;
   NS.showNeonCard = showNeonCard;
 
-  function clear straySelection() {
+  function clearStraySelection() {
     try {
       const sel = window.getSelection && window.getSelection();
       if (sel && sel.removeAllRanges) sel.removeAllRanges();
     } catch (e) {}
-  }
-
-  function isEditableTarget(el) {
-    if (!el || !(el instanceof Element)) return false;
-    return Boolean(el.closest("input, textarea, select, [contenteditable='true']"));
   }
 
   function fitSingleLineTitles(root) {
@@ -335,28 +330,6 @@
     const style = document.createElement("style");
     style.id = "shwo3dNeonPolishStyle";
     style.textContent = `
-      /* Prevent accidental Copy/Select popup on non-input UI while keeping input/textarea selectable */
-      #shWayOutletView,
-      #shWayOutletView *:not(input):not(textarea):not(select),
-      .shwo-neon-scope-menu,
-      .shwo-neon-scope-menu *,
-      .shwo-modal-backdrop,
-      .shwo-modal-backdrop *,
-      .shwo-neon-card,
-      .shwo-neon-card * {
-        -webkit-user-select: none !important;
-        -moz-user-select: none !important;
-        -ms-user-select: none !important;
-        user-select: none !important;
-        -webkit-touch-callout: none !important;
-      }
-      #shWayOutletView input,
-      #shWayOutletView textarea,
-      #shWayOutletView select {
-        -webkit-user-select: text !important;
-        user-select: text !important;
-        -webkit-touch-callout: default !important;
-      }
       #shWayOutletView .shwo-list.shwo-is-reordering,
       #shWayOutletView .shwo-list.shwo-is-reordering * {
         touch-action: none !important;
