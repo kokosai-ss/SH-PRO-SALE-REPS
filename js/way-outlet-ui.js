@@ -1,0 +1,2058 @@
+/* SH Sales Rep Pro — Way & Outlet UI, Drag Reorder & Forms (v3.1 Modular) */
+(function () {
+  "use strict";
+
+  const NS = (window.SHWayOutlet = window.SHWayOutlet || {});
+  const {
+    ROOT_ID,
+    STORAGE_KEY,
+    AREAS,
+    FIXED_WAYS,
+    CHANNEL_OPTIONS
+  } = NS.const;
+  const {
+    $,
+    esc,
+    makeId,
+    getRoot,
+    getTodayDateString,
+    hasPositiveQty,
+    isOutletVisited,
+    summarizeLocation,
+    summarizeWay,
+    summarizeArea,
+    formatSummaryHtml,
+    ensureWayLocations,
+    loadData,
+    saveData,
+    restoreWayDataFromVaultIfNeeded,
+    ensureStructure,
+    getChannelLabelForCode,
+    clearOutletVisitFields,
+    getCurrentLocationObj,
+    pushModuleState,
+    syncExternalBottomBar,
+    triggerRestorePicker,
+    exportBackup,
+    importBackup
+  } = NS;
+
+  function shwoAlert(message, title = "SH SALE REP PRO") {
+    return new Promise(resolve => {
+      const container = getRoot() || document.body;
+      const old = document.getElementById("shwoNeonModal");
+      if (old) old.remove();
+
+      const backdrop = document.createElement("div");
+      backdrop.id = "shwoNeonModal";
+      backdrop.className = "shwo-modal-backdrop";
+      backdrop.innerHTML = `
+        <div class="shwo-modal-card">
+          <h4 class="shwo-modal-title">♛ ${esc(title)}</h4>
+          <p class="shwo-modal-msg">${esc(message)}</p>
+          <div class="shwo-modal-actions">
+            <button type="button" class="shwo-btn" data-modal-ok="1">OK</button>
+          </div>
+        </div>
+      `;
+      container.appendChild(backdrop);
+
+      const done = () => {
+        backdrop.remove();
+        resolve();
+      };
+      $("[data-modal-ok]", backdrop).addEventListener("click", done);
+      backdrop.addEventListener("click", e => {
+        if (e.target === backdrop) done();
+      });
+    });
+  }
+
+  function shwoConfirm(message, title = "အတည်ပြုရန်", okLabel = "Delete") {
+    return new Promise(resolve => {
+      const container = getRoot() || document.body;
+      const old = document.getElementById("shwoNeonModal");
+      if (old) old.remove();
+
+      const backdrop = document.createElement("div");
+      backdrop.id = "shwoNeonModal";
+      backdrop.className = "shwo-modal-backdrop";
+      backdrop.innerHTML = `
+        <div class="shwo-modal-card">
+          <h4 class="shwo-modal-title">♛ ${esc(title)}</h4>
+          <p class="shwo-modal-msg">${esc(message)}</p>
+          <div class="shwo-modal-actions">
+            <button type="button" class="shwo-btn secondary" data-modal-cancel="1">Cancel</button>
+            <button type="button" class="shwo-btn danger" data-modal-ok="1">${esc(okLabel)}</button>
+          </div>
+        </div>
+      `;
+      container.appendChild(backdrop);
+
+      const finish = val => {
+        backdrop.remove();
+        resolve(val);
+      };
+      $("[data-modal-cancel]", backdrop).addEventListener("click", () => finish(false));
+      $("[data-modal-ok]", backdrop).addEventListener("click", () => finish(true));
+      backdrop.addEventListener("click", e => {
+        if (e.target === backdrop) finish(false);
+      });
+    });
+  }
+
+  function showNeonCard(message, subText = "", tone = "cyan") {
+    const parent = document.body;
+    const old = document.getElementById("shwoNeonCardToast");
+    if (old) {
+      clearTimeout(old._hideTimer);
+      old.remove();
+    }
+
+    const card = document.createElement("div");
+    card.id = "shwoNeonCardToast";
+    card.className = `shwo-neon-card tone-${tone}`;
+    card.innerHTML = `
+      <div class="shwo-neon-card-row">
+        <span class="shwo-neon-card-icon">${tone === "warn" ? "⚠" : "✓"}</span>
+        <div class="shwo-neon-card-body">
+          <div class="shwo-neon-card-title">${esc(message)}</div>
+          ${subText ? `<div class="shwo-neon-card-sub">${esc(subText)}</div>` : ""}
+        </div>
+      </div>
+    `;
+    parent.appendChild(card);
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => card.classList.add("show"));
+    });
+
+    card._hideTimer = setTimeout(() => {
+      card.classList.remove("show");
+      setTimeout(() => {
+        if (card.parentNode) card.remove();
+      }, 260);
+    }, 2600);
+  }
+
+  NS.shwoAlert = shwoAlert;
+  NS.shwoConfirm = shwoConfirm;
+  NS.showNeonCard = showNeonCard;
+
+  function fitSingleLineTitles(root) {
+    const scope = root || getRoot();
+    if (!scope) return;
+    scope.querySelectorAll(".shwo-title").forEach(titleEl => {
+      const parent = titleEl.parentElement;
+      if (!parent) return;
+      titleEl.style.fontSize = "";
+      const availW = parent.clientWidth;
+      if (!availW || availW <= 20) return;
+
+      let currentSize = parseFloat(window.getComputedStyle(titleEl).fontSize) || 17;
+      const minSize = 11.5;
+      while (titleEl.scrollWidth > availW && currentSize > minSize) {
+        currentSize = Math.max(minSize, +(currentSize - 0.5).toFixed(1));
+        titleEl.style.fontSize = currentSize + "px";
+      }
+    });
+  }
+
+  // Bug #2 Fix: Suppress copy/selection context menu & perform reliable drag reorder
+  function bindOutletDragReorder(listEl) {
+    if (!listEl) return;
+    const cards = Array.from(listEl.querySelectorAll("article.shwo-outlet[data-outlet-id]"));
+    if (cards.length < 2) return;
+
+    let pressTimer = null;
+    let activeCard = null;
+    let draggedId = null;
+    let startX = 0;
+    let startY = 0;
+    let isDragging = false;
+    let targetCard = null;
+
+    function blockSelection() {
+      document.body.classList.add("shwo-no-select");
+      listEl.classList.add("shwo-is-reordering");
+      try {
+        const sel = window.getSelection && window.getSelection();
+        if (sel && sel.removeAllRanges) sel.removeAllRanges();
+      } catch (e) {}
+    }
+
+    function unblockSelection() {
+      document.body.classList.remove("shwo-no-select");
+      listEl.classList.remove("shwo-is-reordering");
+    }
+
+    function detachWindowListeners() {
+      window.removeEventListener("pointermove", onWindowPointerMove, true);
+      window.removeEventListener("pointerup", onWindowPointerUp, true);
+      window.removeEventListener("pointercancel", onWindowPointerCancel, true);
+      document.removeEventListener("contextmenu", onBlockContextMenu, true);
+      document.removeEventListener("selectstart", onBlockSelectStart, true);
+    }
+
+    function onBlockContextMenu(e) {
+      if (isDragging || activeCard || e.target.closest("article.shwo-outlet[data-outlet-id]")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }
+
+    function onBlockSelectStart(e) {
+      if (isDragging || activeCard) {
+        e.preventDefault();
+      }
+    }
+
+    function clearDragVisuals() {
+      if (pressTimer) {
+        clearTimeout(pressTimer);
+        pressTimer = null;
+      }
+      detachWindowListeners();
+      unblockSelection();
+      listEl.querySelectorAll(".shwo-dragging").forEach(el => {
+        el.classList.remove("shwo-dragging");
+        el.style.transform = "";
+        el.style.zIndex = "";
+        el.style.pointerEvents = "";
+      });
+      listEl.querySelectorAll(".shwo-drag-over").forEach(el => {
+        el.classList.remove("shwo-drag-over");
+      });
+      activeCard = null;
+      draggedId = null;
+      targetCard = null;
+      isDragging = false;
+    }
+
+    function commitReorder(fromId, toId) {
+      if (!fromId || !toId || fromId === toId) return;
+      const data = ensureStructure(loadData());
+      const loc = getCurrentLocationObj(data);
+      if (!loc || !Array.isArray(loc.outlets)) return;
+
+      const fromIdx = loc.outlets.findIndex(o => o && o.id === fromId);
+      const toIdx = loc.outlets.findIndex(o => o && o.id === toId);
+      if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+
+      const [moved] = loc.outlets.splice(fromIdx, 1);
+      loc.outlets.splice(toIdx, 0, moved);
+
+      if (saveData(data)) {
+        renderOutlets(NS.state.currentLocationId, false);
+        showNeonCard(`"${moved.name}" ကို နေရာရွှေ့ပြီးပါပြီ`, "အစီအစဉ် သိမ်းဆည်းပြီး", "cyan");
+      }
+    }
+
+    function findTargetCardAt(clientX, clientY, ignoreCard) {
+      const allCards = Array.from(listEl.querySelectorAll("article.shwo-outlet[data-outlet-id]"));
+      for (let i = 0; i < allCards.length; i++) {
+        const c = allCards[i];
+        if (c === ignoreCard) continue;
+        const r = c.getBoundingClientRect();
+        if (clientY >= r.top - 4 && clientY <= r.bottom + 4) {
+          return c;
+        }
+      }
+      const hitEl = document.elementFromPoint(clientX, clientY);
+      const over = hitEl ? hitEl.closest("article.shwo-outlet[data-outlet-id]") : null;
+      return over && over !== ignoreCard ? over : null;
+    }
+
+    function onWindowPointerMove(e) {
+      if (!activeCard) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+
+      if (!isDragging) {
+        if (Math.hypot(dx, dy) > 12) {
+          clearDragVisuals();
+        }
+        return;
+      }
+
+      if (e.cancelable) e.preventDefault();
+      activeCard.style.transform = `translate3d(${dx * 0.15}px, ${dy}px, 0) scale(1.02)`;
+      activeCard.style.zIndex = "40";
+
+      const overCard = findTargetCardAt(e.clientX, e.clientY, activeCard);
+      listEl.querySelectorAll(".shwo-drag-over").forEach(el => el.classList.remove("shwo-drag-over"));
+      if (overCard) {
+        overCard.classList.add("shwo-drag-over");
+        targetCard = overCard;
+      } else {
+        targetCard = null;
+      }
+    }
+
+    function onWindowPointerUp() {
+      if (isDragging && draggedId && targetCard && targetCard.dataset.outletId) {
+        const destId = targetCard.dataset.outletId;
+        const srcId = draggedId;
+        clearDragVisuals();
+        commitReorder(srcId, destId);
+        return;
+      }
+      clearDragVisuals();
+    }
+
+    function onWindowPointerCancel() {
+      clearDragVisuals();
+    }
+
+    cards.forEach(card => {
+      card.addEventListener("contextmenu", e => {
+        if (isDragging || activeCard) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      });
+
+      card.addEventListener("pointerdown", e => {
+        if (e.button != null && e.button !== 0) return;
+        if (e.target.closest("button, a, input, textarea, select")) return;
+
+        const id = card.dataset.outletId;
+        if (!id) return;
+
+        startX = e.clientX;
+        startY = e.clientY;
+        activeCard = card;
+        draggedId = id;
+        targetCard = null;
+        isDragging = false;
+
+        window.addEventListener("pointermove", onWindowPointerMove, { passive: false, capture: true });
+        window.addEventListener("pointerup", onWindowPointerUp, { capture: true });
+        window.addEventListener("pointercancel", onWindowPointerCancel, { capture: true });
+        document.addEventListener("contextmenu", onBlockContextMenu, true);
+        document.addEventListener("selectstart", onBlockSelectStart, true);
+
+        pressTimer = setTimeout(() => {
+          if (!activeCard || activeCard !== card) return;
+          isDragging = true;
+          blockSelection();
+          card.classList.add("shwo-dragging");
+          if (navigator.vibrate) {
+            try { navigator.vibrate(25); } catch (err) {}
+          }
+          showNeonCard("ဆွဲရွှေ့နိုင်ပါပြီ", "လိုချင်တဲ့ ဆိုင်နေရာပေါ် ဆွဲချပြီး လွှတ်ပါ", "cyan");
+        }, 360);
+      });
+    });
+  }
+
+  function inject3dNeonWayStyles() {
+    if (document.getElementById("shwo3dNeonPolishStyle")) return;
+    const style = document.createElement("style");
+    style.id = "shwo3dNeonPolishStyle";
+    style.textContent = `
+      body.shwo-no-select,
+      body.shwo-no-select * {
+        -webkit-user-select: none !important;
+        user-select: none !important;
+        -webkit-touch-callout: none !important;
+      }
+      #shWayOutletView article.shwo-outlet {
+        -webkit-touch-callout: none !important;
+      }
+      #shWayOutletView .shwo-list.shwo-is-reordering,
+      #shWayOutletView .shwo-list.shwo-is-reordering * {
+        touch-action: none !important;
+        -webkit-user-select: none !important;
+        user-select: none !important;
+        -webkit-touch-callout: none !important;
+      }
+      #shWayOutletView .shwo-header {
+        padding: 10px 12px !important;
+        margin-bottom: 10px !important;
+        border-radius: 14px !important;
+      }
+      #shWayOutletView .shwo-title {
+        font-size: clamp(12.5px, 4.3vw, 17.5px) !important;
+        line-height: 1.25 !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+      #shWayOutletView .shwo-subtitle {
+        font-size: 11px !important;
+        margin-top: 2px !important;
+      }
+      #shWayOutletView .shwo-mark {
+        width: 34px !important;
+        height: 34px !important;
+        font-size: 16px !important;
+      }
+      #shWayOutletView .shwo-panel {
+        padding: 12px !important;
+        border-radius: 16px !important;
+      }
+      #shWayOutletView .shwo-section-head {
+        margin-bottom: 10px !important;
+      }
+      #shWayOutletView .shwo-section-title {
+        font-size: 14px !important;
+      }
+      #shWayOutletView .shwo-area,
+      #shWayOutletView .shwo-route-card,
+      #shWayOutletView .shwo-location-card {
+        position: relative;
+        background: linear-gradient(155deg, rgba(16, 48, 86, 0.96) 0%, rgba(6, 20, 42, 0.99) 100%) !important;
+        border: 1px solid rgba(56, 189, 248, 0.55) !important;
+        border-bottom: 3px solid rgba(14, 165, 233, 0.85) !important;
+        box-shadow:
+          0 6px 14px rgba(0, 0, 0, 0.48),
+          0 0 14px rgba(56, 189, 248, 0.22),
+          inset 0 1px 0 rgba(186, 230, 253, 0.35) !important;
+        transition: transform 0.12s ease, box-shadow 0.12s ease !important;
+      }
+      #shWayOutletView .shwo-area {
+        padding: 11px 12px !important;
+      }
+      #shWayOutletView .shwo-area:active,
+      #shWayOutletView .shwo-route-card:active,
+      #shWayOutletView .shwo-location-card:active {
+        transform: translateY(2px) scale(0.985) !important;
+        border-bottom-width: 1px !important;
+        box-shadow:
+          0 2px 6px rgba(0, 0, 0, 0.55),
+          0 0 18px rgba(56, 189, 248, 0.40),
+          inset 0 1px 0 rgba(186, 230, 253, 0.22) !important;
+      }
+      #shWayOutletView .shwo-route-card {
+        padding-right: 26px !important;
+      }
+      #shWayOutletView .shwo-route-card .shwo-route-count {
+        display: block;
+        line-height: 1.35;
+        word-break: keep-all;
+      }
+      #shWayOutletView .shwo-pg-yellow {
+        color: #fde047 !important;
+        font-weight: 800;
+      }
+      #shWayOutletView .shwo-ruby-red {
+        color: #fb7185 !important;
+        font-weight: 800;
+      }
+      #shWayOutletView .shwo-total-cyan {
+        color: #7dd3fc !important;
+        font-weight: 800;
+      }
+      #shWayOutletView .shwo-sep {
+        color: rgba(148, 163, 184, 0.65);
+        font-weight: 600;
+      }
+      #shWayOutletView .shwo-btn {
+        background: linear-gradient(180deg, #18b6f6 0%, #0369a1 100%) !important;
+        border: 1px solid rgba(125, 225, 255, 0.65) !important;
+        border-bottom: 3px solid #075985 !important;
+        box-shadow:
+          0 5px 12px rgba(0, 0, 0, 0.42),
+          0 0 12px rgba(56, 189, 248, 0.32),
+          inset 0 1px 0 rgba(255, 255, 255, 0.42) !important;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+        transition: transform 0.12s ease, box-shadow 0.12s ease !important;
+      }
+      #shWayOutletView .shwo-btn:active {
+        transform: translateY(2px) scale(0.98) !important;
+        border-bottom-width: 1px !important;
+      }
+      #shWayOutletView .shwo-btn.secondary {
+        background: linear-gradient(180deg, rgba(24, 58, 96, 0.96) 0%, rgba(10, 26, 48, 0.99) 100%) !important;
+        border: 1px solid rgba(56, 189, 248, 0.45) !important;
+        border-bottom: 3px solid rgba(2, 132, 199, 0.65) !important;
+        box-shadow:
+          0 4px 10px rgba(0, 0, 0, 0.38),
+          0 0 10px rgba(56, 189, 248, 0.16),
+          inset 0 1px 0 rgba(186, 230, 253, 0.25) !important;
+      }
+      #shWayOutletView .shwo-btn.danger {
+        background: linear-gradient(180deg, #f43f5e 0%, #9f1239 100%) !important;
+        border: 1px solid rgba(253, 164, 175, 0.65) !important;
+        border-bottom: 3px solid #881337 !important;
+        box-shadow:
+          0 5px 12px rgba(0, 0, 0, 0.42),
+          0 0 12px rgba(244, 63, 94, 0.32),
+          inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+      }
+      #shWayOutletView .shwo-icon-btn,
+      #shWayOutletView .shwo-back-btn {
+        background: linear-gradient(180deg, rgba(22, 54, 90, 0.96) 0%, rgba(9, 24, 46, 0.99) 100%) !important;
+        border: 1px solid rgba(56, 189, 248, 0.48) !important;
+        border-bottom: 2px solid rgba(14, 165, 233, 0.78) !important;
+        box-shadow:
+          0 3px 8px rgba(0, 0, 0, 0.40),
+          0 0 8px rgba(56, 189, 248, 0.20),
+          inset 0 1px 0 rgba(186, 230, 253, 0.30) !important;
+        transition: transform 0.1s ease !important;
+      }
+      #shWayOutletView .shwo-icon-btn:active,
+      #shWayOutletView .shwo-back-btn:active {
+        transform: translateY(1.5px) scale(0.95) !important;
+      }
+      #shWayOutletView .shwo-filter-bar {
+        display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;
+      }
+      #shWayOutletView .shwo-filter-pill {
+        padding:6px 11px;border-radius:999px;font-size:12px;font-weight:750;
+        border:1px solid rgba(56,189,248,0.35);background:rgba(10,28,50,0.75);
+        color:#9bd6f5;cursor:pointer;transition:all 0.14s ease;
+      }
+      #shWayOutletView .shwo-filter-pill.is-active {
+        background:linear-gradient(180deg,#18b6f6 0%,#0369a1 100%);
+        color:#ffffff;border-color:#7dd3fc;
+        box-shadow:0 0 10px rgba(56,189,248,0.35);
+      }
+      #shWayOutletView .shwo-check-btn.is-visited {
+        background:linear-gradient(180deg,#10b981 0%,#047857 100%) !important;
+        border-color:#6ee7b7 !important;color:#ffffff !important;
+      }
+      #shWayOutletView .shwo-visited-badge {
+        display:inline-flex;align-items:center;gap:3px;padding:2px 7px;
+        border-radius:999px;font-size:10px;font-weight:800;
+        background:rgba(16,185,129,0.18);border:1px solid rgba(52,211,153,0.55);color:#6ee7b7;
+      }
+      #shWayOutletView .shwo-area-totals-box {
+        margin-top:12px;padding:11px 12px;border-radius:13px;
+        border:1px solid rgba(56,189,248,0.34);
+        background:linear-gradient(135deg,rgba(10,33,60,0.92),rgba(5,17,34,0.96));
+        display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+      }
+      #shWayOutletView .shwo-totals-text {
+        font-size:12px;font-weight:800;color:#e2e8f0;
+      }
+
+      /* Bug #1: Neon Custom Scope Dropdown Button & Menu */
+      #shWayOutletView .shwo-stock-scope-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 5px 10px;
+        border-radius: 9px;
+        font-size: 11px;
+        font-weight: 800;
+        color: #e0f2fe;
+        background: linear-gradient(180deg, rgba(16, 54, 92, 0.96) 0%, rgba(7, 24, 48, 0.99) 100%);
+        border: 1px solid rgba(56, 189, 248, 0.65);
+        box-shadow: 0 0 10px rgba(56, 189, 248, 0.25), inset 0 1px 0 rgba(186, 230, 253, 0.3);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      #shWayOutletView .shwo-stock-scope-btn:active {
+        transform: translateY(1px);
+      }
+      .shwo-neon-scope-menu {
+        position: fixed;
+        z-index: 99999;
+        max-height: 320px;
+        overflow-y: auto;
+        padding: 5px;
+        border-radius: 12px;
+        background: linear-gradient(165deg, rgba(12, 38, 70, 0.99) 0%, rgba(5, 16, 34, 1) 100%);
+        border: 1px solid rgba(56, 189, 248, 0.72);
+        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.72), 0 0 18px rgba(56, 189, 248, 0.35);
+      }
+      .shwo-neon-scope-item {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 10px;
+        margin-bottom: 2px;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: transparent;
+        color: #e2e8f0;
+        font-size: 12px;
+        font-weight: 750;
+        text-align: left;
+        cursor: pointer;
+      }
+      .shwo-neon-scope-item:last-child {
+        margin-bottom: 0;
+      }
+      .shwo-neon-scope-item:hover,
+      .shwo-neon-scope-item:active {
+        background: rgba(56, 189, 248, 0.16);
+        border-color: rgba(56, 189, 248, 0.35);
+      }
+      .shwo-neon-scope-item.is-selected {
+        color: #7dd3fc;
+        background: linear-gradient(90deg, rgba(14, 165, 233, 0.28), rgba(56, 189, 248, 0.10));
+        border-color: rgba(56, 189, 248, 0.65);
+        font-weight: 850;
+      }
+      .shwo-scope-radio {
+        font-size: 12px;
+        color: #38bdf8;
+      }
+
+      /* Live Stock Tracker 2x2 Grid + Bug #4 Row Alignment */
+      #shWayOutletView .shwo-stock-box {
+        margin-top: 10px;
+        padding: 10px;
+        border-radius: 14px;
+        border: 1px solid rgba(56, 189, 248, 0.36);
+        background: linear-gradient(160deg, rgba(11, 34, 62, 0.96) 0%, rgba(5, 16, 33, 0.99) 100%);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(186, 230, 253, 0.22);
+      }
+      #shWayOutletView .shwo-stock-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      #shWayOutletView .shwo-stock-title {
+        margin: 0;
+        font-size: 12.5px;
+        font-weight: 900;
+        letter-spacing: 0.4px;
+        color: #7dd3fc;
+      }
+      #shWayOutletView .shwo-stock-sub {
+        font-size: 10px;
+        color: #94a3b8;
+        margin-top: 1px;
+      }
+      #shWayOutletView .shwo-stock-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      #shWayOutletView .shwo-stock-card {
+        padding: 9px;
+        border-radius: 11px;
+        background: rgba(8, 24, 46, 0.9);
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      #shWayOutletView .shwo-stock-card.tone-pg {
+        border-color: rgba(253, 224, 71, 0.45);
+        background: linear-gradient(160deg, rgba(50, 42, 12, 0.35), rgba(8, 24, 46, 0.94));
+      }
+      #shWayOutletView .shwo-stock-card.tone-ruby {
+        border-color: rgba(251, 113, 133, 0.45);
+        background: linear-gradient(160deg, rgba(65, 16, 30, 0.35), rgba(8, 24, 46, 0.94));
+      }
+      #shWayOutletView .shwo-stock-card.tone-redemp {
+        border-color: rgba(192, 132, 252, 0.48);
+        background: linear-gradient(160deg, rgba(46, 20, 68, 0.35), rgba(8, 24, 46, 0.94));
+      }
+      #shWayOutletView .shwo-stock-card.tone-foc {
+        border-color: rgba(52, 211, 153, 0.48);
+        background: linear-gradient(160deg, rgba(12, 54, 42, 0.35), rgba(8, 24, 46, 0.94));
+      }
+      #shWayOutletView .shwo-stock-top-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin-bottom: 7px;
+        min-height: 22px;
+      }
+      #shWayOutletView .shwo-stock-badge {
+        font-size: 10px;
+        font-weight: 900;
+        letter-spacing: 0.2px;
+        padding: 2px 7px;
+        border-radius: 6px;
+        white-space: nowrap;
+      }
+      #shWayOutletView .badge-pg {
+        color: #fde047;
+        background: rgba(253, 224, 71, 0.14);
+        border: 1px solid rgba(253, 224, 71, 0.45);
+      }
+      #shWayOutletView .badge-ruby {
+        color: #fb7185;
+        background: rgba(251, 113, 133, 0.14);
+        border: 1px solid rgba(251, 113, 133, 0.45);
+      }
+      #shWayOutletView .badge-redemp {
+        color: #c084fc;
+        background: rgba(192, 132, 252, 0.14);
+        border: 1px solid rgba(192, 132, 252, 0.45);
+      }
+      #shWayOutletView .badge-foc {
+        color: #34d399;
+        background: rgba(52, 211, 153, 0.14);
+        border: 1px solid rgba(52, 211, 153, 0.45);
+      }
+      #shWayOutletView .shwo-box-inline {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 10px;
+        font-weight: 700;
+        color: #cbd5e1;
+      }
+      #shWayOutletView .shwo-box-input {
+        width: 38px;
+        height: 22px;
+        padding: 1px 4px;
+        border-radius: 6px;
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        background: rgba(4, 13, 28, 0.92);
+        color: #f8fafc;
+        font-size: 11px;
+        font-weight: 800;
+        text-align: center;
+        outline: none;
+      }
+      #shWayOutletView .shwo-stock-metrics {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 5px;
+        text-align: center;
+      }
+      #shWayOutletView .shwo-stock-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        margin: 0;
+      }
+      #shWayOutletView .shwo-stock-col > span {
+        font-size: 9.5px;
+        font-weight: 700;
+        color: #94a3b8;
+      }
+      #shWayOutletView .shwo-stock-input {
+        width: 100%;
+        min-width: 0;
+        height: 25px;
+        padding: 1px 2px;
+        border-radius: 6px;
+        border: 1px solid rgba(56, 189, 248, 0.4);
+        background: rgba(4, 13, 28, 0.9);
+        color: #f8fafc;
+        font-size: 11.5px;
+        font-weight: 800;
+        text-align: center;
+        outline: none;
+      }
+      #shWayOutletView .shwo-stock-input:focus,
+      #shWayOutletView .shwo-box-input:focus,
+      #shWayOutletView .shwo-mini-input:focus {
+        border-color: #38bdf8;
+        box-shadow: 0 0 7px rgba(56, 189, 248, 0.35);
+      }
+      #shWayOutletView .shwo-stock-val {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 25px;
+        font-size: 12.5px;
+        font-weight: 900;
+      }
+      #shWayOutletView .shwo-dual-row {
+        display: grid;
+        grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr) 30px;
+        align-items: center;
+        gap: 5px;
+        margin-top: 6px;
+      }
+      #shWayOutletView .shwo-sub-tag {
+        font-size: 10px;
+        font-weight: 900;
+        text-align: left;
+        line-height: 1.2;
+        white-space: nowrap;
+      }
+      #shWayOutletView .tag-pg { color: #fde047; }
+      #shWayOutletView .tag-ruby { color: #fb7185; }
+      #shWayOutletView .shwo-mini-input {
+        width: 100%;
+        min-width: 0;
+        height: 24px;
+        padding: 2px 4px;
+        border-radius: 6px;
+        border: 1px solid rgba(148, 163, 184, 0.42);
+        background: rgba(4, 13, 28, 0.92);
+        color: #f8fafc;
+        font-size: 11px;
+        font-weight: 800;
+        text-align: center;
+        outline: none;
+      }
+      #shWayOutletView .shwo-mini-rem {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        height: 24px;
+        font-size: 11px;
+        font-weight: 900;
+        text-align: right;
+        white-space: nowrap;
+        line-height: 1;
+      }
+      #shWayOutletView .val-pg { color: #fde047; }
+      #shWayOutletView .val-ruby { color: #fb7185; }
+      #shWayOutletView .val-redemp { color: #c084fc; }
+      #shWayOutletView .val-foc { color: #34d399; }
+      #shWayOutletView .val-rem { color: #7dd3fc; }
+      #shWayOutletView .shwo-stock-val.is-negative,
+      #shWayOutletView .shwo-mini-rem.is-negative {
+        color: #f43f5e !important;
+      }
+      #shWayOutletView .shwo-stock-footer {
+        margin-top: 8px;
+        padding-top: 7px;
+        border-top: 1px solid rgba(56, 189, 248, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      #shWayOutletView .shwo-stock-saved-note {
+        font-size: 10px;
+        color: #94a3b8;
+        font-weight: 600;
+      }
+      #shWayOutletView .shwo-stock-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      /* Bug #3: Sticky Add/Edit Header while Form Scrolls */
+      #shWayOutletView #shwoEditorScreen {
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 950 !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 84px;
+      }
+      #shWayOutletView #shwoEditorScreen > .shwo-shell {
+        min-height: 100%;
+        height: auto !important;
+        overflow: visible !important;
+      }
+      #shWayOutletView #shwoEditorScreen .shwo-header {
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 30 !important;
+        background: linear-gradient(160deg, rgba(14, 42, 76, 0.99) 0%, rgba(5, 17, 36, 1) 100%) !important;
+        backdrop-filter: blur(10px);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), 0 0 12px rgba(56, 189, 248, 0.25) !important;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function closeEditorScreen() {
+    if (typeof NS.closeStockScopeMenu === "function") NS.closeStockScopeMenu();
+    NS.state.editorOpen = false;
+    const ed = document.getElementById("shwoEditorScreen");
+    if (ed) ed.remove();
+  }
+
+  function openTab() {
+    const root = getRoot();
+    if (!root) {
+      console.error("SH Way & Outlet: #shWayOutletView element was not found.");
+      return;
+    }
+    closeEditorScreen();
+    inject3dNeonWayStyles();
+    const salesRoot = document.getElementById("salesRepPage");
+    if (salesRoot) salesRoot.style.display = "none";
+    root.style.display = "flex";
+    NS.state.moduleOpen = true;
+    NS.state.viewStack = [{ type: "home" }];
+    syncExternalBottomBar("ways");
+    try { history.pushState({ shwoModule: true, depth: 0 }, "", location.href); } catch (e) {}
+    renderHome(false);
+  }
+
+  function renderHome(pushHistory) {
+    closeEditorScreen();
+    if (pushHistory && NS.state.moduleOpen) pushModuleState({ type: "home" });
+    NS.state.currentArea = null;
+    NS.state.currentWayId = null;
+    NS.state.currentLocationId = null;
+    NS.state.searchText = "";
+    NS.state.visitFilter = "all";
+    const data = ensureStructure(loadData());
+    const root = getRoot();
+    if (!root) return;
+    NS.getBackupFileInput();
+    root.innerHTML = `
+      <div class="shwo-shell">
+        <header class="shwo-header">
+          <div class="shwo-brand">
+            <h2 class="shwo-title">♛ WAY &amp; OUTLET MANAGEMENT</h2>
+            <p class="shwo-subtitle">SH Sales Rep Pro · Offline Route &amp; Stock</p>
+          </div>
+          <div class="shwo-mark">♛</div>
+        </header>
+        <div class="shwo-scroll-area">
+          <section class="shwo-panel">
+            <div class="shwo-section-head">
+              <div><h3 class="shwo-section-title">Select Area</h3><div class="shwo-muted">O Area သို့မဟုတ် A Area ကို ရွေးပါ</div></div>
+            </div>
+            <div class="shwo-grid">
+              ${AREAS.map(areaCode => {
+                const s = summarizeArea(data, areaCode);
+                return `<button class="shwo-area" type="button" data-area="${areaCode}">
+                  <span>
+                    <strong>${areaCode} AREA</strong>
+                    <small>${s.wayCount} Ways · ${s.totalCount} Outlets</small>
+                    <small style="margin-top:3px;font-weight:700;">${formatSummaryHtml(s)}</small>
+                  </span>
+                  <span class="shwo-arrow">›</span>
+                </button>`;
+              }).join("")}
+            </div>
+            ${NS.renderLiveStockTrackerHtml(data)}
+          </section>
+        </div>
+      </div>`;
+    fitSingleLineTitles(root);
+  }
+
+  function renderWays(areaCode, pushHistory) {
+    closeEditorScreen();
+    if (!FIXED_WAYS[areaCode]) return renderHome(false);
+    if (pushHistory && NS.state.moduleOpen) pushModuleState({ type: "ways", area: areaCode });
+    NS.state.currentArea = areaCode;
+    NS.state.currentWayId = null;
+    NS.state.currentLocationId = null;
+    NS.state.searchText = "";
+    NS.state.visitFilter = "all";
+    const data = ensureStructure(loadData());
+    const area = data.areas[areaCode];
+    const areaSummary = summarizeArea(data, areaCode);
+    const root = getRoot();
+    if (!root) return;
+    root.innerHTML = `
+      <div class="shwo-shell">
+        <header class="shwo-header">
+          <div class="shwo-header-leading">
+            <button class="shwo-back-btn" type="button" data-action="back">←</button>
+          </div>
+          <div class="shwo-brand">
+            <h2 class="shwo-title">${areaCode} AREA</h2>
+            <p class="shwo-subtitle">${areaCode}1 မှ ${areaCode}4 အထိ Way များ</p>
+          </div>
+          <div class="shwo-mark">♛</div>
+        </header>
+        <div class="shwo-scroll-area">
+          <section class="shwo-panel">
+            <div class="shwo-section-head">
+              <div><h3 class="shwo-section-title">${areaCode} Way List</h3><div class="shwo-muted">အသုံးပြုမည့် Way ကို ရွေးပါ</div></div>
+              <span class="shwo-count">4 Ways</span>
+            </div>
+            <div class="shwo-grid shwo-way-grid">
+              ${area.ways.map(way => {
+                const ws = summarizeWay(way);
+                return `
+                <button class="shwo-route-card" type="button" data-way="${esc(way.id)}">
+                  <span class="shwo-route-code">${esc(way.name)}</span>
+                  <span class="shwo-route-count">${ws.locCount} Areas · ${ws.totalCount} Outlets · ဝင်ပြီး&nbsp;${ws.visitedCount}</span>
+                  <span class="shwo-route-count" style="font-weight:700;">${formatSummaryHtml(ws)}</span>
+                  <span class="shwo-arrow">›</span>
+                </button>`;
+              }).join("")}
+            </div>
+            <div class="shwo-area-totals-box">
+              <span class="shwo-totals-text">${areaCode} Area Total · ${formatSummaryHtml(areaSummary)}</span>
+              <button class="shwo-btn secondary" type="button" data-reset-area-pgruby="${esc(areaCode)}" style="min-height:32px;padding:5px 11px;font-size:12px;">Reset PG/Ruby</button>
+            </div>
+          </section>
+        </div>
+      </div>`;
+    fitSingleLineTitles(root);
+  }
+
+  function renderLocations(wayId, pushHistory) {
+    closeEditorScreen();
+    const data = ensureStructure(loadData());
+    const area = data.areas[NS.state.currentArea];
+    const way = area && area.ways.find(item => item.id === wayId);
+    if (!way) return renderWays(NS.state.currentArea, false);
+    if (pushHistory && NS.state.moduleOpen) pushModuleState({ type: "locations", area: NS.state.currentArea, wayId });
+    NS.state.currentWayId = wayId;
+    NS.state.currentLocationId = null;
+    NS.state.searchText = "";
+    NS.state.visitFilter = "all";
+    const locations = ensureWayLocations(way);
+    const waySummary = summarizeWay(way);
+    const root = getRoot();
+    if (!root) return;
+    root.innerHTML = `
+      <div class="shwo-shell">
+        <header class="shwo-header">
+          <div class="shwo-header-leading">
+            <button class="shwo-back-btn" type="button" data-action="back">←</button>
+          </div>
+          <div class="shwo-brand">
+            <h2 class="shwo-title">${esc(way.name)} AREAS</h2>
+            <p class="shwo-subtitle">${esc(NS.state.currentArea)} Area · နေရာ/မြို့ ခွဲများ</p>
+          </div>
+          <div class="shwo-mark">♛</div>
+        </header>
+        <div class="shwo-scroll-area">
+          <section class="shwo-panel">
+            <div class="shwo-panel-fixed-head">
+              <div class="shwo-section-head">
+                <div>
+                  <h3 class="shwo-section-title">${esc(way.name)} နေရာ/မြို့ စာရင်း</h3>
+                  <div class="shwo-muted">${formatSummaryHtml(waySummary)}</div>
+                </div>
+                <span class="shwo-count">${locations.length} Areas</span>
+              </div>
+              <div class="shwo-toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+                <button class="shwo-btn" type="button" data-action="save-way-history">Save (O1–A4)</button>
+                <button class="shwo-btn secondary" type="button" data-action="open-way-history">History</button>
+                <button class="shwo-btn secondary" type="button" data-clear-way-visit="${esc(way.id)}">Clear Visit Data</button>
+              </div>
+              <div class="shwo-toolbar" style="margin-bottom:12px">
+                <input class="shwo-search" id="shwoLocationSearch" type="search" placeholder="နေရာ / မြို့ အမည် ရှာရန်">
+                <button class="shwo-btn" type="button" data-action="add-location">＋ Add Area</button>
+              </div>
+            </div>
+            <div class="shwo-list shwo-scroll-list" id="shwoLocationList">${locationMarkup(locations)}</div>
+          </section>
+        </div>
+      </div>`;
+    fitSingleLineTitles(root);
+  }
+
+  function locationMarkup(locations) {
+    const filtered = locations.filter(loc => String(loc.name || "").toLowerCase().includes(NS.state.searchText.toLowerCase()));
+    if (!filtered.length) {
+      return `<div class="shwo-empty">${locations.length ? "ရှာဖွေမှုနဲ့ ကိုက်ညီတဲ့ နေရာ/မြို့ မတွေ့ပါ။" : "နေရာ/မြို့ မရှိသေးပါ။ + Add Area ကိုနှိပ်ပြီး ကိုယ်တိုင် ထည့်ပါ။"}</div>`;
+    }
+    return filtered.map(loc => {
+      const ls = summarizeLocation(loc);
+      return `
+        <div class="shwo-location-card" role="button" tabindex="0" data-location="${esc(loc.id)}">
+          <div class="shwo-location-main">
+            <strong>${esc(loc.name)}</strong>
+            <small>${ls.totalCount} Outlets · ဝင်ပြီး ${ls.visitedCount} / ကျန်သေး ${ls.pendingCount}</small>
+            <small style="font-weight:700;margin-top:2px;">${formatSummaryHtml(ls)}</small>
+          </div>
+          <span class="shwo-actions">
+            <button class="shwo-icon-btn" type="button" title="Edit Area" data-edit-location="${esc(loc.id)}">✎</button>
+            <button class="shwo-icon-btn" type="button" title="Delete Area" data-delete-location="${esc(loc.id)}">×</button>
+            <span class="shwo-arrow" style="color:var(--shwo-cyan);font-size:20px;padding-left:2px;">›</span>
+          </span>
+        </div>`;
+    }).join("");
+  }
+
+  function addLocation() {
+    showForm("Add New Area / Location", [
+      {
+        type: "locationGps",
+        name: "name",
+        label: "Area / Location Name",
+        placeholder: "ဥပမာ - နေရာရိုက်ပါ သို့မဟုတ် 🕹 GPS နှိပ်ပါ",
+        required: true
+      }
+    ], values => {
+      const name = (values.name || "").trim();
+      if (!name) return;
+      const data = ensureStructure(loadData());
+      const way = data.areas[NS.state.currentArea].ways.find(item => item.id === NS.state.currentWayId);
+      if (!way) return;
+      ensureWayLocations(way).push({
+        id: makeId("loc"),
+        name,
+        outlets: [],
+        createdAt: new Date().toISOString()
+      });
+      if (saveData(data)) {
+        closeEditorScreen();
+        renderLocations(NS.state.currentWayId, false);
+      }
+    }, formEl => {
+      NS.bindSingleGpsButton(formEl, {
+        btnSelector: "#shwoLocGpsBtn",
+        inputSelector: '[name="name"]',
+        statusSelector: "#shwoLocGpsStatusNote",
+        labelResolver: () => (formEl.querySelector('[name="name"]')?.value || "").trim() || "Area"
+      });
+    });
+  }
+
+  function editLocation(locId) {
+    const data = ensureStructure(loadData());
+    const way = data.areas[NS.state.currentArea].ways.find(item => item.id === NS.state.currentWayId);
+    const loc = way && ensureWayLocations(way).find(item => item.id === locId);
+    if (!loc) return;
+    showForm("Edit Area / Location", [
+      {
+        type: "locationGps",
+        name: "name",
+        label: "Area / Location Name",
+        value: loc.name,
+        placeholder: "ဥပမာ - နေရာရိုက်ပါ သို့မဟုတ် 🕹 GPS နှိပ်ပါ",
+        required: true
+      }
+    ], values => {
+      const name = (values.name || "").trim();
+      if (!name) return;
+      loc.name = name;
+      if (saveData(data)) {
+        closeEditorScreen();
+        renderLocations(NS.state.currentWayId, false);
+      }
+    }, formEl => {
+      NS.bindSingleGpsButton(formEl, {
+        btnSelector: "#shwoLocGpsBtn",
+        inputSelector: '[name="name"]',
+        statusSelector: "#shwoLocGpsStatusNote",
+        labelResolver: () => (formEl.querySelector('[name="name"]')?.value || "").trim() || "Area"
+      });
+    });
+  }
+
+  async function deleteLocation(locId) {
+    const data = ensureStructure(loadData());
+    const way = data.areas[NS.state.currentArea].ways.find(item => item.id === NS.state.currentWayId);
+    if (!way) return;
+    const locations = ensureWayLocations(way);
+    const loc = locations.find(item => item.id === locId);
+    if (!loc) return;
+    const outletCount = Array.isArray(loc.outlets) ? loc.outlets.length : 0;
+    const msg = outletCount > 0
+      ? `"${loc.name}" ထဲတွင် Outlet ${outletCount} ခု ပါဝင်ပါသည်။ ဖျက်မှာ သေချာပါသလား။`
+      : `"${loc.name}" ကို ဖျက်မှာ သေချာပါသလား။`;
+    const ok = await shwoConfirm(msg, "နေရာ/မြို့ ဖျက်ရန်", "Delete");
+    if (!ok) return;
+    way.locations = locations.filter(item => item.id !== locId);
+    if (saveData(data)) renderLocations(NS.state.currentWayId, false);
+  }
+
+  function renderOutlets(locationId, pushHistory) {
+    closeEditorScreen();
+    const data = ensureStructure(loadData());
+    const area = data.areas[NS.state.currentArea];
+    const way = area && area.ways.find(item => item.id === NS.state.currentWayId);
+    if (!way) return renderWays(NS.state.currentArea, false);
+    const locations = ensureWayLocations(way);
+    const loc = locations.find(item => item.id === locationId);
+    if (!loc) return renderLocations(NS.state.currentWayId, false);
+    if (pushHistory && NS.state.moduleOpen) pushModuleState({ type: "outlets", area: NS.state.currentArea, wayId: NS.state.currentWayId, locationId });
+    NS.state.currentLocationId = locationId;
+    NS.state.searchText = "";
+    const ls = summarizeLocation(loc);
+    const root = getRoot();
+    if (!root) return;
+    root.innerHTML = `
+      <div class="shwo-shell">
+        <header class="shwo-header">
+          <div class="shwo-header-leading">
+            <button class="shwo-back-btn" type="button" data-action="back">←</button>
+          </div>
+          <div class="shwo-brand">
+            <h2 class="shwo-title">${esc(loc.name)}</h2>
+            <p class="shwo-subtitle">${esc(NS.state.currentArea)} Area · ${esc(way.name)} · Outlet List</p>
+          </div>
+          <div class="shwo-mark">♛</div>
+        </header>
+        <div class="shwo-scroll-area">
+          <section class="shwo-panel">
+            <div class="shwo-panel-fixed-head">
+              <div class="shwo-section-head">
+                <div>
+                  <h3 class="shwo-section-title">${esc(loc.name)} Outlet List</h3>
+                  <div class="shwo-muted" style="font-weight:700;">${formatSummaryHtml(ls)}</div>
+                </div>
+                <span class="shwo-count">${ls.totalCount} Outlets</span>
+              </div>
+              <div class="shwo-filter-bar" id="shwoVisitFilterBar">
+                <button type="button" class="shwo-filter-pill ${NS.state.visitFilter === "all" ? "is-active" : ""}" data-visit-filter="all">All (${ls.totalCount})</button>
+                <button type="button" class="shwo-filter-pill ${NS.state.visitFilter === "visited" ? "is-active" : ""}" data-visit-filter="visited">✓ ဝင်ပြီး (${ls.visitedCount})</button>
+                <button type="button" class="shwo-filter-pill ${NS.state.visitFilter === "pending" ? "is-active" : ""}" data-visit-filter="pending">ကျန်သေး (${ls.pendingCount})</button>
+              </div>
+              <div class="shwo-toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+                <button class="shwo-btn secondary" type="button" data-reset-location-pgruby="${esc(loc.id)}">Reset PG/Ruby</button>
+                <button class="shwo-btn secondary" type="button" data-clear-location-visit="${esc(loc.id)}">Clear Visit Data</button>
+              </div>
+              <div class="shwo-toolbar" style="margin-bottom:12px">
+                <input class="shwo-search" id="shwoOutletSearch" type="search" placeholder="Outlet Name / Channel / Address / Contact ရှာရန်">
+                <button class="shwo-btn" type="button" data-action="add-outlet">＋ Add Outlet</button>
+              </div>
+            </div>
+            <div class="shwo-list shwo-scroll-list" id="shwoOutletList">${outletMarkup(loc.outlets)}</div>
+          </section>
+        </div>
+      </div>`;
+    fitSingleLineTitles(root);
+    const listEl = $("#shwoOutletList", root);
+    if (listEl) bindOutletDragReorder(listEl);
+  }
+
+  function sanitizePhone(phone) {
+    return String(phone || "").replace(/[^+\d]/g, "");
+  }
+
+  function outletMarkup(outlets) {
+    const data = ensureStructure(loadData());
+    const filtered = outlets.filter(outlet => {
+      const visited = isOutletVisited(outlet);
+      if (NS.state.visitFilter === "visited" && !visited) return false;
+      if (NS.state.visitFilter === "pending" && visited) return false;
+
+      const chCode = String(outlet.channel || "").trim();
+      const chDesc = String(outlet.channelDesc || getChannelLabelForCode(chCode, data) || "").trim();
+      return [
+        outlet.name, chCode, chDesc, outlet.address, outlet.contact, outlet.pg, outlet.ruby, outlet.notes
+      ].join(" ").toLowerCase().includes(NS.state.searchText.toLowerCase());
+    });
+    if (!filtered.length) {
+      let emptyMsg = "Outlet မရှိသေးပါ။ + Add Outlet ကိုနှိပ်ပြီး ထည့်ပါ။";
+      if (outlets.length) {
+        if (NS.state.visitFilter === "visited") emptyMsg = "ဒီနေရာမှာ ဝင်ပြီးသား Outlet မရှိသေးပါ။";
+        else if (NS.state.visitFilter === "pending") emptyMsg = "ဒီနေရာမှာ ကျန်သေးတဲ့ Outlet မရှိတော့ပါ။";
+        else emptyMsg = "ရှာဖွေမှုနဲ့ ကိုက်ညီတဲ့ Outlet မတွေ့ပါ။";
+      }
+      return `<div class="shwo-empty">${emptyMsg}</div>`;
+    }
+    return filtered.map(outlet => {
+      const hasPg = outlet.pg !== undefined && outlet.pg !== null && String(outlet.pg).trim() !== "";
+      const hasRuby = outlet.ruby !== undefined && outlet.ruby !== null && String(outlet.ruby).trim() !== "";
+      const chCode = String(outlet.channel || "").trim().toUpperCase();
+      const chDesc = String(outlet.channelDesc || getChannelLabelForCode(chCode, data) || "").trim();
+      const telHref = sanitizePhone(outlet.contact);
+      const coords = NS.getOutletCoords(outlet);
+      const hasCoords = Boolean(coords);
+      const visited = isOutletVisited(outlet);
+      return `
+      <article class="shwo-outlet" data-outlet-id="${esc(outlet.id)}">
+        <div class="shwo-outlet-icon">▣</div>
+        <div class="shwo-outlet-main">
+          <div class="shwo-outlet-head-row">
+            <strong>${esc(outlet.name)}</strong>
+            ${chCode ? `<span class="shwo-channel-badge">${esc(chCode)}</span>` : ""}
+            ${visited ? `<span class="shwo-visited-badge">✓ ဝင်ပြီး</span>` : ""}
+          </div>
+          ${chDesc ? `<div class="shwo-channel-full">${esc(chDesc)}</div>` : ""}
+          ${(hasPg || hasRuby) ? `
+            <div class="shwo-badge-pair">
+              ${hasPg ? `<span class="shwo-tag-pg">PG: ${esc(outlet.pg)}</span>` : ""}
+              ${hasRuby ? `<span class="shwo-tag-ruby">Ruby: ${esc(outlet.ruby)}</span>` : ""}
+            </div>` : ""}
+          <div class="shwo-detail">
+            ${outlet.address ? `<span>⌖ ${esc(outlet.address)}</span>` : ""}
+            ${hasCoords ? `<span>⚑ ${esc(NS.formatCoordShort(coords.lat, coords.lng))}</span>` : ""}
+            ${outlet.contact ? `<span>☎ ${telHref ? `<a href="tel:${esc(telHref)}" style="color:#7dd3fc;text-decoration:none;font-weight:700;">${esc(outlet.contact)}</a>` : esc(outlet.contact)}</span>` : ""}
+            ${outlet.visitDate ? `<span>▦ Visit: ${esc(outlet.visitDate)}</span>` : ""}
+            ${outlet.notes ? `<span>✎ ${esc(outlet.notes)}</span>` : ""}
+          </div>
+        </div>
+        <span class="shwo-actions">
+          <button class="shwo-icon-btn shwo-check-btn ${visited ? "is-visited" : ""}" type="button" title="${visited ? "ဝင်ပြီး (ပြန်ဖြုတ်ရန်နှိပ်ပါ)" : "ဝင်ပြီးအဖြစ် မှတ်ရန်"}" data-toggle-visited="${esc(outlet.id)}">✓</button>
+          ${hasCoords ? `<button class="shwo-icon-btn" type="button" title="Open Map" data-open-outlet-map="${esc(outlet.id)}">🗺</button>` : ""}
+          ${telHref ? `<a class="shwo-icon-btn" href="tel:${esc(telHref)}" title="Call Outlet" style="text-decoration:none;">☎</a>` : ""}
+          <button class="shwo-icon-btn" type="button" title="Edit Outlet" data-edit-outlet="${esc(outlet.id)}">✎</button>
+          <button class="shwo-icon-btn" type="button" title="Delete Outlet" data-delete-outlet="${esc(outlet.id)}">×</button>
+        </span>
+      </article>`;
+    }).join("");
+  }
+
+  function renderFieldHtml(field) {
+    if (field.type === "split2") {
+      return `
+        <div class="shwo-split-2">
+          ${field.items.map(item => `
+            <label class="shwo-field-wrap">
+              <span class="shwo-label">${esc(item.label)}${item.required ? " *" : ""}</span>
+              <input class="shwo-field" name="${esc(item.name)}" type="${esc(item.type || "text")}" value="${esc(item.value || "")}" placeholder="${esc(item.placeholder || "")}" ${item.required ? "required" : ""}>
+            </label>`).join("")}
+        </div>`;
+    }
+    if (field.type === "channelBoxes") {
+      const boxOptions = [
+        { value: "CC", label: "CC" },
+        { value: "CK", label: "CK" },
+        { value: "DT", label: "DT" },
+        { value: "GT", label: "GT" },
+        { value: "HO", label: "HO" },
+        { value: "CUSTOM", label: "Custom" }
+      ];
+      return `
+        <div class="shwo-field-wrap">
+          <span class="shwo-label">${esc(field.label || "Channel")}</span>
+          <input type="hidden" name="channelSelect" value="${esc(field.value || "CC")}">
+          <div id="shwoChannelBoxesWrap" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
+            ${boxOptions.map(opt => {
+              const isSelected = String(field.value || "CC").toUpperCase() === opt.value;
+              return `<button type="button" data-channel-box="${esc(opt.value)}" style="padding:7px 14px;border-radius:9px;font-size:13px;font-weight:800;cursor:pointer;transition:all 0.15s ease;color:${isSelected ? "#ffffff" : "#7dd3fc"};background:${isSelected ? "rgba(2,132,199,0.45)" : "rgba(14,165,233,0.10)"};border:1.5px solid ${isSelected ? "#38bdf8" : "rgba(56,189,248,0.45)"};">${esc(opt.label)}</button>`;
+            }).join("")}
+          </div>
+        </div>`;
+    }
+    if (field.type === "select") {
+      return `
+        <label class="shwo-field-wrap">
+          <span class="shwo-label">${esc(field.label)}${field.required ? " *" : ""}</span>
+          <select class="shwo-field" name="${esc(field.name)}" ${field.id ? `id="${esc(field.id)}"` : ""}>
+            ${(field.options || []).map(opt => {
+              const val = typeof opt === "object" ? opt.value : opt;
+              const txt = typeof opt === "object" ? opt.label : opt;
+              const selected = String(field.value || "") === String(val) ? "selected" : "";
+              return `<option value="${esc(val)}" ${selected}>${esc(txt)}</option>`;
+            }).join("")}
+          </select>
+        </label>`;
+    }
+    if (field.type === "locationGps") {
+      return `
+        <div class="shwo-field-wrap">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span class="shwo-label" style="margin:0;">${esc(field.label)}${field.required ? " *" : ""}</span>
+            <button class="shwo-btn secondary" type="button" id="shwoLocGpsBtn" style="padding:4px 10px;font-size:12px;">📍 GPS</button>
+          </div>
+          <input class="shwo-field" name="${esc(field.name)}" id="${esc(field.id || "shwoLocationInput")}" type="text" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""} style="margin-top:6px;">
+          <span class="shwo-channel-auto-note" id="shwoLocGpsStatusNote">📍 GPS နှိပ်ပြီး Full-Screen မြေပုံဖြင့် နေရာမှတ်နိုင်သည်။</span>
+        </div>`;
+    }
+    if (field.type === "addressGps") {
+      return `
+        <div class="shwo-field-wrap">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span class="shwo-label" style="margin:0;">${esc(field.label)}${field.required ? " *" : ""}</span>
+            <button class="shwo-btn secondary" type="button" id="shwoGpsBtn" style="padding:4px 10px;font-size:12px;">📍 GPS</button>
+          </div>
+          <input class="shwo-field" name="${esc(field.name)}" id="${esc(field.id || "shwoAddressInput")}" type="text" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""} style="margin-top:6px;">
+          <span class="shwo-channel-auto-note" id="shwoGpsStatusNote">📍 GPS နှိပ်ပြီး Full-Screen မြေပုံပေါ်မှ Blue Dot နှင့် Pin မှတ်နိုင်သည်။</span>
+        </div>`;
+    }
+    return `
+      <label class="shwo-field-wrap">
+        <span class="shwo-label">${esc(field.label)}${field.required ? " *" : ""}</span>
+        ${field.type === "textarea"
+          ? `<textarea class="shwo-field" name="${esc(field.name)}" ${field.id ? `id="${esc(field.id)}"` : ""} placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""}>${esc(field.value || "")}</textarea>`
+          : `<input class="shwo-field" name="${esc(field.name)}" ${field.id ? `id="${esc(field.id)}"` : ""} type="${esc(field.type || "text")}" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""}>`}
+        ${field.helperText ? `<span class="shwo-channel-auto-note" ${field.helperId ? `id="${esc(field.helperId)}"` : ""}>${esc(field.helperText)}</span>` : ""}
+      </label>`;
+  }
+
+  function bindChannelAutoForm(formEl, data, initialChannel, initialCustomCode, initialDesc) {
+    const hiddenInput = formEl.querySelector('[name="channelSelect"]');
+    const boxesWrap = formEl.querySelector('#shwoChannelBoxesWrap');
+    const customWrap = formEl.querySelector('#shwoCustomChannelWrap');
+    const customInput = formEl.querySelector('[name="customChannelCode"]');
+    const descInput = formEl.querySelector('[name="channelDesc"]');
+    const previewEl = formEl.querySelector('#shwoChannelPreviewNote');
+    if (!hiddenInput || !descInput) return;
+
+    function getActiveCode() {
+      const sel = String(hiddenInput.value || "").toUpperCase();
+      if (sel === "CUSTOM") {
+        return String((customInput && customInput.value) || "").trim().toUpperCase();
+      }
+      return sel;
+    }
+
+    function paintBoxes(activeSel) {
+      if (!boxesWrap) return;
+      boxesWrap.querySelectorAll("[data-channel-box]").forEach(btn => {
+        const isSel = String(btn.dataset.channelBox || "").toUpperCase() === activeSel;
+        btn.style.color = isSel ? "#ffffff" : "#7dd3fc";
+        btn.style.background = isSel ? "rgba(2,132,199,0.45)" : "rgba(14,165,233,0.10)";
+        btn.style.borderColor = isSel ? "#38bdf8" : "rgba(56,189,248,0.45)";
+        btn.style.boxShadow = isSel ? "0 0 10px rgba(56,189,248,0.35)" : "none";
+      });
+    }
+
+    function syncUI(applySavedDesc) {
+      const sel = String(hiddenInput.value || "CC").toUpperCase();
+      paintBoxes(sel);
+      if (customWrap) {
+        customWrap.style.display = sel === "CUSTOM" ? "" : "none";
+      }
+      const code = getActiveCode();
+      if (applySavedDesc) {
+        const autoDesc = getChannelLabelForCode(code, data);
+        descInput.value = autoDesc || "";
+      }
+      const descVal = String(descInput.value || "").trim();
+      if (previewEl) {
+        if (!code && !descVal) {
+          previewEl.textContent = "Channel အကွက်ကို နှိပ်ပါ (သို့မဟုတ် ကိုယ်တိုင် ရိုက်ထည့်သိမ်းထားနိုင်တယ်)။";
+        } else {
+          previewEl.textContent = `Selected: [${code || "CHANNEL"}]${descVal ? " — " + descVal : ""}`;
+        }
+      }
+    }
+
+    if (initialChannel) hiddenInput.value = String(initialChannel).toUpperCase();
+    if (customInput && initialCustomCode) customInput.value = initialCustomCode;
+    if (initialDesc) descInput.value = initialDesc;
+    syncUI(!initialDesc);
+
+    if (boxesWrap) {
+      boxesWrap.addEventListener("click", e => {
+        const boxBtn = e.target.closest("[data-channel-box]");
+        if (!boxBtn) return;
+        hiddenInput.value = String(boxBtn.dataset.channelBox || "CC").toUpperCase();
+        syncUI(true);
+      });
+    }
+    if (customInput) customInput.addEventListener("input", () => syncUI(true));
+    descInput.addEventListener("input", () => syncUI(false));
+  }
+
+  function buildChannelFields(data, outlet) {
+    const rawCode = outlet ? String(outlet.channel || "").trim().toUpperCase() : "";
+    const isKnown = CHANNEL_OPTIONS.includes(rawCode) && rawCode !== "CUSTOM";
+    const selectVal = !rawCode ? "CC" : (isKnown ? rawCode : "CUSTOM");
+    const customVal = isKnown ? "" : rawCode;
+    const descVal = outlet
+      ? String(outlet.channelDesc || getChannelLabelForCode(rawCode, data) || "").trim()
+      : getChannelLabelForCode("CC", data);
+
+    return [
+      {
+        type: "channelBoxes",
+        name: "channelSelect",
+        label: "Channel Type",
+        value: selectVal
+      },
+      `<div id="shwoCustomChannelWrap" style="display:none">
+        <label class="shwo-field-wrap">
+          <span class="shwo-label">Custom Channel Code</span>
+          <input class="shwo-field" name="customChannelCode" type="text" value="${esc(customVal)}" placeholder="ဥပမာ - MT / VIP">
+        </label>
+      </div>`,
+      {
+        name: "channelDesc",
+        label: "အရှည်ကောက် / Channel Description",
+        value: descVal,
+        placeholder: "ဥပမာ - Convenience Store",
+        helperId: "shwoChannelPreviewNote",
+        helperText: ""
+      }
+    ];
+  }
+
+  function renderFormItem(item) {
+    if (typeof item === "string") return item;
+    return renderFieldHtml(item);
+  }
+
+  function addOutlet() {
+    const currentData = ensureStructure(loadData());
+    const fields = [
+      { name: "name", label: "Outlet Name", placeholder: "ဆိုင်အမည်", required: true },
+      ...buildChannelFields(currentData, null),
+      `<input type="hidden" name="lat" value="">`,
+      `<input type="hidden" name="lng" value="">`,
+      { type: "addressGps", name: "address", label: "Address", placeholder: "ဆိုင်လိပ်စာ" },
+      { name: "contact", label: "Contact Number", placeholder: "ဖုန်းနံပါတ်", type: "tel" },
+      { name: "visitDate", label: "Visit Date", type: "date" },
+      {
+        type: "split2",
+        items: [
+          { name: "pg", label: "PG", placeholder: "0" },
+          { name: "ruby", label: "Ruby", placeholder: "0" }
+        ]
+      },
+      { name: "notes", label: "Notes", placeholder: "မှတ်ချက်", type: "textarea" }
+    ];
+
+    showForm("Add New Outlet", fields, values => {
+      const name = (values.name || "").trim();
+      if (!name) return;
+      const data = ensureStructure(loadData());
+      const loc = getCurrentLocationObj(data);
+      if (!loc) return;
+
+      const sel = String(values.channelSelect || "CC").toUpperCase();
+      const channelCode = sel === "CUSTOM"
+        ? String(values.customChannelCode || "").trim().toUpperCase()
+        : sel;
+      const channelDesc = String(values.channelDesc || "").trim();
+
+      if (channelCode && channelDesc) {
+        data.channelLabels[channelCode] = channelDesc;
+      }
+
+      const addressStr = (values.address || "").trim();
+      const parsedFromAddr = NS.parseLatLngFromText(addressStr);
+      const latVal = values.lat !== "" && values.lat != null ? parseFloat(values.lat) : (parsedFromAddr ? parsedFromAddr.lat : null);
+      const lngVal = values.lng !== "" && values.lng != null ? parseFloat(values.lng) : (parsedFromAddr ? parsedFromAddr.lng : null);
+      const pgTrim = (values.pg || "").trim();
+      const rubyTrim = (values.ruby || "").trim();
+      const visitDateTrim = values.visitDate || "";
+
+      loc.outlets.push({
+        id: makeId("outlet"),
+        name,
+        channel: channelCode,
+        channelDesc,
+        address: addressStr,
+        lat: latVal != null && !Number.isNaN(latVal) ? latVal : null,
+        lng: lngVal != null && !Number.isNaN(lngVal) ? lngVal : null,
+        contact: (values.contact || "").trim(),
+        visitDate: visitDateTrim,
+        visited: Boolean(visitDateTrim || hasPositiveQty(pgTrim) || hasPositiveQty(rubyTrim)),
+        pg: pgTrim,
+        ruby: rubyTrim,
+        notes: (values.notes || "").trim(),
+        createdAt: new Date().toISOString()
+      });
+      if (saveData(data)) {
+        closeEditorScreen();
+        renderOutlets(NS.state.currentLocationId, false);
+      }
+    }, formEl => {
+      bindChannelAutoForm(formEl, currentData, "CC", "", getChannelLabelForCode("CC", currentData));
+      NS.bindGpsAddressButton(formEl);
+    });
+  }
+
+  function editOutlet(id) {
+    const data = ensureStructure(loadData());
+    const loc = getCurrentLocationObj(data);
+    const outlet = loc && loc.outlets.find(item => item.id === id);
+    if (!outlet) return;
+
+    const rawCode = String(outlet.channel || "").trim().toUpperCase();
+    const isKnown = CHANNEL_OPTIONS.includes(rawCode) && rawCode !== "CUSTOM";
+    const selectVal = !rawCode ? "CC" : (isKnown ? rawCode : "CUSTOM");
+    const customVal = isKnown ? "" : rawCode;
+    const descVal = String(outlet.channelDesc || getChannelLabelForCode(rawCode, data) || "").trim();
+
+    const parsedFallback = NS.parseLatLngFromText(outlet.address);
+    const initLat = outlet.lat != null && !Number.isNaN(Number(outlet.lat)) ? outlet.lat : (parsedFallback ? parsedFallback.lat : "");
+    const initLng = outlet.lng != null && !Number.isNaN(Number(outlet.lng)) ? outlet.lng : (parsedFallback ? parsedFallback.lng : "");
+
+    const fields = [
+      { name: "name", label: "Outlet Name", value: outlet.name, required: true },
+      ...buildChannelFields(data, outlet),
+      `<input type="hidden" name="lat" value="${esc(initLat)}">`,
+      `<input type="hidden" name="lng" value="${esc(initLng)}">`,
+      { type: "addressGps", name: "address", label: "Address", value: outlet.address },
+      { name: "contact", label: "Contact Number", value: outlet.contact, type: "tel" },
+      { name: "visitDate", label: "Visit Date", value: outlet.visitDate, type: "date" },
+      {
+        type: "split2",
+        items: [
+          { name: "pg", label: "PG", value: outlet.pg || "", placeholder: "0" },
+          { name: "ruby", label: "Ruby", value: outlet.ruby || "", placeholder: "0" }
+        ]
+      },
+      { name: "notes", label: "Notes", value: outlet.notes, type: "textarea" }
+    ];
+
+    showForm("Edit Outlet", fields, values => {
+      const freshData = ensureStructure(loadData());
+      const freshLoc = getCurrentLocationObj(freshData);
+      const freshOutlet = freshLoc && freshLoc.outlets.find(item => item.id === id);
+      if (!freshOutlet) return;
+
+      const sel = String(values.channelSelect || "CC").toUpperCase();
+      const channelCode = sel === "CUSTOM"
+        ? String(values.customChannelCode || "").trim().toUpperCase()
+        : sel;
+      const channelDesc = String(values.channelDesc || "").trim();
+
+      if (channelCode && channelDesc) {
+        freshData.channelLabels[channelCode] = channelDesc;
+      }
+
+      const addressStr = (values.address || "").trim();
+      const parsedFromAddr = NS.parseLatLngFromText(addressStr);
+      const latVal = values.lat !== "" && values.lat != null ? parseFloat(values.lat) : (parsedFromAddr ? parsedFromAddr.lat : null);
+      const lngVal = values.lng !== "" && values.lng != null ? parseFloat(values.lng) : (parsedFromAddr ? parsedFromAddr.lng : null);
+      const pgTrim = (values.pg || "").trim();
+      const rubyTrim = (values.ruby || "").trim();
+      const visitDateTrim = values.visitDate || "";
+
+      freshOutlet.name = (values.name || "").trim();
+      freshOutlet.channel = channelCode;
+      freshOutlet.channelDesc = channelDesc;
+      freshOutlet.address = addressStr;
+      freshOutlet.lat = latVal != null && !Number.isNaN(latVal) ? latVal : null;
+      freshOutlet.lng = lngVal != null && !Number.isNaN(lngVal) ? lngVal : null;
+      freshOutlet.contact = (values.contact || "").trim();
+      freshOutlet.visitDate = visitDateTrim;
+      freshOutlet.pg = pgTrim;
+      freshOutlet.ruby = rubyTrim;
+      if (visitDateTrim || hasPositiveQty(pgTrim) || hasPositiveQty(rubyTrim)) {
+        freshOutlet.visited = true;
+      }
+      freshOutlet.notes = (values.notes || "").trim();
+      if (saveData(freshData)) {
+        closeEditorScreen();
+        renderOutlets(NS.state.currentLocationId, false);
+      }
+    }, formEl => {
+      bindChannelAutoForm(formEl, data, selectVal, customVal, descVal);
+      NS.bindGpsAddressButton(formEl);
+    });
+  }
+
+  function showForm(title, fields, onSave, onReady) {
+    const root = getRoot();
+    if (!root) return;
+    closeEditorScreen();
+    NS.state.editorOpen = true;
+
+    const screen = document.createElement("div");
+    screen.className = "shwo-editor-screen";
+    screen.id = "shwoEditorScreen";
+    screen.innerHTML = `
+      <div class="shwo-shell" style="height:auto;overflow:visible;">
+        <header class="shwo-header">
+          <div class="shwo-header-leading">
+            <button class="shwo-back-btn" type="button" data-action="close-editor" aria-label="Back">←</button>
+          </div>
+          <div class="shwo-brand">
+            <h2 class="shwo-title">${esc(title)}</h2>
+            <p class="shwo-subtitle">Save နှိပ်ပါ သို့မဟုတ် Back Key ဖြင့် ထွက်ပါ</p>
+          </div>
+          <div class="shwo-mark">♛</div>
+        </header>
+        <section class="shwo-panel" id="shwoFormPanel">
+          <form class="shwo-form" id="shwoDynamicForm">
+            ${fields.map(renderFormItem).join("")}
+            <div class="shwo-form-actions">
+              <button class="shwo-btn secondary" type="button" data-action="close-editor">Back</button>
+              <button class="shwo-btn" type="submit">Save</button>
+            </div>
+          </form>
+        </section>
+      </div>`;
+
+    root.appendChild(screen);
+    fitSingleLineTitles(screen);
+    screen.scrollTop = 0;
+
+    try {
+      history.pushState({ shwoEditor: true, shwoModule: true, depth: Math.max(0, NS.state.viewStack.length - 1) }, "", location.href);
+    } catch (e) {}
+
+    const formEl = $("#shwoDynamicForm", screen);
+    if (typeof onReady === "function") onReady(formEl, screen);
+    formEl.addEventListener("submit", event => {
+      event.preventDefault();
+      onSave(Object.fromEntries(new FormData(event.currentTarget).entries()));
+    });
+  }
+
+  async function deleteOutlet(id) {
+    const data = ensureStructure(loadData());
+    const loc = getCurrentLocationObj(data);
+    if (!loc) return;
+    const outlet = loc.outlets.find(item => item.id === id);
+    if (!outlet) return;
+    const ok = await shwoConfirm(`"${outlet.name}" ကို ဖျက်မှာ သေချာပါသလား။`, "Outlet ဖျက်ရန်", "Delete");
+    if (!ok) return;
+    loc.outlets = loc.outlets.filter(item => item.id !== id);
+    if (saveData(data)) renderOutlets(NS.state.currentLocationId, false);
+  }
+
+  function toggleOutletVisited(outletId) {
+    const data = ensureStructure(loadData());
+    const loc = getCurrentLocationObj(data);
+    const outlet = loc && loc.outlets.find(item => item.id === outletId);
+    if (!outlet) return;
+
+    const currentlyVisited = isOutletVisited(outlet);
+    if (!currentlyVisited) {
+      outlet.visited = true;
+      if (!String(outlet.visitDate || "").trim()) {
+        outlet.visitDate = getTodayDateString();
+      }
+      if (saveData(data)) {
+        renderOutlets(NS.state.currentLocationId, false);
+        showNeonCard(`${outlet.name} — ဝင်ပြီး မှတ်သားပြီးပါပြီ`, `Date: ${outlet.visitDate}`, "cyan");
+      }
+    } else {
+      outlet.visited = false;
+      outlet.visitDate = "";
+      if (hasPositiveQty(outlet.pg) || hasPositiveQty(outlet.ruby)) {
+        outlet.pg = "";
+        outlet.ruby = "";
+      }
+      if (saveData(data)) {
+        renderOutlets(NS.state.currentLocationId, false);
+        showNeonCard(`${outlet.name} — ကျန်သေး အခြေအနေ ပြန်ပြောင်းပြီး`, "", "cyan");
+      }
+    }
+  }
+
+  async function resetLocationPgRuby(locationId) {
+    const data = ensureStructure(loadData());
+    const area = data.areas[NS.state.currentArea];
+    const way = area && area.ways.find(w => w.id === NS.state.currentWayId);
+    const loc = way && ensureWayLocations(way).find(l => l.id === locationId);
+    if (!loc) return;
+
+    const outlets = Array.isArray(loc.outlets) ? loc.outlets : [];
+    const ok = await shwoConfirm(
+      `"${loc.name}" (${way.name}) ထဲက ဆိုင် ${outlets.length} ခုရဲ့ PG နဲ့ Ruby ဂဏန်းတွေကို 0 ပြန်လုပ်မှာ သေချာလား?\n(ဆိုင်အချက်အလက် နဲ့ ဝင်ပြီး အမှန်ခြစ်တွေ မပျက်ပါ)`,
+      `${loc.name} PG & Ruby Reset`,
+      "Reset PG/Ruby"
+    );
+    if (!ok) return;
+
+    outlets.forEach(outlet => {
+      if (outlet && typeof outlet === "object") {
+        outlet.pg = "";
+        outlet.ruby = "";
+      }
+    });
+
+    if (saveData(data)) {
+      renderOutlets(locationId, false);
+      showNeonCard(`"${loc.name}" PG & Ruby ကို 0 ပြန်လုပ်ပြီးပါပြီ`, "", "cyan");
+    }
+  }
+
+  async function resetAreaPgRuby(areaCode) {
+    const data = ensureStructure(loadData());
+    const area = data.areas && data.areas[areaCode];
+    if (!area || !Array.isArray(area.ways)) return;
+
+    const summary = summarizeArea(data, areaCode);
+    const ok = await shwoConfirm(
+      `${areaCode} AREA (O1–O4 / A1–A4) ထဲက PG (${summary.pg}) နဲ့ Ruby (${summary.ruby}) ဂဏန်းတွေကို 0 ပြန်လုပ်မှာ သေချာလား?\n(ဆိုင်စာရင်း နဲ့ ဝင်ပြီး အမှန်ခြစ်တွေ လုံးဝ မပျက်ပါ)`,
+      `${areaCode} Area PG & Ruby Reset`,
+      "Reset PG/Ruby"
+    );
+    if (!ok) return;
+
+    area.ways.forEach(way => {
+      ensureWayLocations(way).forEach(loc => {
+        if (!Array.isArray(loc.outlets)) return;
+        loc.outlets.forEach(outlet => {
+          if (outlet && typeof outlet === "object") {
+            outlet.pg = "";
+            outlet.ruby = "";
+          }
+        });
+      });
+    });
+
+    if (saveData(data)) {
+      renderWays(areaCode, false);
+      showNeonCard(`${areaCode} Area PG & Ruby ကို 0 ပြန်လုပ်ပြီးပါပြီ`, "PG: 0 | Ruby: 0 | Total: 0", "cyan");
+    }
+  }
+
+  async function clearWayVisitData(wayId) {
+    const data = ensureStructure(loadData());
+    const area = data.areas[NS.state.currentArea];
+    const way = area && area.ways.find(w => w.id === wayId);
+    if (!way) return;
+
+    const locs = ensureWayLocations(way);
+    let outletCount = 0;
+    locs.forEach(loc => {
+      outletCount += (Array.isArray(loc.outlets) ? loc.outlets.length : 0);
+    });
+
+    const ok = await shwoConfirm(
+      `${way.name} ထဲက Outlet ${outletCount} ခုရဲ့ Visit Date, PG, Ruby, Notes တွေကို ရှင်းမှာ သေချာပါသလား။\n(ဆိုင်အမည်၊ Channel၊ Address၊ ဖုန်းနံပါတ်တွေ လုံးဝ မပျောက်ပါ)`,
+      `${way.name} Visit Data ရှင်းရန်`,
+      "Clear Visit Data"
+    );
+    if (!ok) return;
+
+    let cleared = 0;
+    locs.forEach(loc => {
+      if (!Array.isArray(loc.outlets)) return;
+      loc.outlets.forEach(outlet => {
+        if (clearOutletVisitFields(outlet)) cleared += 1;
+      });
+    });
+
+    if (saveData(data)) {
+      await shwoAlert(`${way.name} ရှိ Outlet ${cleared} ခု၏ Visit Date, PG, Ruby, Notes များကို ရှင်းပြီးပါပြီ။`, "ရှင်းလင်းပြီးပါပြီ");
+      renderLocations(wayId, false);
+    }
+  }
+
+  async function clearLocationVisitData(locationId) {
+    const data = ensureStructure(loadData());
+    const area = data.areas[NS.state.currentArea];
+    const way = area && area.ways.find(w => w.id === NS.state.currentWayId);
+    const loc = way && ensureWayLocations(way).find(l => l.id === locationId);
+    if (!loc) return;
+
+    const outlets = Array.isArray(loc.outlets) ? loc.outlets : [];
+    const ok = await shwoConfirm(
+      `"${loc.name}" (${way.name}) ထဲက Outlet ${outlets.length} ခုရဲ့ Visit Date, PG, Ruby, Notes တွေကို ရှင်းမှာ သေချာပါသလား။\n(ဆိုင်အမည်၊ Channel၊ Address၊ ဖုန်းနံပါတ်တွေ လုံးဝ မပျောက်ပါ)`,
+      `${loc.name} Visit Data ရှင်းရန်`,
+      "Clear Visit Data"
+    );
+    if (!ok) return;
+
+    outlets.forEach(outlet => clearOutletVisitFields(outlet));
+    if (saveData(data)) {
+      await shwoAlert(`"${loc.name}" ရှိ Outlet ${outlets.length} ခု၏ Visit Date, PG, Ruby, Notes များကို ရှင်းပြီးပါပြီ။`, "ရှင်းလင်းပြီးပါပြီ");
+      renderOutlets(locationId, false);
+    }
+  }
+
+  function renderView(view) {
+    if (!view || view.type === "home") return renderHome(false);
+    if (view.type === "ways") return renderWays(view.area, false);
+    if (view.type === "locations") {
+      NS.state.currentArea = view.area;
+      return renderLocations(view.wayId, false);
+    }
+    if (view.type === "outlets") {
+      NS.state.currentArea = view.area;
+      NS.state.currentWayId = view.wayId;
+      return renderOutlets(view.locationId, false);
+    }
+    renderHome(false);
+  }
+
+  function goBack() {
+    NS.closeFullScreenMap();
+    NS.closeStockScopeMenu();
+    if (NS.state.editorOpen) {
+      closeEditorScreen();
+      if (history.state && history.state.shwoEditor) {
+        try { history.back(); } catch (e) {}
+      }
+      return;
+    }
+    if (history.state && history.state.shwoModule) {
+      history.back();
+    } else {
+      showSalesRepPage();
+    }
+  }
+
+  function showSalesRepPage() {
+    NS.closeFullScreenMap();
+    NS.closeStockScopeMenu();
+    closeEditorScreen();
+    NS.state.moduleOpen = false;
+    NS.state.viewStack = [];
+    const moduleRoot = getRoot();
+    const salesRoot = document.getElementById("salesRepPage");
+    if (moduleRoot) moduleRoot.style.display = "none";
+    if (salesRoot) salesRoot.style.display = "flex";
+    syncExternalBottomBar("sales");
+  }
+
+  function handleClick(event) {
+    const scopeBtn = event.target.closest("#shwoStockScopeBtn");
+    if (scopeBtn) {
+      event.stopPropagation();
+      NS.openStockScopeMenu(scopeBtn);
+      return;
+    }
+
+    const root = getRoot();
+    const target = event.target.closest("button, [data-location], [data-action]");
+    if (!target) return;
+
+    if (root && root.contains(target)) {
+      if (target.dataset.visitFilter) {
+        NS.state.visitFilter = target.dataset.visitFilter;
+        const data = ensureStructure(loadData());
+        const loc = getCurrentLocationObj(data);
+        if (loc) renderOutlets(loc.id, false);
+        return;
+      }
+      if (target.dataset.toggleVisited) {
+        toggleOutletVisited(target.dataset.toggleVisited);
+        return;
+      }
+      if (target.dataset.openOutletMap) {
+        NS.openOutletOnMap(target.dataset.openOutletMap);
+        return;
+      }
+      if (target.dataset.resetLocationPgruby) {
+        resetLocationPgRuby(target.dataset.resetLocationPgruby);
+        return;
+      }
+      if (target.dataset.resetAreaPgruby) {
+        resetAreaPgRuby(target.dataset.resetAreaPgruby);
+        return;
+      }
+      if (target.dataset.clearWayVisit) return clearWayVisitData(target.dataset.clearWayVisit);
+      if (target.dataset.clearLocationVisit) return clearLocationVisitData(target.dataset.clearLocationVisit);
+      if (target.dataset.editLocation) return editLocation(target.dataset.editLocation);
+      if (target.dataset.deleteLocation) return deleteLocation(target.dataset.deleteLocation);
+      if (target.dataset.location) return renderOutlets(target.dataset.location, true);
+
+      if (target.dataset.area) return renderWays(target.dataset.area, true);
+      if (target.dataset.way) return renderLocations(target.dataset.way, true);
+      if (target.dataset.editOutlet) return editOutlet(target.dataset.editOutlet);
+      if (target.dataset.deleteOutlet) return deleteOutlet(target.dataset.deleteOutlet);
+
+      switch (target.dataset.action) {
+        case "back": goBack(); break;
+        case "close-editor": goBack(); break;
+        case "back-sales":
+        case "open-sales": showSalesRepPage(); break;
+        case "go-ways-home": renderHome(true); break;
+        case "save-way-history": NS.saveAllWaysToHistory(); break;
+        case "open-way-history": NS.openWayHistoryModal(); break;
+        case "save-stock-tracker": NS.handleSaveStockTracker(); break;
+        case "reset-stock-tracker": NS.handleResetStockTracker(); break;
+        case "add-location": addLocation(); break;
+        case "add-outlet": addOutlet(); break;
+        case "cancel-form": {
+          closeEditorScreen();
+          break;
+        }
+        case "export-backup": exportBackup(); break;
+        case "import-backup": triggerRestorePicker(); break;
+      }
+      return;
+    }
+
+    if (target.hasAttribute("onclick")) return;
+
+    const action = target.dataset.action || "";
+    const text = (target.textContent || "").trim().toLowerCase();
+
+    if (action === "open-sales" || text === "sales") {
+      showSalesRepPage();
+    } else if (action === "go-ways-home" || action === "open-way" || text === "way" || text === "ways" || text === "way & outlet") {
+      openTab();
+    } else if (action === "export-backup" || text === "backup") {
+      exportBackup();
+    } else if (action === "import-backup" || text === "restore") {
+      triggerRestorePicker();
+    }
+  }
+
+  function handleInput(event) {
+    if (!event.target) return;
+
+    if (event.target.dataset && event.target.dataset.stockBoxes) {
+      const kind = event.target.dataset.stockBoxes;
+      const rawBox = String(event.target.value || "").trim();
+      const stock = NS.loadStockState();
+      if (kind === "pg") {
+        stock.pgBoxes = event.target.value;
+        if (rawBox !== "") {
+          const calcUnits = NS.parseNumericQty(rawBox) * NS.const.UNITS_PER_BOX;
+          stock.pgTaken = NS.formatCleanNumber(calcUnits);
+          const takenInp = document.querySelector('#shwoLiveStockTracker [data-stock-field="pgTaken"]');
+          if (takenInp) takenInp.value = stock.pgTaken;
+        }
+      } else if (kind === "ruby") {
+        stock.rubyBoxes = event.target.value;
+        if (rawBox !== "") {
+          const calcUnits = NS.parseNumericQty(rawBox) * NS.const.UNITS_PER_BOX;
+          stock.rubyTaken = NS.formatCleanNumber(calcUnits);
+          const takenInp = document.querySelector('#shwoLiveStockTracker [data-stock-field="rubyTaken"]');
+          if (takenInp) takenInp.value = stock.rubyTaken;
+        }
+      }
+      NS.saveStockState(stock);
+      NS.refreshLiveStockCardDOM();
+      return;
+    }
+
+    if (event.target.dataset && event.target.dataset.stockField) {
+      const field = event.target.dataset.stockField;
+      const stock = NS.loadStockState();
+      stock[field] = event.target.value;
+      NS.saveStockState(stock);
+      NS.refreshLiveStockCardDOM();
+      return;
+    }
+
+    if (event.target.id === "shwoLocationSearch") {
+      NS.state.searchText = event.target.value || "";
+      const data = ensureStructure(loadData());
+      const way = data.areas[NS.state.currentArea] && data.areas[NS.state.currentArea].ways.find(item => item.id === NS.state.currentWayId);
+      if (!way) return;
+      const list = $("#shwoLocationList", getRoot());
+      if (list) list.innerHTML = locationMarkup(ensureWayLocations(way));
+      return;
+    }
+    if (event.target.id === "shwoOutletSearch") {
+      NS.state.searchText = event.target.value || "";
+      const data = ensureStructure(loadData());
+      const loc = getCurrentLocationObj(data);
+      if (!loc) return;
+      const list = $("#shwoOutletList", getRoot());
+      if (list) {
+        list.innerHTML = outletMarkup(loc.outlets);
+        bindOutletDragReorder(list);
+      }
+    }
+  }
+
+  function handleChange(event) {
+    if (!event.target) return;
+    if (event.target.id === "shwoBackupFile") {
+      importBackup(event.target.files && event.target.files[0]);
+      event.target.value = "";
+    }
+  }
+
+  function handlePopState(event) {
+    NS.closeFullScreenMap();
+    NS.closeStockScopeMenu();
+    if (NS.state.editorOpen) {
+      closeEditorScreen();
+      return;
+    }
+    if (event.state && event.state.shwoModule) {
+      NS.state.moduleOpen = true;
+      const depth = Math.max(0, Math.min(event.state.depth || 0, NS.state.viewStack.length - 1));
+      NS.state.viewStack = NS.state.viewStack.slice(0, depth + 1);
+      renderView(NS.state.viewStack[depth]);
+    } else if (NS.state.moduleOpen) {
+      showSalesRepPage();
+    }
+  }
+
+  function init() {
+    const root = getRoot();
+    if (!root || root.dataset.shwoInitialized === "yes") return;
+    root.dataset.shwoInitialized = "yes";
+
+    inject3dNeonWayStyles();
+    NS.getBackupFileInput();
+    document.addEventListener("click", handleClick);
+    root.addEventListener("input", handleInput);
+    document.addEventListener("change", handleChange);
+    window.addEventListener("popstate", handlePopState);
+    const data = ensureStructure(loadData());
+    saveData(data);
+    renderHome(false);
+    restoreWayDataFromVaultIfNeeded();
+  }
+
+  Object.assign(NS, {
+    init,
+    openTab,
+    renderHome,
+    renderWays,
+    renderLocations,
+    renderOutlets,
+    backToSales: goBack,
+    exportBackup,
+    importBackup: triggerRestorePicker,
+    storageKey: STORAGE_KEY
+  });
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
+  else init();
+})();
