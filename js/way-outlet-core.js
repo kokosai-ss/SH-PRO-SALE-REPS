@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet Core (v3.1 Modular) */
+/* SH Sales Rep Pro — Way & Outlet Core (v3.2 Modular) */
 (function () {
   "use strict";
 
@@ -258,7 +258,11 @@
       localStorage.setItem(RECOVERY_KEY, serialized);
       localStorage.setItem(STORAGE_KEY, serialized);
       if (window.SHVault && typeof window.SHVault.put === "function") {
-        window.SHVault.put(STORAGE_KEY, serialized);
+        try {
+          window.SHVault.put(STORAGE_KEY, serialized);
+        } catch (vaultErr) {
+          console.warn("SH Way & Outlet: vault put skipped.", vaultErr);
+        }
       }
       if (typeof NS.refreshLiveStockCardDOM === "function") {
         NS.refreshLiveStockCardDOM();
@@ -300,7 +304,7 @@
             }
           }
         }
-      } else if (raw) {
+      } else if (raw && typeof window.SHVault.put === "function") {
         window.SHVault.put(STORAGE_KEY, raw);
       }
     } catch (e) {
