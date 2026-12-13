@@ -365,6 +365,73 @@ footer{
  box-shadow:none;
 }
 
+/* Neon Card Confirm Modal (Delete & Reset only) */
+.sh-neon-confirm-backdrop{
+ position:fixed;
+ inset:0;
+ z-index:2100;
+ display:none;
+ align-items:center;
+ justify-content:center;
+ padding:18px;
+ background:rgba(2, 9, 20, 0.78);
+ backdrop-filter:blur(3px);
+}
+.sh-neon-confirm-backdrop.is-open{
+ display:flex;
+}
+.sh-neon-confirm-card{
+ width:100%;
+ max-width:340px;
+ background:linear-gradient(145deg, rgba(15, 42, 74, 0.98), rgba(6, 18, 36, 0.99));
+ border:1px solid rgba(56, 189, 248, 0.48);
+ border-radius:15px;
+ padding:16px 14px 14px;
+ box-shadow:0 0 18px rgba(56, 189, 248, 0.22), 0 10px 26px rgba(0, 0, 0, 0.55);
+ color:#eaf6ff;
+}
+.sh-neon-confirm-title{
+ margin:0 0 8px;
+ font-size:14px;
+ font-weight:800;
+ color:#7ce8ff;
+}
+.sh-neon-confirm-msg{
+ margin:0 0 14px;
+ font-size:13px;
+ line-height:1.5;
+ color:#dff2ff;
+}
+.sh-neon-confirm-actions{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:10px;
+}
+.sh-neon-btn-cancel{
+ background:linear-gradient(145deg, rgba(22, 44, 70, 0.95), rgba(12, 25, 42, 0.98));
+ color:#dceeff;
+ border:1px solid rgba(130, 185, 225, 0.32);
+ padding:10px;
+ border-radius:10px;
+ font-size:13px;
+ font-weight:bold;
+ cursor:pointer;
+}
+.sh-neon-btn-ok{
+ background:linear-gradient(180deg, #00a6e6 0%, #0b5fd6 100%);
+ color:#ffffff;
+ border:1px solid rgba(125, 225, 255, 0.48);
+ padding:10px;
+ border-radius:10px;
+ font-size:13px;
+ font-weight:bold;
+ cursor:pointer;
+}
+.sh-neon-btn-ok.is-danger{
+ background:linear-gradient(180deg, #e11d48 0%, #9f1239 100%);
+ border:1px solid rgba(251, 113, 133, 0.55);
+}
+
 .toast{
  position:fixed;left:50%;bottom:74px;
  transform:translate(-50%,14px);
@@ -533,12 +600,63 @@ footer{
  <div class="drawer-list" id="savedList"></div>
 </aside>
 
+<!-- Neon Card Confirm Dialog -->
+<div class="sh-neon-confirm-backdrop" id="shNeonConfirmBackdrop" role="dialog" aria-modal="true">
+ <div class="sh-neon-confirm-card">
+  <h4 class="sh-neon-confirm-title" id="shNeonConfirmTitle">အတည်ပြုချက်</h4>
+  <p class="sh-neon-confirm-msg" id="shNeonConfirmMsg"></p>
+  <div class="sh-neon-confirm-actions">
+   <button type="button" class="sh-neon-btn-cancel" id="shNeonConfirmCancel">Cancel</button>
+   <button type="button" class="sh-neon-btn-ok" id="shNeonConfirmOk">OK</button>
+  </div>
+ </div>
+</div>
+
 <div class="toast" id="toast">စာရင်း သိမ်းဆည်းပြီးပါပြီ</div>
 
 <script>
 const denominations=[10000,5000,1000,500,200,100,50];
 const HISTORY_KEY='sh_sale_rep_history_v1';
 const DRAFT_KEY='sh_sale_rep_data';
+
+function shNeonConfirm(message, options = {}){
+ return new Promise(resolve=>{
+  const backdrop=document.getElementById('shNeonConfirmBackdrop');
+  const titleEl=document.getElementById('shNeonConfirmTitle');
+  const msgEl=document.getElementById('shNeonConfirmMsg');
+  const cancelBtn=document.getElementById('shNeonConfirmCancel');
+  const okBtn=document.getElementById('shNeonConfirmOk');
+
+  if(!backdrop||!msgEl||!cancelBtn||!okBtn){
+   resolve(window.confirm(message));
+   return;
+  }
+
+  titleEl.textContent=options.title||'အတည်ပြုချက်';
+  msgEl.textContent=message;
+  okBtn.textContent=options.okText||'OK';
+  cancelBtn.textContent=options.cancelText||'Cancel';
+  okBtn.classList.toggle('is-danger', Boolean(options.danger));
+
+  backdrop.classList.add('is-open');
+
+  function cleanup(result){
+   backdrop.classList.remove('is-open');
+   cancelBtn.removeEventListener('click', onCancel);
+   okBtn.removeEventListener('click', onOk);
+   backdrop.removeEventListener('click', onBackdrop);
+   resolve(result);
+  }
+
+  function onCancel(){cleanup(false);}
+  function onOk(){cleanup(true);}
+  function onBackdrop(e){if(e.target===backdrop)cleanup(false);}
+
+  cancelBtn.addEventListener('click', onCancel);
+  okBtn.addEventListener('click', onOk);
+  backdrop.addEventListener('click', onBackdrop);
+ });
+}
 
 function dismissSplash(){
  const el=document.getElementById('splashScreen');
@@ -796,15 +914,27 @@ function loadRecord(id){
  showToast('စာရင်း ပြန်တင်ပြီးပါပြီ');
 }
 
-function deleteRecord(id){
- if(!confirm('ဒီစာရင်းကို ဖျက်မှာ သေချာပါသလား?'))return;
+async function deleteRecord(id){
+ const ok=await shNeonConfirm('ဒီစာရင်းကို ဖျက်မှာ သေချာပါသလား?', {
+  title:'စာရင်း ဖျက်ရန်',
+  okText:'OK',
+  cancelText:'Cancel',
+  danger:true
+ });
+ if(!ok)return;
  const next=getHistory().filter(x=>x.id!==id);
  setHistory(next);
  showToast('ဖျက်ပြီးပါပြီ');
 }
 
-function resetData(){
- if(!confirm('လက်ရှိစာရင်းအားလုံး ဖျက်မှာသေချာပါသလား?'))return;
+async function resetData(){
+ const ok=await shNeonConfirm('လက်ရှိစာရင်းအားလုံး ဖျက်မှာသေချာပါသလား?', {
+  title:'စာရင်း Reset လုပ်ရန်',
+  okText:'OK',
+  cancelText:'Cancel',
+  danger:true
+ });
+ if(!ok)return;
  ids.forEach(id=>document.getElementById(id).value='');
  localStorage.removeItem(DRAFT_KEY);
  SHVault.remove(DRAFT_KEY);
@@ -906,8 +1036,8 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
- <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
- <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
- <script src="./js/way-outlet.js"></script>
+ <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+ <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+ <script src="./js/way-outlet.js" defer></script>
 </body>
 </html>
