@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet UI, Drag Reorder & Forms (v3.1 Modular) */
+/* SH Sales Rep Pro — Way & Outlet UI, Drag Reorder & Forms (v3.2 Modular) */
 (function () {
   "use strict";
 
@@ -139,6 +139,18 @@
   NS.shwoConfirm = shwoConfirm;
   NS.showNeonCard = showNeonCard;
 
+  function clear straySelection() {
+    try {
+      const sel = window.getSelection && window.getSelection();
+      if (sel && sel.removeAllRanges) sel.removeAllRanges();
+    } catch (e) {}
+  }
+
+  function isEditableTarget(el) {
+    if (!el || !(el instanceof Element)) return false;
+    return Boolean(el.closest("input, textarea, select, [contenteditable='true']"));
+  }
+
   function fitSingleLineTitles(root) {
     const scope = root || getRoot();
     if (!scope) return;
@@ -158,7 +170,6 @@
     });
   }
 
-  // Bug #2 Fix: Suppress copy/selection context menu & perform reliable drag reorder
   function bindOutletDragReorder(listEl) {
     if (!listEl) return;
     const cards = Array.from(listEl.querySelectorAll("article.shwo-outlet[data-outlet-id]"));
@@ -172,17 +183,12 @@
     let isDragging = false;
     let targetCard = null;
 
-    function blockSelection() {
-      document.body.classList.add("shwo-no-select");
+    function lockDragVisuals() {
       listEl.classList.add("shwo-is-reordering");
-      try {
-        const sel = window.getSelection && window.getSelection();
-        if (sel && sel.removeAllRanges) sel.removeAllRanges();
-      } catch (e) {}
+      clearStraySelection();
     }
 
-    function unblockSelection() {
-      document.body.classList.remove("shwo-no-select");
+    function unlockDragVisuals() {
       listEl.classList.remove("shwo-is-reordering");
     }
 
@@ -190,21 +196,6 @@
       window.removeEventListener("pointermove", onWindowPointerMove, true);
       window.removeEventListener("pointerup", onWindowPointerUp, true);
       window.removeEventListener("pointercancel", onWindowPointerCancel, true);
-      document.removeEventListener("contextmenu", onBlockContextMenu, true);
-      document.removeEventListener("selectstart", onBlockSelectStart, true);
-    }
-
-    function onBlockContextMenu(e) {
-      if (isDragging || activeCard || e.target.closest("article.shwo-outlet[data-outlet-id]")) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    }
-
-    function onBlockSelectStart(e) {
-      if (isDragging || activeCard) {
-        e.preventDefault();
-      }
     }
 
     function clearDragVisuals() {
@@ -213,7 +204,7 @@
         pressTimer = null;
       }
       detachWindowListeners();
-      unblockSelection();
+      unlockDragVisuals();
       listEl.querySelectorAll(".shwo-dragging").forEach(el => {
         el.classList.remove("shwo-dragging");
         el.style.transform = "";
@@ -254,7 +245,7 @@
         const c = allCards[i];
         if (c === ignoreCard) continue;
         const r = c.getBoundingClientRect();
-        if (clientY >= r.top - 4 && clientY <= r.bottom + 4) {
+        if (clientY >= r.top - 6 && clientY <= r.bottom + 6) {
           return c;
         }
       }
@@ -269,14 +260,15 @@
       const dy = e.clientY - startY;
 
       if (!isDragging) {
-        if (Math.hypot(dx, dy) > 12) {
+        if (Math.hypot(dx, dy) > 10) {
           clearDragVisuals();
         }
         return;
       }
 
       if (e.cancelable) e.preventDefault();
-      activeCard.style.transform = `translate3d(${dx * 0.15}px, ${dy}px, 0) scale(1.02)`;
+      clearStraySelection();
+      activeCard.style.transform = `translate3d(${dx * 0.12}px, ${dy}px, 0) scale(1.02)`;
       activeCard.style.zIndex = "40";
 
       const overCard = findTargetCardAt(e.clientX, e.clientY, activeCard);
@@ -305,13 +297,6 @@
     }
 
     cards.forEach(card => {
-      card.addEventListener("contextmenu", e => {
-        if (isDragging || activeCard) {
-          e.preventDefault();
-          e.stopPropagation();
-        }
-      });
-
       card.addEventListener("pointerdown", e => {
         if (e.button != null && e.button !== 0) return;
         if (e.target.closest("button, a, input, textarea, select")) return;
@@ -319,6 +304,7 @@
         const id = card.dataset.outletId;
         if (!id) return;
 
+        clearStraySelection();
         startX = e.clientX;
         startY = e.clientY;
         activeCard = card;
@@ -329,19 +315,17 @@
         window.addEventListener("pointermove", onWindowPointerMove, { passive: false, capture: true });
         window.addEventListener("pointerup", onWindowPointerUp, { capture: true });
         window.addEventListener("pointercancel", onWindowPointerCancel, { capture: true });
-        document.addEventListener("contextmenu", onBlockContextMenu, true);
-        document.addEventListener("selectstart", onBlockSelectStart, true);
 
         pressTimer = setTimeout(() => {
           if (!activeCard || activeCard !== card) return;
           isDragging = true;
-          blockSelection();
+          lockDragVisuals();
           card.classList.add("shwo-dragging");
           if (navigator.vibrate) {
             try { navigator.vibrate(25); } catch (err) {}
           }
           showNeonCard("ဆွဲရွှေ့နိုင်ပါပြီ", "လိုချင်တဲ့ ဆိုင်နေရာပေါ် ဆွဲချပြီး လွှတ်ပါ", "cyan");
-        }, 360);
+        }, 180);
       });
     });
   }
@@ -351,21 +335,31 @@
     const style = document.createElement("style");
     style.id = "shwo3dNeonPolishStyle";
     style.textContent = `
-      body.shwo-no-select,
-      body.shwo-no-select * {
+      /* Prevent accidental Copy/Select popup on non-input UI while keeping input/textarea selectable */
+      #shWayOutletView,
+      #shWayOutletView *:not(input):not(textarea):not(select),
+      .shwo-neon-scope-menu,
+      .shwo-neon-scope-menu *,
+      .shwo-modal-backdrop,
+      .shwo-modal-backdrop *,
+      .shwo-neon-card,
+      .shwo-neon-card * {
         -webkit-user-select: none !important;
+        -moz-user-select: none !important;
+        -ms-user-select: none !important;
         user-select: none !important;
         -webkit-touch-callout: none !important;
       }
-      #shWayOutletView article.shwo-outlet {
-        -webkit-touch-callout: none !important;
+      #shWayOutletView input,
+      #shWayOutletView textarea,
+      #shWayOutletView select {
+        -webkit-user-select: text !important;
+        user-select: text !important;
+        -webkit-touch-callout: default !important;
       }
       #shWayOutletView .shwo-list.shwo-is-reordering,
       #shWayOutletView .shwo-list.shwo-is-reordering * {
         touch-action: none !important;
-        -webkit-user-select: none !important;
-        user-select: none !important;
-        -webkit-touch-callout: none !important;
       }
       #shWayOutletView .shwo-header {
         padding: 10px 12px !important;
@@ -528,7 +522,7 @@
         font-size:12px;font-weight:800;color:#e2e8f0;
       }
 
-      /* Bug #1: Neon Custom Scope Dropdown Button & Menu */
+      /* Neon Custom Scope Dropdown Button & Menu */
       #shWayOutletView .shwo-stock-scope-btn {
         display: inline-flex;
         align-items: center;
@@ -595,7 +589,7 @@
         color: #38bdf8;
       }
 
-      /* Live Stock Tracker 2x2 Grid + Bug #4 Row Alignment */
+      /* Live Stock Tracker 2x2 Grid + Spaced Action Pills */
       #shWayOutletView .shwo-stock-box {
         margin-top: 10px;
         padding: 10px;
@@ -759,10 +753,11 @@
       }
       #shWayOutletView .shwo-dual-row {
         display: grid;
-        grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr) 30px;
+        grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr) 28px;
         align-items: center;
-        gap: 5px;
-        margin-top: 6px;
+        column-gap: 8px;
+        row-gap: 4px;
+        margin-top: 7px;
       }
       #shWayOutletView .shwo-sub-tag {
         font-size: 10px;
@@ -773,12 +768,13 @@
       }
       #shWayOutletView .tag-pg { color: #fde047; }
       #shWayOutletView .tag-ruby { color: #fb7185; }
-      #shWayOutletView .shwo-mini-input {
+      #shWayOutletView .shwo-mini-input,
+      #shWayOutletView .shwo-action-pill {
         width: 100%;
         min-width: 0;
-        height: 24px;
-        padding: 2px 4px;
-        border-radius: 6px;
+        height: 25px;
+        padding: 2px 5px;
+        border-radius: 7px;
         border: 1px solid rgba(148, 163, 184, 0.42);
         background: rgba(4, 13, 28, 0.92);
         color: #f8fafc;
@@ -791,7 +787,7 @@
         display: flex;
         align-items: center;
         justify-content: flex-end;
-        height: 24px;
+        height: 25px;
         font-size: 11px;
         font-weight: 900;
         text-align: right;
@@ -828,7 +824,7 @@
         gap: 6px;
       }
 
-      /* Bug #3: Sticky Add/Edit Header while Form Scrolls */
+      /* Sticky Add/Edit Header while Form Scrolls */
       #shWayOutletView #shwoEditorScreen {
         position: fixed !important;
         inset: 0 !important;
