@@ -6,7 +6,6 @@
 <meta name="theme-color" content="#040d1b">
 <title>SH Sale Rep Pro</title>
 <link rel="manifest" href="./manifest.json">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="./css/way-outlet.css">
 <style>
 *{box-sizing:border-box}
@@ -15,9 +14,17 @@ html,body{
  text-size-adjust:100%;
  touch-action:pan-y;
  overscroll-behavior-x:none;
+ -webkit-user-select:none;
+ user-select:none;
+ -webkit-touch-callout:none;
  margin:0;
  height:100%;
  overflow:hidden;
+}
+input,textarea,[contenteditable="true"],.shwo-selectable{
+ -webkit-user-select:text;
+ user-select:text;
+ -webkit-touch-callout:default;
 }
 body{
  height:100dvh;
@@ -103,29 +110,27 @@ body{
  background:linear-gradient(145deg, rgba(14, 40, 72, 0.96), rgba(6, 18, 36, 0.99));
  border:1px solid rgba(56, 189, 248, 0.45);
  border-radius:15px;
- padding:10px 12px 11px;
+ padding:10px 12px;
  margin-bottom:10px;
  box-shadow:0 0 14px rgba(56, 189, 248, 0.16), 0 5px 14px rgba(0, 0, 0, 0.32);
 }
-.sales-scroll-body{
- flex:1 1 auto;
- min-height:0;
- overflow-y:auto;
- -webkit-overflow-scrolling:touch;
- padding-bottom:12px;
+.sales-header-row{
+ display:grid;
+ grid-template-columns:1fr auto 1fr;
+ align-items:center;
+ gap:6px;
 }
-
-.topbar{
- display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;
- margin-bottom:4px;
+.sales-header-spacer{
+ min-width:0;
 }
 .saved-toggle{
+ justify-self:end;
  background:linear-gradient(145deg, rgba(12, 38, 68, 0.94), rgba(6, 19, 37, 0.97));
  color:#7ce8ff;
  border:1px solid rgba(56, 189, 248, 0.44);
  border-radius:999px;
- padding:5px 12px;font-size:11px;font-weight:bold;
- cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+ padding:5px 10px;font-size:10.5px;font-weight:bold;
+ cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;
  box-shadow:0 0 10px rgba(56, 189, 248, 0.16), 0 3px 10px rgba(0, 0, 0, 0.25);
  text-shadow:none;
  transition:transform 0.14s ease;
@@ -134,20 +139,28 @@ body{
  transform:scale(0.97);
 }
 
-header{text-align:center;margin:2px 0 6px}
+header{text-align:center;margin:0}
 header h1{
  background:linear-gradient(180deg, #fff4b8 0%, #f5c828 55%, #d69415 100%);
  -webkit-background-clip:text;
  -webkit-text-fill-color:transparent;
  filter:drop-shadow(0 0 8px rgba(245, 200, 40, 0.18));
- font-size:22px;font-weight:800;letter-spacing:0.5px;margin:0;
+ font-size:20px;font-weight:800;letter-spacing:0.4px;margin:0;white-space:nowrap;
 }
 header p{
- color:#8ecae6;font-size:11px;letter-spacing:1.8px;margin:3px 0 0;font-weight:600;
+ color:#8ecae6;font-size:10px;letter-spacing:1.2px;margin:2px 0 0;font-weight:600;white-space:nowrap;
 }
 .date{
- color:#7ce8ff;font-size:12px;font-weight:700;text-align:center;margin:0;
+ color:#7ce8ff;font-size:11.5px;font-weight:700;text-align:center;margin:5px 0 0;
  text-shadow:0 0 8px rgba(56, 189, 248, 0.2);
+}
+
+.sales-scroll-body{
+ flex:1 1 auto;
+ min-height:0;
+ overflow-y:auto;
+ -webkit-overflow-scrolling:touch;
+ padding-bottom:12px;
 }
 
 .products{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
@@ -286,7 +299,7 @@ footer{
  overflow:hidden;
 }
 
-/* Fixed Bottom Nav Bar (Single clean bar across Sales & Way views) */
+/* Fixed Bottom Nav Bar */
 .sh-bottom-nav{
  position:fixed;
  left:0;
@@ -400,7 +413,7 @@ footer{
  box-shadow:none;
 }
 
-/* Neon Card Confirm Modal (Delete & Reset only) */
+/* Neon Card Confirm Modal */
 .sh-neon-confirm-backdrop{
  position:fixed;
  inset:0;
@@ -483,6 +496,9 @@ footer{
 
 @media(max-width:350px){
  #salesRepPage{padding:7px 7px 8px}
+ header h1{font-size:17.5px}
+ header p{font-size:9px;letter-spacing:0.6px}
+ .saved-toggle{padding:4px 8px;font-size:10px}
  .products{gap:5px}
  .card{padding:8px}
  .card h2{font-size:14px}
@@ -504,18 +520,17 @@ footer{
 <main id="salesRepPage">
  <!-- Locked Neon Header Block -->
  <div class="sales-locked-header">
-  <div class="topbar">
-   <button type="button" class="saved-toggle"
-    onclick="openDrawer()">
+  <div class="sales-header-row">
+   <div class="sales-header-spacer"></div>
+   <header>
+    <h1>SH SALE REP PRO</h1>
+    <p>SALES &amp; CASH RECONCILIATION</p>
+   </header>
+   <button type="button" class="saved-toggle" onclick="openDrawer()">
     <span>SAVED</span>
     <span id="savedCount">(0)</span>
    </button>
   </div>
-
-  <header>
-   <h1>SH SALE REP PRO</h1>
-   <p>SALES & CASH RECONCILIATION</p>
-  </header>
 
   <div class="date" id="today"></div>
  </div>
@@ -592,7 +607,7 @@ footer{
 
 <section id="shWayOutletView" style="display:none"></section>
 
-<!-- Shared Bottom Nav Bar (Outside #salesRepPage and #shWayOutletView so it never duplicates or shifts) -->
+<!-- Shared Bottom Nav Bar -->
 <nav class="sh-bottom-nav" aria-label="Primary Navigation">
  <button type="button" class="sh-nav-btn is-active" data-nav="sales" onclick="showSalesPage()">
   <span class="sh-nav-icon">
@@ -660,6 +675,29 @@ const denominations=[10000,5000,1000,500,200,100,50];
 const HISTORY_KEY='sh_sale_rep_history_v1';
 const DRAFT_KEY='sh_sale_rep_data';
 
+function loadExternalScript(src){
+ return new Promise(resolve=>{
+  if(document.querySelector(`script[src="${src}"]`)){
+   resolve(true);
+   return;
+  }
+  const s=document.createElement('script');
+  s.src=src;
+  s.async=true;
+  s.onload=()=>resolve(true);
+  s.onerror=()=>resolve(false);
+  document.body.appendChild(s);
+ });
+}
+
+function loadExternalStyle(href){
+ if(document.querySelector(`link[href="${href}"]`))return;
+ const l=document.createElement('link');
+ l.rel='stylesheet';
+ l.href=href;
+ document.head.appendChild(l);
+}
+
 function shNeonConfirm(message, options = {}){
  return new Promise(resolve=>{
   const backdrop=document.getElementById('shNeonConfirmBackdrop');
@@ -722,7 +760,10 @@ function showSalesPage(){
  setActiveNav('sales');
 }
 
-function triggerSalesBackup(){
+async function triggerSalesBackup(){
+ if(typeof XLSX === 'undefined' && navigator.onLine){
+  await loadExternalScript('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js');
+ }
  if(window.SHWayOutlet&&typeof window.SHWayOutlet.exportBackup==='function'){
   window.SHWayOutlet.exportBackup();
  }else if(window.SHWayOutlet&&typeof window.SHWayOutlet.openTab==='function'){
@@ -730,7 +771,10 @@ function triggerSalesBackup(){
  }
 }
 
-function triggerSalesRestore(){
+async function triggerSalesRestore(){
+ if(typeof XLSX === 'undefined' && navigator.onLine){
+  await loadExternalScript('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js');
+ }
  if(window.SHWayOutlet&&typeof window.SHWayOutlet.importBackup==='function'){
   window.SHWayOutlet.importBackup();
  }else if(window.SHWayOutlet&&typeof window.SHWayOutlet.triggerRestore==='function'){
@@ -1058,28 +1102,30 @@ restoreFromVaultIfNeeded();
 
 // SH SALE REP PRO - OFFLINE REGISTRATION
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', async () => {
-    try {
-      const registration = await navigator.serviceWorker.register(
-        './sw.js',
-        { scope: './' }
-      );
-
-      console.log(
-        'SH SALE REP OFFLINE READY',
-        registration.scope
-      );
-
-      registration.update().catch(() => {});
-
-    } catch (error) {
-      console.error('Offline registration failed:', error);
-    }
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' })
+      .then(registration => {
+        console.log('SH SALE REP OFFLINE READY', registration.scope);
+        if (navigator.onLine) {
+          registration.update().catch(() => {});
+        }
+      })
+      .catch(error => {
+        console.error('Offline registration failed:', error);
+      });
   });
 }
+
+// Lazy-load Leaflet CSS/JS when opening Way / Map
+document.addEventListener('click', e => {
+  const trigger = e.target.closest('[data-nav="ways"], #shwoGpsBtn, [data-action="open-map"]');
+  if (!trigger || !navigator.onLine) return;
+  loadExternalStyle('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css');
+  if (typeof L === 'undefined') {
+    loadExternalScript('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js');
+  }
+}, true);
 </script>
-<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 <script src="./js/way-outlet-core.js" defer></script>
 <script src="./js/way-outlet-stock.js" defer></script>
 <script src="./js/way-outlet-map.js" defer></script>
