@@ -1,9 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet Management v3.0 (Box Auto-Calc + Dual-Row Stock Tracker + Compact Header)
-   Fixed routes: O1-O4 and A1-A4.
-   Hierarchy: Area > Fixed Way (1-8) > Custom Location/Area > Outlets.
-   Independent local data storage with IndexedDB mirror & History vault,
-   Excel (.xlsx) backup/restore, Full-Screen Map with Live Blue Dot & Outlet Pin,
-   Live Stock Tracker (PG / Ruby / Pack Redemption / FOC), Clear Visit Data & Channel presets. */
+/* SH Sales Rep Pro — Way & Outlet Management v3.1 (Neon + Locked Headers + Drag Reorder + Dedicated Add/Edit) */
 (function () {
   "use strict";
 
@@ -38,6 +33,8 @@
   let viewStack = [];
   let historyDbPromise = null;
   let activeMapSession = null;
+  let editorOpen = false;
+  let dragState = null;
 
   const $ = (selector, root) => (root || document).querySelector(selector);
   const esc = value => String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({
@@ -155,10 +152,6 @@
       pendingCount: Math.max(0, totalCount - visitedCount),
       wayCount: ways.length
     };
-  }
-
-  function formatSummaryLine(summary) {
-    return `PG: ${summary.pg} | Ruby: ${summary.ruby} | Total: ${summary.total}`;
   }
 
   function formatSummaryHtml(summary) {
@@ -480,7 +473,148 @@
     showNeonCard("Stock Tracker ကို Reset လုပ်ပြီးပါပြီ", "အသစ် ပြန်ထည့်နိုင်ပါပြီ", "cyan");
   }
 
-  // 3D Neon Button & Card Polish + Compact Header + Summary Colors + Live Stock Tracker Styles
+  // Dynamic Font Fit for Single-Line Header Titles (#5)
+  function fitSingleLineTitles(root) {
+    const scope = root || getRoot();
+    if (!scope) return;
+    scope.querySelectorAll(".shwo-title").forEach(titleEl => {
+      const parent = titleEl.parentElement;
+      if (!parent) return;
+      titleEl.style.fontSize = "";
+      const availW = parent.clientWidth;
+      if (!availW || availW <= 20) return;
+
+      let currentSize = parseFloat(window.getComputedStyle(titleEl).fontSize) || 17;
+      const minSize = 11.5;
+      while (titleEl.scrollWidth > availW && currentSize > minSize) {
+        currentSize = Math.max(minSize, +(currentSize - 0.5).toFixed(1));
+        titleEl.style.fontSize = currentSize + "px";
+      }
+    });
+  }
+
+  // Long-Press Drag & Drop Reorder for Outlets (#6)
+  function bindOutletDragReorder(listEl) {
+    if (!listEl) return;
+    const cards = Array.from(listEl.querySelectorAll("article.shwo-outlet[data-outlet-id]"));
+    if (cards.length < 2) return;
+
+    let pressTimer = null;
+    let activeCard = null;
+    let draggedId = null;
+    let startX = 0;
+    let startY = 0;
+    let isDragging = false;
+    let targetCard = null;
+
+    function clearDragVisuals() {
+      if (pressTimer) {
+        clearTimeout(pressTimer);
+        pressTimer = null;
+      }
+      listEl.querySelectorAll(".shwo-dragging").forEach(el => {
+        el.classList.remove("shwo-dragging");
+        el.style.transform = "";
+      });
+      listEl.querySelectorAll(".shwo-drag-over").forEach(el => {
+        el.classList.remove("shwo-drag-over");
+      });
+      activeCard = null;
+      draggedId = null;
+      targetCard = null;
+      isDragging = false;
+    }
+
+    function commitReorder(fromId, toId) {
+      if (!fromId || !toId || fromId === toId) return;
+      const data = ensureStructure(loadData());
+      const loc = getCurrentLocationObj(data);
+      if (!loc || !Array.isArray(loc.outlets)) return;
+
+      const fromIdx = loc.outlets.findIndex(o => o && o.id === fromId);
+      const toIdx = loc.outlets.findIndex(o => o && o.id === toId);
+      if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+
+      const [moved] = loc.outlets.splice(fromIdx, 1);
+      loc.outlets.splice(toIdx, 0, moved);
+
+      if (saveData(data)) {
+        renderOutlets(currentLocationId, false);
+        showNeonCard(`"${moved.name}" ကို နေရာရွှေ့ပြီးပါပြီ`, "အစီအစဉ် သိမ်းဆည်းပြီး", "cyan");
+      }
+    }
+
+    cards.forEach(card => {
+      card.addEventListener("pointerdown", e => {
+        if (e.button != null && e.button !== 0) return;
+        if (e.target.closest("button, a, input, textarea, select")) return;
+
+        const id = card.dataset.outletId;
+        if (!id) return;
+
+        startX = e.clientX;
+        startY = e.clientY;
+        activeCard = card;
+        draggedId = id;
+
+        pressTimer = setTimeout(() => {
+          if (!activeCard || activeCard !== card) return;
+          isDragging = true;
+          card.classList.add("shwo-dragging");
+          if (navigator.vibrate) {
+            try { navigator.vibrate(25); } catch (err) {}
+          }
+          showNeonCard("ဆွဲရွှေ့နိုင်ပါပြီ", "လိုချင်တဲ့ ဆိုင်နေရာပေါ် ဆွဲချပြီး လွှတ်ပါ", "cyan");
+        }, 380);
+      });
+
+      card.addEventListener("pointermove", e => {
+        if (!activeCard || activeCard !== card) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+
+        if (!isDragging) {
+          if (Math.hypot(dx, dy) > 10) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+            activeCard = null;
+            draggedId = null;
+          }
+          return;
+        }
+
+        e.preventDefault();
+        card.style.transform = `translate3d(${dx * 0.25}px, ${dy}px, 0) scale(1.02)`;
+
+        const hitEl = document.elementFromPoint(e.clientX, e.clientY);
+        const overCard = hitEl ? hitEl.closest("article.shwo-outlet[data-outlet-id]") : null;
+
+        listEl.querySelectorAll(".shwo-drag-over").forEach(el => el.classList.remove("shwo-drag-over"));
+        if (overCard && overCard !== card) {
+          overCard.classList.add("shwo-drag-over");
+          targetCard = overCard;
+        } else {
+          targetCard = null;
+        }
+      });
+
+      const finishGesture = () => {
+        if (isDragging && draggedId && targetCard && targetCard.dataset.outletId) {
+          const destId = targetCard.dataset.outletId;
+          const srcId = draggedId;
+          clearDragVisuals();
+          commitReorder(srcId, destId);
+          return;
+        }
+        clearDragVisuals();
+      };
+
+      card.addEventListener("pointerup", finishGesture);
+      card.addEventListener("pointercancel", clearDragVisuals);
+    });
+  }
+
+  // Neon Styles (Aligned with way-outlet.css + #2, #3, #4, #5, #6, #7, #8)
   function inject3dNeonWayStyles() {
     if (document.getElementById("shwo3dNeonPolishStyle")) return;
     const style = document.createElement("style");
@@ -492,17 +626,20 @@
         border-radius: 14px !important;
       }
       #shWayOutletView .shwo-title {
-        font-size: 16px !important;
-        line-height: 1.2 !important;
+        font-size: clamp(12.5px, 4.3vw, 17.5px) !important;
+        line-height: 1.25 !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
       }
       #shWayOutletView .shwo-subtitle {
         font-size: 11px !important;
         margin-top: 2px !important;
       }
       #shWayOutletView .shwo-mark {
-        width: 32px !important;
-        height: 32px !important;
-        font-size: 15px !important;
+        width: 34px !important;
+        height: 34px !important;
+        font-size: 16px !important;
       }
       #shWayOutletView .shwo-panel {
         padding: 12px !important;
@@ -644,7 +781,7 @@
         font-size:12px;font-weight:800;color:#e2e8f0;
       }
 
-      /* Live Stock Tracker 2x2 Grid */
+      /* Live Stock Tracker 2x2 Grid + Clean Spacing for Pack Redemption & FOC (#2) */
       #shWayOutletView .shwo-stock-box {
         margin-top: 10px;
         padding: 10px;
@@ -685,10 +822,10 @@
       #shWayOutletView .shwo-stock-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
+        gap: 10px;
       }
       #shWayOutletView .shwo-stock-card {
-        padding: 8px;
+        padding: 9px;
         border-radius: 11px;
         background: rgba(8, 24, 46, 0.9);
         border: 1px solid rgba(148, 163, 184, 0.25);
@@ -706,26 +843,26 @@
         background: linear-gradient(160deg, rgba(65, 16, 30, 0.35), rgba(8, 24, 46, 0.94));
       }
       #shWayOutletView .shwo-stock-card.tone-redemp {
-        border-color: rgba(192, 132, 252, 0.45);
+        border-color: rgba(192, 132, 252, 0.48);
         background: linear-gradient(160deg, rgba(46, 20, 68, 0.35), rgba(8, 24, 46, 0.94));
       }
       #shWayOutletView .shwo-stock-card.tone-foc {
-        border-color: rgba(52, 211, 153, 0.45);
+        border-color: rgba(52, 211, 153, 0.48);
         background: linear-gradient(160deg, rgba(12, 54, 42, 0.35), rgba(8, 24, 46, 0.94));
       }
       #shWayOutletView .shwo-stock-top-bar {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 4px;
-        margin-bottom: 6px;
+        gap: 6px;
+        margin-bottom: 7px;
         min-height: 22px;
       }
       #shWayOutletView .shwo-stock-badge {
         font-size: 10px;
         font-weight: 900;
         letter-spacing: 0.2px;
-        padding: 2px 6px;
+        padding: 2px 7px;
         border-radius: 6px;
         white-space: nowrap;
       }
@@ -752,15 +889,15 @@
       #shWayOutletView .shwo-box-inline {
         display: inline-flex;
         align-items: center;
-        gap: 3px;
+        gap: 4px;
         font-size: 10px;
         font-weight: 700;
         color: #cbd5e1;
       }
       #shWayOutletView .shwo-box-input {
         width: 38px;
-        height: 21px;
-        padding: 1px 3px;
+        height: 22px;
+        padding: 1px 4px;
         border-radius: 6px;
         border: 1px solid rgba(56, 189, 248, 0.45);
         background: rgba(4, 13, 28, 0.92);
@@ -773,7 +910,7 @@
       #shWayOutletView .shwo-stock-metrics {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 4px;
+        gap: 5px;
         text-align: center;
       }
       #shWayOutletView .shwo-stock-col {
@@ -818,13 +955,13 @@
       }
       #shWayOutletView .shwo-dual-row {
         display: grid;
-        grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) 32px;
+        grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr) 34px;
         align-items: center;
-        gap: 3px;
-        margin-top: 4px;
+        gap: 6px;
+        margin-top: 6px;
       }
       #shWayOutletView .shwo-sub-tag {
-        font-size: 9.5px;
+        font-size: 10px;
         font-weight: 900;
         text-align: left;
       }
@@ -833,13 +970,13 @@
       #shWayOutletView .shwo-mini-input {
         width: 100%;
         min-width: 0;
-        height: 22px;
-        padding: 1px 2px;
-        border-radius: 5px;
-        border: 1px solid rgba(148, 163, 184, 0.38);
+        height: 24px;
+        padding: 2px 4px;
+        border-radius: 6px;
+        border: 1px solid rgba(148, 163, 184, 0.42);
         background: rgba(4, 13, 28, 0.92);
         color: #f8fafc;
-        font-size: 10.5px;
+        font-size: 11px;
         font-weight: 800;
         text-align: center;
         outline: none;
@@ -883,7 +1020,6 @@
     document.head.appendChild(style);
   }
 
-  // Neon Card Toast (replaces browser alert popups inside map & module)
   function showNeonCard(message, subText = "", tone = "cyan") {
     const parent = document.body;
     const old = document.getElementById("shwoNeonCardToast");
@@ -1159,7 +1295,6 @@
     }
   }
 
-  // Full-Screen Map View with Live Blue Dot, Outlet Flag/Pin, Pin Lock, G-Maps & Save
   function openFullScreenMapPicker(options) {
     closeFullScreenMap();
 
@@ -1463,7 +1598,6 @@
     };
   }
 
-  // Persistent hidden file input so Restore works from ANY screen
   function getBackupFileInput() {
     let input = document.getElementById("shwoBackupFile");
     if (!input) {
@@ -1610,7 +1744,7 @@
           if (vParsed && vParsed.areas) {
             localStorage.setItem(RECOVERY_KEY, vaultSerialized);
             localStorage.setItem(STORAGE_KEY, vaultSerialized);
-            if (!currentArea) renderHome(false);
+            if (!currentArea && !editorOpen) renderHome(false);
           }
         }
       } else if (raw) {
@@ -2168,25 +2302,32 @@
     });
   }
 
+  function closeEditorScreen() {
+    editorOpen = false;
+    const ed = document.getElementById("shwoEditorScreen");
+    if (ed) ed.remove();
+  }
+
   function openTab() {
     const root = getRoot();
     if (!root) {
       console.error("SH Way & Outlet: #shWayOutletView element was not found.");
       return;
     }
+    closeEditorScreen();
     inject3dNeonWayStyles();
     const salesRoot = document.getElementById("salesRepPage");
     if (salesRoot) salesRoot.style.display = "none";
-    root.style.display = "block";
+    root.style.display = "flex";
     moduleOpen = true;
     viewStack = [{ type: "home" }];
     syncExternalBottomBar("ways");
     try { history.pushState({ shwoModule: true, depth: 0 }, "", location.href); } catch (e) {}
     renderHome(false);
-    window.scrollTo(0, 0);
   }
 
   function renderHome(pushHistory) {
+    closeEditorScreen();
     if (pushHistory && moduleOpen) pushModuleState({ type: "home" });
     currentArea = null;
     currentWayId = null;
@@ -2198,7 +2339,7 @@
     if (!root) return;
     getBackupFileInput();
     root.innerHTML = `
-      <div class="shwo-shell" style="padding-bottom:84px;">
+      <div class="shwo-shell">
         <header class="shwo-header">
           <div class="shwo-brand">
             <h2 class="shwo-title">♛ WAY &amp; OUTLET MANAGEMENT</h2>
@@ -2206,29 +2347,33 @@
           </div>
           <div class="shwo-mark">♛</div>
         </header>
-        <section class="shwo-panel">
-          <div class="shwo-section-head">
-            <div><h3 class="shwo-section-title">Select Area</h3><div class="shwo-muted">O Area သို့မဟုတ် A Area ကို ရွေးပါ</div></div>
-          </div>
-          <div class="shwo-grid">
-            ${AREAS.map(areaCode => {
-              const s = summarizeArea(data, areaCode);
-              return `<button class="shwo-area" type="button" data-area="${areaCode}">
-                <span>
-                  <strong>${areaCode} AREA</strong>
-                  <small>${s.wayCount} Ways · ${s.totalCount} Outlets</small>
-                  <small style="margin-top:3px;font-weight:700;">${formatSummaryHtml(s)}</small>
-                </span>
-                <span class="shwo-arrow">›</span>
-              </button>`;
-            }).join("")}
-          </div>
-          ${renderLiveStockTrackerHtml(data)}
-        </section>
+        <div class="shwo-scroll-area">
+          <section class="shwo-panel">
+            <div class="shwo-section-head">
+              <div><h3 class="shwo-section-title">Select Area</h3><div class="shwo-muted">O Area သို့မဟုတ် A Area ကို ရွေးပါ</div></div>
+            </div>
+            <div class="shwo-grid">
+              ${AREAS.map(areaCode => {
+                const s = summarizeArea(data, areaCode);
+                return `<button class="shwo-area" type="button" data-area="${areaCode}">
+                  <span>
+                    <strong>${areaCode} AREA</strong>
+                    <small>${s.wayCount} Ways · ${s.totalCount} Outlets</small>
+                    <small style="margin-top:3px;font-weight:700;">${formatSummaryHtml(s)}</small>
+                  </span>
+                  <span class="shwo-arrow">›</span>
+                </button>`;
+              }).join("")}
+            </div>
+            ${renderLiveStockTrackerHtml(data)}
+          </section>
+        </div>
       </div>`;
+    fitSingleLineTitles(root);
   }
 
   function renderWays(areaCode, pushHistory) {
+    closeEditorScreen();
     if (!FIXED_WAYS[areaCode]) return renderHome(false);
     if (pushHistory && moduleOpen) pushModuleState({ type: "ways", area: areaCode });
     currentArea = areaCode;
@@ -2242,43 +2387,47 @@
     const root = getRoot();
     if (!root) return;
     root.innerHTML = `
-      <div class="shwo-shell" style="padding-bottom:84px;">
+      <div class="shwo-shell">
         <header class="shwo-header">
           <div class="shwo-header-leading">
             <button class="shwo-back-btn" type="button" data-action="back">←</button>
-            <div class="shwo-brand">
-              <h2 class="shwo-title">${areaCode} AREA</h2>
-              <p class="shwo-subtitle">${areaCode}1 မှ ${areaCode}4 အထိ Way များ</p>
-            </div>
+          </div>
+          <div class="shwo-brand">
+            <h2 class="shwo-title">${areaCode} AREA</h2>
+            <p class="shwo-subtitle">${areaCode}1 မှ ${areaCode}4 အထိ Way များ</p>
           </div>
           <div class="shwo-mark">♛</div>
         </header>
-        <section class="shwo-panel">
-          <div class="shwo-section-head">
-            <div><h3 class="shwo-section-title">${areaCode} Way List</h3><div class="shwo-muted">အသုံးပြုမည့် Way ကို ရွေးပါ</div></div>
-            <span class="shwo-count">4 Ways</span>
-          </div>
-          <div class="shwo-grid shwo-way-grid">
-            ${area.ways.map(way => {
-              const ws = summarizeWay(way);
-              return `
-              <button class="shwo-route-card" type="button" data-way="${esc(way.id)}">
-                <span class="shwo-route-code">${esc(way.name)}</span>
-                <span class="shwo-route-count">${ws.locCount} Areas · ${ws.totalCount} Outlets · ဝင်ပြီး&nbsp;${ws.visitedCount}</span>
-                <span class="shwo-route-count" style="font-weight:700;">${formatSummaryHtml(ws)}</span>
-                <span class="shwo-arrow">›</span>
-              </button>`;
-            }).join("")}
-          </div>
-          <div class="shwo-area-totals-box">
-            <span class="shwo-totals-text">${areaCode} Area Total · ${formatSummaryHtml(areaSummary)}</span>
-            <button class="shwo-btn secondary" type="button" data-reset-area-pgruby="${esc(areaCode)}" style="min-height:32px;padding:5px 11px;font-size:12px;">Reset PG/Ruby</button>
-          </div>
-        </section>
+        <div class="shwo-scroll-area">
+          <section class="shwo-panel">
+            <div class="shwo-section-head">
+              <div><h3 class="shwo-section-title">${areaCode} Way List</h3><div class="shwo-muted">အသုံးပြုမည့် Way ကို ရွေးပါ</div></div>
+              <span class="shwo-count">4 Ways</span>
+            </div>
+            <div class="shwo-grid shwo-way-grid">
+              ${area.ways.map(way => {
+                const ws = summarizeWay(way);
+                return `
+                <button class="shwo-route-card" type="button" data-way="${esc(way.id)}">
+                  <span class="shwo-route-code">${esc(way.name)}</span>
+                  <span class="shwo-route-count">${ws.locCount} Areas · ${ws.totalCount} Outlets · ဝင်ပြီး&nbsp;${ws.visitedCount}</span>
+                  <span class="shwo-route-count" style="font-weight:700;">${formatSummaryHtml(ws)}</span>
+                  <span class="shwo-arrow">›</span>
+                </button>`;
+              }).join("")}
+            </div>
+            <div class="shwo-area-totals-box">
+              <span class="shwo-totals-text">${areaCode} Area Total · ${formatSummaryHtml(areaSummary)}</span>
+              <button class="shwo-btn secondary" type="button" data-reset-area-pgruby="${esc(areaCode)}" style="min-height:32px;padding:5px 11px;font-size:12px;">Reset PG/Ruby</button>
+            </div>
+          </section>
+        </div>
       </div>`;
+    fitSingleLineTitles(root);
   }
 
   function renderLocations(wayId, pushHistory) {
+    closeEditorScreen();
     const data = ensureStructure(loadData());
     const area = data.areas[currentArea];
     const way = area && area.ways.find(item => item.id === wayId);
@@ -2293,37 +2442,42 @@
     const root = getRoot();
     if (!root) return;
     root.innerHTML = `
-      <div class="shwo-shell" style="padding-bottom:84px;">
+      <div class="shwo-shell">
         <header class="shwo-header">
           <div class="shwo-header-leading">
             <button class="shwo-back-btn" type="button" data-action="back">←</button>
-            <div class="shwo-brand">
-              <h2 class="shwo-title">${esc(way.name)} AREAS</h2>
-              <p class="shwo-subtitle">${esc(currentArea)} Area · နေရာ/မြို့ ခွဲများ</p>
-            </div>
+          </div>
+          <div class="shwo-brand">
+            <h2 class="shwo-title">${esc(way.name)} AREAS</h2>
+            <p class="shwo-subtitle">${esc(currentArea)} Area · နေရာ/မြို့ ခွဲများ</p>
           </div>
           <div class="shwo-mark">♛</div>
         </header>
-        <section class="shwo-panel">
-          <div class="shwo-section-head">
-            <div>
-              <h3 class="shwo-section-title">${esc(way.name)} နေရာ/မြို့ စာရင်း</h3>
-              <div class="shwo-muted">${formatSummaryHtml(waySummary)}</div>
+        <div class="shwo-scroll-area">
+          <section class="shwo-panel">
+            <div class="shwo-panel-fixed-head">
+              <div class="shwo-section-head">
+                <div>
+                  <h3 class="shwo-section-title">${esc(way.name)} နေရာ/မြို့ စာရင်း</h3>
+                  <div class="shwo-muted">${formatSummaryHtml(waySummary)}</div>
+                </div>
+                <span class="shwo-count">${locations.length} Areas</span>
+              </div>
+              <div class="shwo-toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+                <button class="shwo-btn" type="button" data-action="save-way-history">Save (O1–A4)</button>
+                <button class="shwo-btn secondary" type="button" data-action="open-way-history">History</button>
+                <button class="shwo-btn secondary" type="button" data-clear-way-visit="${esc(way.id)}">Clear Visit Data</button>
+              </div>
+              <div class="shwo-toolbar" style="margin-bottom:12px">
+                <input class="shwo-search" id="shwoLocationSearch" type="search" placeholder="နေရာ / မြို့ အမည် ရှာရန်">
+                <button class="shwo-btn" type="button" data-action="add-location">＋ Add Area</button>
+              </div>
             </div>
-            <span class="shwo-count">${locations.length} Areas</span>
-          </div>
-          <div class="shwo-toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
-            <button class="shwo-btn" type="button" data-action="save-way-history">Save (O1–A4)</button>
-            <button class="shwo-btn secondary" type="button" data-action="open-way-history">History</button>
-            <button class="shwo-btn secondary" type="button" data-clear-way-visit="${esc(way.id)}">Clear Visit Data</button>
-          </div>
-          <div class="shwo-toolbar" style="margin-bottom:12px">
-            <input class="shwo-search" id="shwoLocationSearch" type="search" placeholder="နေရာ / မြို့ အမည် ရှာရန်">
-            <button class="shwo-btn" type="button" data-action="add-location">＋ Add Area</button>
-          </div>
-          <div class="shwo-list" id="shwoLocationList">${locationMarkup(locations)}</div>
-        </section>
+            <div class="shwo-list shwo-scroll-list" id="shwoLocationList">${locationMarkup(locations)}</div>
+          </section>
+        </div>
       </div>`;
+    fitSingleLineTitles(root);
   }
 
   function locationMarkup(locations) {
@@ -2370,7 +2524,10 @@
         outlets: [],
         createdAt: new Date().toISOString()
       });
-      if (saveData(data)) renderLocations(currentWayId, false);
+      if (saveData(data)) {
+        closeEditorScreen();
+        renderLocations(currentWayId, false);
+      }
     }, formEl => {
       bindSingleGpsButton(formEl, {
         btnSelector: "#shwoLocGpsBtn",
@@ -2399,7 +2556,10 @@
       const name = (values.name || "").trim();
       if (!name) return;
       loc.name = name;
-      if (saveData(data)) renderLocations(currentWayId, false);
+      if (saveData(data)) {
+        closeEditorScreen();
+        renderLocations(currentWayId, false);
+      }
     }, formEl => {
       bindSingleGpsButton(formEl, {
         btnSelector: "#shwoLocGpsBtn",
@@ -2428,6 +2588,7 @@
   }
 
   function renderOutlets(locationId, pushHistory) {
+    closeEditorScreen();
     const data = ensureStructure(loadData());
     const area = data.areas[currentArea];
     const way = area && area.ways.find(item => item.id === currentWayId);
@@ -2442,41 +2603,48 @@
     const root = getRoot();
     if (!root) return;
     root.innerHTML = `
-      <div class="shwo-shell" style="padding-bottom:84px;">
+      <div class="shwo-shell">
         <header class="shwo-header">
           <div class="shwo-header-leading">
             <button class="shwo-back-btn" type="button" data-action="back">←</button>
-            <div class="shwo-brand">
-              <h2 class="shwo-title">${esc(loc.name)}</h2>
-              <p class="shwo-subtitle">${esc(currentArea)} Area · ${esc(way.name)} · Outlet List</p>
-            </div>
+          </div>
+          <div class="shwo-brand">
+            <h2 class="shwo-title">${esc(loc.name)}</h2>
+            <p class="shwo-subtitle">${esc(currentArea)} Area · ${esc(way.name)} · Outlet List</p>
           </div>
           <div class="shwo-mark">♛</div>
         </header>
-        <section class="shwo-panel">
-          <div class="shwo-section-head">
-            <div>
-              <h3 class="shwo-section-title">${esc(loc.name)} Outlet List</h3>
-              <div class="shwo-muted" style="font-weight:700;">${formatSummaryHtml(ls)}</div>
+        <div class="shwo-scroll-area">
+          <section class="shwo-panel">
+            <div class="shwo-panel-fixed-head">
+              <div class="shwo-section-head">
+                <div>
+                  <h3 class="shwo-section-title">${esc(loc.name)} Outlet List</h3>
+                  <div class="shwo-muted" style="font-weight:700;">${formatSummaryHtml(ls)}</div>
+                </div>
+                <span class="shwo-count">${ls.totalCount} Outlets</span>
+              </div>
+              <div class="shwo-filter-bar" id="shwoVisitFilterBar">
+                <button type="button" class="shwo-filter-pill ${visitFilter === "all" ? "is-active" : ""}" data-visit-filter="all">All (${ls.totalCount})</button>
+                <button type="button" class="shwo-filter-pill ${visitFilter === "visited" ? "is-active" : ""}" data-visit-filter="visited">✓ ဝင်ပြီး (${ls.visitedCount})</button>
+                <button type="button" class="shwo-filter-pill ${visitFilter === "pending" ? "is-active" : ""}" data-visit-filter="pending">ကျန်သေး (${ls.pendingCount})</button>
+              </div>
+              <div class="shwo-toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+                <button class="shwo-btn secondary" type="button" data-reset-location-pgruby="${esc(loc.id)}">Reset PG/Ruby</button>
+                <button class="shwo-btn secondary" type="button" data-clear-location-visit="${esc(loc.id)}">Clear Visit Data</button>
+              </div>
+              <div class="shwo-toolbar" style="margin-bottom:12px">
+                <input class="shwo-search" id="shwoOutletSearch" type="search" placeholder="Outlet Name / Channel / Address / Contact ရှာရန်">
+                <button class="shwo-btn" type="button" data-action="add-outlet">＋ Add Outlet</button>
+              </div>
             </div>
-            <span class="shwo-count">${ls.totalCount} Outlets</span>
-          </div>
-          <div class="shwo-filter-bar" id="shwoVisitFilterBar">
-            <button type="button" class="shwo-filter-pill ${visitFilter === "all" ? "is-active" : ""}" data-visit-filter="all">All (${ls.totalCount})</button>
-            <button type="button" class="shwo-filter-pill ${visitFilter === "visited" ? "is-active" : ""}" data-visit-filter="visited">✓ ဝင်ပြီး (${ls.visitedCount})</button>
-            <button type="button" class="shwo-filter-pill ${visitFilter === "pending" ? "is-active" : ""}" data-visit-filter="pending">ကျန်သေး (${ls.pendingCount})</button>
-          </div>
-          <div class="shwo-toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
-            <button class="shwo-btn secondary" type="button" data-reset-location-pgruby="${esc(loc.id)}">Reset PG/Ruby</button>
-            <button class="shwo-btn secondary" type="button" data-clear-location-visit="${esc(loc.id)}">Clear Visit Data</button>
-          </div>
-          <div class="shwo-toolbar" style="margin-bottom:12px">
-            <input class="shwo-search" id="shwoOutletSearch" type="search" placeholder="Outlet Name / Channel / Address / Contact ရှာရန်">
-            <button class="shwo-btn" type="button" data-action="add-outlet">＋ Add Outlet</button>
-          </div>
-          <div class="shwo-list" id="shwoOutletList">${outletMarkup(loc.outlets)}</div>
-        </section>
+            <div class="shwo-list shwo-scroll-list" id="shwoOutletList">${outletMarkup(loc.outlets)}</div>
+          </section>
+        </div>
       </div>`;
+    fitSingleLineTitles(root);
+    const listEl = $("#shwoOutletList", root);
+    if (listEl) bindOutletDragReorder(listEl);
   }
 
   function sanitizePhone(phone) {
@@ -2515,7 +2683,7 @@
       const hasCoords = Boolean(coords);
       const visited = isOutletVisited(outlet);
       return `
-      <article class="shwo-outlet">
+      <article class="shwo-outlet" data-outlet-id="${esc(outlet.id)}">
         <div class="shwo-outlet-icon">▣</div>
         <div class="shwo-outlet-main">
           <div class="shwo-outlet-head-row">
@@ -2849,7 +3017,10 @@
         notes: (values.notes || "").trim(),
         createdAt: new Date().toISOString()
       });
-      if (saveData(data)) renderOutlets(currentLocationId, false);
+      if (saveData(data)) {
+        closeEditorScreen();
+        renderOutlets(currentLocationId, false);
+      }
     }, formEl => {
       bindChannelAutoForm(formEl, currentData, "CC", "", getChannelLabelForCode("CC", currentData));
       bindGpsAddressButton(formEl);
@@ -2928,34 +3099,59 @@
         freshOutlet.visited = true;
       }
       freshOutlet.notes = (values.notes || "").trim();
-      if (saveData(freshData)) renderOutlets(currentLocationId, false);
+      if (saveData(freshData)) {
+        closeEditorScreen();
+        renderOutlets(currentLocationId, false);
+      }
     }, formEl => {
       bindChannelAutoForm(formEl, data, selectVal, customVal, descVal);
       bindGpsAddressButton(formEl);
     });
   }
 
+  // Dedicated Add / Edit Tab-like View with Back / Back Key & Save (#8)
   function showForm(title, fields, onSave, onReady) {
     const root = getRoot();
     if (!root) return;
-    const old = $("#shwoFormPanel", root);
-    if (old) old.remove();
-    const panel = document.createElement("section");
-    panel.className = "shwo-panel";
-    panel.id = "shwoFormPanel";
-    panel.innerHTML = `
-      <div class="shwo-section-head"><h3 class="shwo-section-title">${esc(title)}</h3></div>
-      <form class="shwo-form" id="shwoDynamicForm">
-        ${fields.map(renderFormItem).join("")}
-        <div class="shwo-form-actions">
-          <button class="shwo-btn secondary" type="button" data-action="cancel-form">Cancel</button>
-          <button class="shwo-btn" type="submit">Save</button>
-        </div>
-      </form>`;
-    root.querySelector(".shwo-shell").appendChild(panel);
-    panel.scrollIntoView({ behavior: "smooth", block: "center" });
-    const formEl = $("#shwoDynamicForm", panel);
-    if (typeof onReady === "function") onReady(formEl, panel);
+    closeEditorScreen();
+    editorOpen = true;
+
+    const screen = document.createElement("div");
+    screen.className = "shwo-editor-screen";
+    screen.id = "shwoEditorScreen";
+    screen.innerHTML = `
+      <div class="shwo-shell" style="height:auto;overflow:visible;">
+        <header class="shwo-header">
+          <div class="shwo-header-leading">
+            <button class="shwo-back-btn" type="button" data-action="close-editor" aria-label="Back">←</button>
+          </div>
+          <div class="shwo-brand">
+            <h2 class="shwo-title">${esc(title)}</h2>
+            <p class="shwo-subtitle">Save နှိပ်ပါ သို့မဟုတ် Back Key ဖြင့် ထွက်ပါ</p>
+          </div>
+          <div class="shwo-mark">♛</div>
+        </header>
+        <section class="shwo-panel" id="shwoFormPanel">
+          <form class="shwo-form" id="shwoDynamicForm">
+            ${fields.map(renderFormItem).join("")}
+            <div class="shwo-form-actions">
+              <button class="shwo-btn secondary" type="button" data-action="close-editor">Back</button>
+              <button class="shwo-btn" type="submit">Save</button>
+            </div>
+          </form>
+        </section>
+      </div>`;
+
+    root.appendChild(screen);
+    fitSingleLineTitles(screen);
+    screen.scrollTop = 0;
+
+    try {
+      history.pushState({ shwoEditor: true, shwoModule: true, depth: Math.max(0, viewStack.length - 1) }, "", location.href);
+    } catch (e) {}
+
+    const formEl = $("#shwoDynamicForm", screen);
+    if (typeof onReady === "function") onReady(formEl, screen);
     formEl.addEventListener("submit", event => {
       event.preventDefault();
       onSave(Object.fromEntries(new FormData(event.currentTarget).entries()));
@@ -3239,6 +3435,13 @@
 
   function goBack() {
     closeFullScreenMap();
+    if (editorOpen) {
+      closeEditorScreen();
+      if (history.state && history.state.shwoEditor) {
+        try { history.back(); } catch (e) {}
+      }
+      return;
+    }
     if (history.state && history.state.shwoModule) {
       history.back();
     } else {
@@ -3248,14 +3451,14 @@
 
   function showSalesRepPage() {
     closeFullScreenMap();
+    closeEditorScreen();
     moduleOpen = false;
     viewStack = [];
     const moduleRoot = getRoot();
     const salesRoot = document.getElementById("salesRepPage");
     if (moduleRoot) moduleRoot.style.display = "none";
-    if (salesRoot) salesRoot.style.display = "block";
+    if (salesRoot) salesRoot.style.display = "flex";
     syncExternalBottomBar("sales");
-    window.scrollTo(0, 0);
   }
 
   function triggerRestorePicker() {
@@ -3305,6 +3508,7 @@
 
       switch (target.dataset.action) {
         case "back": goBack(); break;
+        case "close-editor": goBack(); break;
         case "back-sales":
         case "open-sales": showSalesRepPage(); break;
         case "go-ways-home": renderHome(true); break;
@@ -3315,8 +3519,7 @@
         case "add-location": addLocation(); break;
         case "add-outlet": addOutlet(); break;
         case "cancel-form": {
-          const panel = $("#shwoFormPanel", root);
-          if (panel) panel.remove();
+          closeEditorScreen();
           break;
         }
         case "export-backup": exportBackup(); break;
@@ -3325,7 +3528,6 @@
       return;
     }
 
-    // Avoid duplicate handling when button already has an inline onclick handler
     if (target.hasAttribute("onclick")) return;
 
     const action = target.dataset.action || "";
@@ -3345,9 +3547,8 @@
   function handleInput(event) {
     if (!event.target) return;
 
-    // Box input auto-calculates Taken = Boxes * 50 when box value is entered
     if (event.target.dataset && event.target.dataset.stockBoxes) {
-      const kind = event.target.dataset.stockBoxes; // "pg" | "ruby"
+      const kind = event.target.dataset.stockBoxes;
       const rawBox = String(event.target.value || "").trim();
       const stock = loadStockState();
       if (kind === "pg") {
@@ -3372,7 +3573,6 @@
       return;
     }
 
-    // Live Stock Tracker numeric inputs (Taken / Given)
     if (event.target.dataset && event.target.dataset.stockField) {
       const field = event.target.dataset.stockField;
       const stock = loadStockState();
@@ -3397,7 +3597,10 @@
       const loc = getCurrentLocationObj(data);
       if (!loc) return;
       const list = $("#shwoOutletList", getRoot());
-      if (list) list.innerHTML = outletMarkup(loc.outlets);
+      if (list) {
+        list.innerHTML = outletMarkup(loc.outlets);
+        bindOutletDragReorder(list);
+      }
     }
   }
 
@@ -3418,6 +3621,10 @@
 
   function handlePopState(event) {
     closeFullScreenMap();
+    if (editorOpen) {
+      closeEditorScreen();
+      return;
+    }
     if (event.state && event.state.shwoModule) {
       moduleOpen = true;
       const depth = Math.max(0, Math.min(event.state.depth || 0, viewStack.length - 1));
