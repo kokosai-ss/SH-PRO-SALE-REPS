@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet UI, Drag Reorder & Forms (v3.2 Modular) */
+/* SH Sales Rep Pro — Way & Outlet UI, Position Reorder & Forms (v3.2 Modular) */
 (function () {
   "use strict";
 
@@ -36,6 +36,20 @@
     exportBackup,
     importBackup
   } = NS;
+
+  const NEON_BADGE_PALETTES = [
+    { bg: "rgba(34, 211, 238, 0.16)", border: "rgba(34, 211, 238, 0.72)", color: "#67e8f9", glow: "rgba(34, 211, 238, 0.28)" },
+    { bg: "rgba(250, 204, 21, 0.16)", border: "rgba(250, 204, 21, 0.72)", color: "#fde047", glow: "rgba(250, 204, 21, 0.28)" },
+    { bg: "rgba(52, 211, 153, 0.16)", border: "rgba(52, 211, 153, 0.72)", color: "#6ee7b7", glow: "rgba(52, 211, 153, 0.28)" },
+    { bg: "rgba(192, 132, 252, 0.16)", border: "rgba(192, 132, 252, 0.72)", color: "#d8b4fe", glow: "rgba(192, 132, 252, 0.28)" },
+    { bg: "rgba(251, 113, 133, 0.16)", border: "rgba(251, 113, 133, 0.72)", color: "#fda4af", glow: "rgba(251, 113, 133, 0.28)" },
+    { bg: "rgba(96, 165, 250, 0.16)", border: "rgba(96, 165, 250, 0.72)", color: "#93c5fd", glow: "rgba(96, 165, 250, 0.28)" }
+  ];
+
+  function getNeonBadgeStyle(index) {
+    const p = NEON_BADGE_PALETTES[Math.abs(Number(index) || 0) % NEON_BADGE_PALETTES.length];
+    return `background:${p.bg};border-color:${p.border};color:${p.color};box-shadow:0 0 10px ${p.glow},inset 0 1px 0 rgba(255,255,255,0.18);`;
+  }
 
   function shwoAlert(message, title = "SH SALE REP PRO") {
     return new Promise(resolve => {
@@ -139,13 +153,6 @@
   NS.shwoConfirm = shwoConfirm;
   NS.showNeonCard = showNeonCard;
 
-  function clearStraySelection() {
-    try {
-      const sel = window.getSelection && window.getSelection();
-      if (sel && sel.removeAllRanges) sel.removeAllRanges();
-    } catch (e) {}
-  }
-
   function fitSingleLineTitles(root) {
     const scope = root || getRoot();
     if (!scope) return;
@@ -165,163 +172,103 @@
     });
   }
 
-  function bindOutletDragReorder(listEl) {
-    if (!listEl) return;
-    const cards = Array.from(listEl.querySelectorAll("article.shwo-outlet[data-outlet-id]"));
-    if (cards.length < 2) return;
+  function moveOutletToPosition(outletId, targetPosNumber) {
+    const data = ensureStructure(loadData());
+    const loc = getCurrentLocationObj(data);
+    if (!loc || !Array.isArray(loc.outlets)) return false;
 
-    let pressTimer = null;
-    let activeCard = null;
-    let draggedId = null;
-    let startX = 0;
-    let startY = 0;
-    let isDragging = false;
-    let targetCard = null;
+    const fromIdx = loc.outlets.findIndex(o => o && o.id === outletId);
+    if (fromIdx === -1) return false;
 
-    function lockDragVisuals() {
-      listEl.classList.add("shwo-is-reordering");
-      clearStraySelection();
+    const total = loc.outlets.length;
+    const rawPos = parseInt(targetPosNumber, 10);
+    if (Number.isNaN(rawPos)) return false;
+
+    const clampedPos = Math.max(1, Math.min(total, rawPos));
+    const toIdx = clampedPos - 1;
+    if (fromIdx === toIdx) return true;
+
+    const [moved] = loc.outlets.splice(fromIdx, 1);
+    loc.outlets.splice(toIdx, 0, moved);
+
+    if (saveData(data)) {
+      renderOutlets(NS.state.currentLocationId, false);
+      showNeonCard(`"${moved.name}" ကို #${clampedPos} နေရာသို့ ရွှေ့ပြီးပါပြီ`, "အစီအစဉ် သိမ်းဆည်းပြီး", "cyan");
+      return true;
+    }
+    return false;
+  }
+
+  function openOutletPositionModal(locationId) {
+    const root = getRoot();
+    if (!root) return;
+    const old = document.getElementById("shwoPositionModal");
+    if (old) old.remove();
+
+    const data = ensureStructure(loadData());
+    const area = data.areas[NS.state.currentArea];
+    const way = area && area.ways.find(w => w.id === NS.state.currentWayId);
+    const loc = way && ensureWayLocations(way).find(l => l.id === locationId);
+    if (!loc) return;
+
+    const outlets = Array.isArray(loc.outlets) ? loc.outlets : [];
+    if (!outlets.length) {
+      showNeonCard("ရွှေ့ရန် Outlet မရှိသေးပါ", "", "warn");
+      return;
     }
 
-    function unlockDragVisuals() {
-      listEl.classList.remove("shwo-is-reordering");
-    }
+    const backdrop = document.createElement("div");
+    backdrop.id = "shwoPositionModal";
+    backdrop.className = "shwo-modal-backdrop";
+    backdrop.innerHTML = `
+      <div class="shwo-modal-card" style="max-width:440px;width:94%;max-height:84vh;display:flex;flex-direction:column;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <h4 class="shwo-modal-title" style="margin:0;">⇅ OUTLET နေရာရွှေ့ရန် (${outlets.length} ဆိုင်)</h4>
+          <button type="button" class="shwo-icon-btn" data-close-pos-modal="1">✕</button>
+        </div>
+        <p class="shwo-muted" style="margin:0 0 10px;line-height:1.45;">
+          ရွှေ့လိုသောဆိုင်ဘေးမှ နံပါတ် (1 – ${outlets.length}) ကို ရိုက်ထည့်ပြီး <strong>Move</strong> နှိပ်ပါ။
+        </p>
+        <div style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:7px;padding-right:2px;">
+          ${outlets.map((item, idx) => {
+            const posNum = idx + 1;
+            const ch = String(item.channel || "").trim().toUpperCase();
+            return `
+              <div class="shwo-pos-row" data-pos-row-id="${esc(item.id)}">
+                <span class="shwo-pos-badge" style="${getNeonBadgeStyle(idx)}">${posNum}</span>
+                <div class="shwo-pos-info">
+                  <strong>${esc(item.name || "")}</strong>
+                  ${ch ? `<small>${esc(ch)}</small>` : ""}
+                </div>
+                <input type="number" min="1" max="${outlets.length}" inputmode="numeric" class="shwo-pos-input" data-pos-target="${esc(item.id)}" value="${posNum}" aria-label="Position for ${esc(item.name || "")}">
+                <button type="button" class="shwo-btn" data-apply-pos="${esc(item.id)}" style="min-height:32px;padding:4px 10px;font-size:11.5px;">Move</button>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    `;
 
-    function detachWindowListeners() {
-      window.removeEventListener("pointermove", onWindowPointerMove, true);
-      window.removeEventListener("pointerup", onWindowPointerUp, true);
-      window.removeEventListener("pointercancel", onWindowPointerCancel, true);
-    }
+    root.appendChild(backdrop);
 
-    function clearDragVisuals() {
-      if (pressTimer) {
-        clearTimeout(pressTimer);
-        pressTimer = null;
-      }
-      detachWindowListeners();
-      unlockDragVisuals();
-      listEl.querySelectorAll(".shwo-dragging").forEach(el => {
-        el.classList.remove("shwo-dragging");
-        el.style.transform = "";
-        el.style.zIndex = "";
-        el.style.pointerEvents = "";
-      });
-      listEl.querySelectorAll(".shwo-drag-over").forEach(el => {
-        el.classList.remove("shwo-drag-over");
-      });
-      activeCard = null;
-      draggedId = null;
-      targetCard = null;
-      isDragging = false;
-    }
+    const closeModal = () => backdrop.remove();
+    backdrop.querySelector("[data-close-pos-modal]").addEventListener("click", closeModal);
+    backdrop.addEventListener("click", e => {
+      if (e.target === backdrop) closeModal();
+    });
 
-    function commitReorder(fromId, toId) {
-      if (!fromId || !toId || fromId === toId) return;
-      const data = ensureStructure(loadData());
-      const loc = getCurrentLocationObj(data);
-      if (!loc || !Array.isArray(loc.outlets)) return;
-
-      const fromIdx = loc.outlets.findIndex(o => o && o.id === fromId);
-      const toIdx = loc.outlets.findIndex(o => o && o.id === toId);
-      if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
-
-      const [moved] = loc.outlets.splice(fromIdx, 1);
-      loc.outlets.splice(toIdx, 0, moved);
-
-      if (saveData(data)) {
-        renderOutlets(NS.state.currentLocationId, false);
-        showNeonCard(`"${moved.name}" ကို နေရာရွှေ့ပြီးပါပြီ`, "အစီအစဉ် သိမ်းဆည်းပြီး", "cyan");
-      }
-    }
-
-    function findTargetCardAt(clientX, clientY, ignoreCard) {
-      const allCards = Array.from(listEl.querySelectorAll("article.shwo-outlet[data-outlet-id]"));
-      for (let i = 0; i < allCards.length; i++) {
-        const c = allCards[i];
-        if (c === ignoreCard) continue;
-        const r = c.getBoundingClientRect();
-        if (clientY >= r.top - 6 && clientY <= r.bottom + 6) {
-          return c;
-        }
-      }
-      const hitEl = document.elementFromPoint(clientX, clientY);
-      const over = hitEl ? hitEl.closest("article.shwo-outlet[data-outlet-id]") : null;
-      return over && over !== ignoreCard ? over : null;
-    }
-
-    function onWindowPointerMove(e) {
-      if (!activeCard) return;
-      const dx = e.clientX - startX;
-      const dy = e.clientY - startY;
-
-      if (!isDragging) {
-        if (Math.hypot(dx, dy) > 10) {
-          clearDragVisuals();
-        }
+    backdrop.addEventListener("click", e => {
+      const btn = e.target.closest("[data-apply-pos]");
+      if (!btn) return;
+      const oid = btn.dataset.applyPos;
+      const inp = backdrop.querySelector(`[data-pos-target="${CSS.escape(oid)}"]`);
+      const nextPos = inp ? parseInt(inp.value, 10) : NaN;
+      if (Number.isNaN(nextPos)) {
+        showNeonCard("နံပါတ် မှန်ကန်စွာ ထည့်ပါ", `1 မှ ${outlets.length} အတွင်း ရိုက်ပါ`, "warn");
         return;
       }
-
-      if (e.cancelable) e.preventDefault();
-      clearStraySelection();
-      activeCard.style.transform = `translate3d(${dx * 0.12}px, ${dy}px, 0) scale(1.02)`;
-      activeCard.style.zIndex = "40";
-
-      const overCard = findTargetCardAt(e.clientX, e.clientY, activeCard);
-      listEl.querySelectorAll(".shwo-drag-over").forEach(el => el.classList.remove("shwo-drag-over"));
-      if (overCard) {
-        overCard.classList.add("shwo-drag-over");
-        targetCard = overCard;
-      } else {
-        targetCard = null;
-      }
-    }
-
-    function onWindowPointerUp() {
-      if (isDragging && draggedId && targetCard && targetCard.dataset.outletId) {
-        const destId = targetCard.dataset.outletId;
-        const srcId = draggedId;
-        clearDragVisuals();
-        commitReorder(srcId, destId);
-        return;
-      }
-      clearDragVisuals();
-    }
-
-    function onWindowPointerCancel() {
-      clearDragVisuals();
-    }
-
-    cards.forEach(card => {
-      card.addEventListener("pointerdown", e => {
-        if (e.button != null && e.button !== 0) return;
-        if (e.target.closest("button, a, input, textarea, select")) return;
-
-        const id = card.dataset.outletId;
-        if (!id) return;
-
-        clearStraySelection();
-        startX = e.clientX;
-        startY = e.clientY;
-        activeCard = card;
-        draggedId = id;
-        targetCard = null;
-        isDragging = false;
-
-        window.addEventListener("pointermove", onWindowPointerMove, { passive: false, capture: true });
-        window.addEventListener("pointerup", onWindowPointerUp, { capture: true });
-        window.addEventListener("pointercancel", onWindowPointerCancel, { capture: true });
-
-        pressTimer = setTimeout(() => {
-          if (!activeCard || activeCard !== card) return;
-          isDragging = true;
-          lockDragVisuals();
-          card.classList.add("shwo-dragging");
-          if (navigator.vibrate) {
-            try { navigator.vibrate(25); } catch (err) {}
-          }
-          showNeonCard("ဆွဲရွှေ့နိုင်ပါပြီ", "လိုချင်တဲ့ ဆိုင်နေရာပေါ် ဆွဲချပြီး လွှတ်ပါ", "cyan");
-        }, 180);
-      });
+      closeModal();
+      moveOutletToPosition(oid, nextPos);
     });
   }
 
@@ -330,10 +277,6 @@
     const style = document.createElement("style");
     style.id = "shwo3dNeonPolishStyle";
     style.textContent = `
-      #shWayOutletView .shwo-list.shwo-is-reordering,
-      #shWayOutletView .shwo-list.shwo-is-reordering * {
-        touch-action: none !important;
-      }
       #shWayOutletView .shwo-header {
         padding: 10px 12px !important;
         margin-bottom: 10px !important;
@@ -463,6 +406,131 @@
       #shWayOutletView .shwo-back-btn:active {
         transform: translateY(1.5px) scale(0.95) !important;
       }
+
+      /* Uniform Outlet Card Layout + Neon Square Badge + Vertical Action Column */
+      #shWayOutletView article.shwo-outlet {
+        display: flex !important;
+        align-items: flex-start !important;
+        justify-content: space-between !important;
+        gap: 10px !important;
+        padding: 11px 12px !important;
+        min-height: 92px;
+        border-radius: 14px !important;
+        border: 1px solid rgba(56, 189, 248, 0.34) !important;
+        background: linear-gradient(145deg, rgba(15, 45, 78, 0.95), rgba(7, 22, 42, 0.98)) !important;
+      }
+      #shWayOutletView .shwo-outlet-num-box {
+        width: 34px;
+        height: 34px;
+        flex: 0 0 34px;
+        display: grid;
+        place-items: center;
+        border-radius: 10px;
+        border: 1.5px solid rgba(56, 189, 248, 0.65);
+        font-size: 13px;
+        font-weight: 900;
+        letter-spacing: 0.2px;
+        line-height: 1;
+        margin-top: 1px;
+      }
+      #shWayOutletView .shwo-outlet-main {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+      }
+      #shWayOutletView .shwo-outlet-head-row {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 6px !important;
+        flex-wrap: nowrap !important;
+      }
+      #shWayOutletView .shwo-outlet-name-wrap {
+        display: flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+        flex-wrap: wrap !important;
+        min-width: 0 !important;
+        flex: 1 1 auto !important;
+      }
+      #shWayOutletView .shwo-outlet-main strong {
+        font-size: 14px !important;
+        line-height: 1.3 !important;
+        overflow-wrap: anywhere !important;
+      }
+      #shWayOutletView .shwo-channel-full {
+        font-size: 11px !important;
+        color: var(--shwo-muted) !important;
+        font-weight: 600 !important;
+        margin-top: 3px !important;
+        margin-bottom: 2px !important;
+        line-height: 1.3 !important;
+      }
+      #shWayOutletView .shwo-detail {
+        gap: 3px !important;
+        margin-top: 5px !important;
+        font-size: 11.5px !important;
+        line-height: 1.35 !important;
+      }
+      #shWayOutletView .shwo-actions-vertical {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        gap: 6px !important;
+        flex: 0 0 auto !important;
+      }
+
+      /* Position Modal Rows */
+      #shWayOutletView .shwo-pos-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 9px;
+        border-radius: 11px;
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        background: rgba(7, 23, 44, 0.9);
+      }
+      #shWayOutletView .shwo-pos-badge {
+        width: 28px;
+        height: 28px;
+        flex: 0 0 28px;
+        display: grid;
+        place-items: center;
+        border-radius: 8px;
+        border: 1px solid rgba(56, 189, 248, 0.55);
+        font-size: 12px;
+        font-weight: 900;
+      }
+      #shWayOutletView .shwo-pos-info {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      #shWayOutletView .shwo-pos-info strong {
+        display: block;
+        font-size: 13px;
+        color: #eaf5ff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #shWayOutletView .shwo-pos-info small {
+        display: block;
+        font-size: 10.5px;
+        color: #7dd3fc;
+      }
+      #shWayOutletView .shwo-pos-input {
+        width: 54px;
+        height: 32px;
+        padding: 2px 4px;
+        border-radius: 8px;
+        border: 1px solid rgba(56, 189, 248, 0.55);
+        background: rgba(2, 13, 29, 0.92);
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 800;
+        text-align: center;
+        outline: none;
+      }
+
       #shWayOutletView .shwo-filter-bar {
         display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;
       }
@@ -1154,6 +1222,7 @@
               <div class="shwo-toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
                 <button class="shwo-btn secondary" type="button" data-reset-location-pgruby="${esc(loc.id)}">Reset PG/Ruby</button>
                 <button class="shwo-btn secondary" type="button" data-clear-location-visit="${esc(loc.id)}">Clear Visit Data</button>
+                <button class="shwo-btn secondary" type="button" data-open-outlet-pos="${esc(loc.id)}">⇅ Move</button>
               </div>
               <div class="shwo-toolbar" style="margin-bottom:12px">
                 <input class="shwo-search" id="shwoOutletSearch" type="search" placeholder="Outlet Name / Channel / Address / Contact ရှာရန်">
@@ -1165,8 +1234,6 @@
         </div>
       </div>`;
     fitSingleLineTitles(root);
-    const listEl = $("#shwoOutletList", root);
-    if (listEl) bindOutletDragReorder(listEl);
   }
 
   function sanitizePhone(phone) {
@@ -1175,7 +1242,8 @@
 
   function outletMarkup(outlets) {
     const data = ensureStructure(loadData());
-    const filtered = outlets.filter(outlet => {
+    const indexed = outlets.map((outlet, idx) => ({ outlet, orderIndex: idx }));
+    const filtered = indexed.filter(({ outlet }) => {
       const visited = isOutletVisited(outlet);
       if (NS.state.visitFilter === "visited" && !visited) return false;
       if (NS.state.visitFilter === "pending" && visited) return false;
@@ -1195,7 +1263,7 @@
       }
       return `<div class="shwo-empty">${emptyMsg}</div>`;
     }
-    return filtered.map(outlet => {
+    return filtered.map(({ outlet, orderIndex }) => {
       const hasPg = outlet.pg !== undefined && outlet.pg !== null && String(outlet.pg).trim() !== "";
       const hasRuby = outlet.ruby !== undefined && outlet.ruby !== null && String(outlet.ruby).trim() !== "";
       const chCode = String(outlet.channel || "").trim().toUpperCase();
@@ -1204,14 +1272,17 @@
       const coords = NS.getOutletCoords(outlet);
       const hasCoords = Boolean(coords);
       const visited = isOutletVisited(outlet);
+      const orderNum = orderIndex + 1;
       return `
       <article class="shwo-outlet" data-outlet-id="${esc(outlet.id)}">
-        <div class="shwo-outlet-icon">▣</div>
+        <div class="shwo-outlet-num-box" style="${getNeonBadgeStyle(orderIndex)}" aria-label="Order ${orderNum}">${orderNum}</div>
         <div class="shwo-outlet-main">
           <div class="shwo-outlet-head-row">
-            <strong>${esc(outlet.name)}</strong>
-            ${chCode ? `<span class="shwo-channel-badge">${esc(chCode)}</span>` : ""}
-            ${visited ? `<span class="shwo-visited-badge">✓ ဝင်ပြီး</span>` : ""}
+            <div class="shwo-outlet-name-wrap">
+              <strong>${esc(outlet.name)}</strong>
+              ${chCode ? `<span class="shwo-channel-badge">${esc(chCode)}</span>` : ""}
+              ${visited ? `<span class="shwo-visited-badge">✓ ဝင်ပြီး</span>` : ""}
+            </div>
           </div>
           ${chDesc ? `<div class="shwo-channel-full">${esc(chDesc)}</div>` : ""}
           ${(hasPg || hasRuby) ? `
@@ -1227,7 +1298,7 @@
             ${outlet.notes ? `<span>✎ ${esc(outlet.notes)}</span>` : ""}
           </div>
         </div>
-        <span class="shwo-actions">
+        <span class="shwo-actions-vertical">
           <button class="shwo-icon-btn shwo-check-btn ${visited ? "is-visited" : ""}" type="button" title="${visited ? "ဝင်ပြီး (ပြန်ဖြုတ်ရန်နှိပ်ပါ)" : "ဝင်ပြီးအဖြစ် မှတ်ရန်"}" data-toggle-visited="${esc(outlet.id)}">✓</button>
           ${hasCoords ? `<button class="shwo-icon-btn" type="button" title="Open Map" data-open-outlet-map="${esc(outlet.id)}">🗺</button>` : ""}
           ${telHref ? `<a class="shwo-icon-btn" href="tel:${esc(telHref)}" title="Call Outlet" style="text-decoration:none;">☎</a>` : ""}
@@ -1795,6 +1866,8 @@
   function goBack() {
     NS.closeFullScreenMap();
     NS.closeStockScopeMenu();
+    const posModal = document.getElementById("shwoPositionModal");
+    if (posModal) posModal.remove();
     if (NS.state.editorOpen) {
       closeEditorScreen();
       if (history.state && history.state.shwoEditor) {
@@ -1812,6 +1885,8 @@
   function showSalesRepPage() {
     NS.closeFullScreenMap();
     NS.closeStockScopeMenu();
+    const posModal = document.getElementById("shwoPositionModal");
+    if (posModal) posModal.remove();
     closeEditorScreen();
     NS.state.moduleOpen = false;
     NS.state.viewStack = [];
@@ -1840,6 +1915,10 @@
         const data = ensureStructure(loadData());
         const loc = getCurrentLocationObj(data);
         if (loc) renderOutlets(loc.id, false);
+        return;
+      }
+      if (target.dataset.openOutletPos) {
+        openOutletPositionModal(target.dataset.openOutletPos);
         return;
       }
       if (target.dataset.toggleVisited) {
@@ -1962,7 +2041,6 @@
       const list = $("#shwoOutletList", getRoot());
       if (list) {
         list.innerHTML = outletMarkup(loc.outlets);
-        bindOutletDragReorder(list);
       }
     }
   }
@@ -1978,6 +2056,8 @@
   function handlePopState(event) {
     NS.closeFullScreenMap();
     NS.closeStockScopeMenu();
+    const posModal = document.getElementById("shwoPositionModal");
+    if (posModal) posModal.remove();
     if (NS.state.editorOpen) {
       closeEditorScreen();
       return;
