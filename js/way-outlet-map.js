@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet Map & GPS (v3.1 Modular) */
+/* SH Sales Rep Pro — Way & Outlet Map & GPS (v3.2 Modular) */
 (function () {
   "use strict";
 
@@ -36,13 +36,27 @@
     return parseLatLngFromText(outlet.address);
   }
 
+  async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 3500) {
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      const resp = await fetch(url, {
+        ...options,
+        signal: controller ? controller.signal : undefined
+      });
+      if (!resp.ok) return null;
+      return await resp.json();
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
   async function reverseGeocodePlace(lat, lng) {
     let parts = [];
     try {
       const nomUrl = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=18&addressdetails=1`;
-      const resp = await fetch(nomUrl, { headers: { Accept: "application/json" } });
-      if (resp.ok) {
-        const info = await resp.json();
+      const info = await fetchJsonWithTimeout(nomUrl, { headers: { Accept: "application/json" } }, 3500);
+      if (info) {
         const a = info.address || {};
         const cityName = a.city || a.town || a.county || a.state || "";
         const rawList = [
@@ -67,15 +81,14 @@
         }
       }
     } catch (e) {
-      console.warn("Nominatim lookup failed:", e);
+      console.warn("Nominatim lookup skipped/failed:", e);
     }
 
     if (parts.length <= 1) {
       try {
         const bdcUrl = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lng)}&localityLanguage=en`;
-        const resp2 = await fetch(bdcUrl);
-        if (resp2.ok) {
-          const b = await resp2.json();
+        const b = await fetchJsonWithTimeout(bdcUrl, {}, 3000);
+        if (b) {
           const extra = [b.locality, b.city || b.principalSubdivision].filter(Boolean);
           const merged = [...parts, ...extra].filter(Boolean);
           const dedup = [];
@@ -89,7 +102,7 @@
           }
         }
       } catch (e2) {
-        console.warn("BigDataCloud lookup failed:", e2);
+        console.warn("BigDataCloud lookup skipped/failed:", e2);
       }
     }
 
@@ -329,7 +342,7 @@
             blueStatusEl.textContent = "● Blue Dot: Off / Permission Needed";
           }
         },
-        { enableHighAccuracy: true, timeout: 15000, maximumAge: 1000 }
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 1500 }
       );
     } else {
       if (gpsStatusEl) gpsStatusEl.textContent = "ဒီစက်မှာ Live GPS မရပါ";
