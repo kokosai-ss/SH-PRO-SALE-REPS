@@ -11,47 +11,101 @@
   --shwo-blue: #2563eb;
   color: var(--shwo-text);
   width: 100%;
+  height: 100%;
   box-sizing: border-box;
   font-family: inherit;
   position: relative;
-  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background-color: #040d1b;
   background-image:
-    radial-gradient(ellipse 80% 42% at 50% -8%, rgba(0, 185, 255, 0.12), transparent 70%),
+    radial-gradient(ellipse 80% 42% at 50% -8%, rgba(0, 185, 255, 0.14), transparent 70%),
     linear-gradient(180deg, #07162c 0%, #040d1b 55%, #051224 100%);
-  padding: 12px 12px 84px;
+  padding: 10px 12px 10px;
 }
 #shWayOutletView * { box-sizing: border-box; }
-#shWayOutletView .shwo-shell { width: 100%; max-width: 1000px; margin: 0 auto; }
-
-#shWayOutletView .shwo-header {
-  display:flex; align-items:center; justify-content:space-between; gap:12px;
-  padding: 15px 16px; border:1px solid rgba(56, 189, 248, 0.34); border-radius:16px;
-  background:linear-gradient(135deg, rgba(14,42,72,.96), rgba(6,20,38,.97));
-  box-shadow:0 6px 18px rgba(0,0,0,.28); margin-bottom:14px;
+#shWayOutletView .shwo-shell {
+  width: 100%;
+  max-width: 1000px;
+  height: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
 }
-#shWayOutletView .shwo-brand { min-width:0; }
+
+/* Locked Top Header (#3, #4, #5) */
+#shWayOutletView .shwo-header {
+  flex: 0 0 auto;
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding: 12px 14px; border:1px solid rgba(56, 189, 248, 0.45); border-radius:16px;
+  background:linear-gradient(135deg, rgba(14,42,72,.97), rgba(6,20,38,.99));
+  box-shadow:0 0 14px rgba(56, 189, 248, 0.16), 0 6px 18px rgba(0,0,0,.32); margin-bottom:10px;
+}
+#shWayOutletView .shwo-brand {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
+}
 #shWayOutletView .shwo-title {
-  margin:0; font-size:19px; font-weight:800; letter-spacing:.3px;
+  margin:0;
+  font-size: clamp(13px, 4.4vw, 19px);
+  font-weight:800;
+  letter-spacing:.2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
   background: linear-gradient(180deg, #fff4b8 0%, #f5c828 55%, #d69415 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 8px rgba(245, 200, 40, 0.22));
 }
-#shWayOutletView .shwo-subtitle { margin:4px 0 0; color:var(--shwo-muted); font-size:12px; }
+#shWayOutletView .shwo-subtitle {
+  margin:3px 0 0;
+  color:var(--shwo-muted);
+  font-size:11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 #shWayOutletView .shwo-mark {
-  width:42px;height:42px; flex:0 0 42px; display:grid;place-items:center;
-  border-radius:12px; color:#f6d352; font-size:20px;
-  background:linear-gradient(145deg,rgba(255,210,50,.14),rgba(56,189,248,.12));
-  border:1px solid rgba(255,210,50,.36);
+  width:40px;height:40px; flex:0 0 40px; display:grid;place-items:center;
+  border-radius:12px; color:#f6d352; font-size:19px;
+  background:linear-gradient(145deg,rgba(255,210,50,.16),rgba(56,189,248,.14));
+  border:1px solid rgba(255,210,50,.45);
+  box-shadow: 0 0 10px rgba(255, 210, 50, 0.16);
+}
+
+/* Scrollable Main Area Below Locked Header (#6, #7) */
+#shWayOutletView .shwo-scroll-area {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 12px;
+}
+
+/* Fixed Top Zone Inside Panel + Scrollable List (#6, #7) */
+#shWayOutletView .shwo-panel-fixed-head {
+  flex: 0 0 auto;
+}
+#shWayOutletView .shwo-scroll-list {
+  max-height: 54dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 2px;
 }
 
 #shWayOutletView .shwo-panel {
-  padding:15px; border:1px solid rgba(56, 189, 248, 0.25); border-radius:16px;
-  background:linear-gradient(145deg, rgba(14,38,68,.94), rgba(6,19,38,.97));
-  box-shadow:0 6px 18px rgba(0,0,0,.25); margin-bottom:14px;
+  padding:14px; border:1px solid rgba(56, 189, 248, 0.34); border-radius:16px;
+  background:linear-gradient(145deg, rgba(14,38,68,.95), rgba(6,19,38,.98));
+  box-shadow:0 0 12px rgba(56, 189, 248, 0.12), 0 6px 18px rgba(0,0,0,.28); margin-bottom:12px;
 }
 #shWayOutletView .shwo-section-head {
-  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;
 }
 #shWayOutletView .shwo-section-title { margin:0;font-size:15px;font-weight:800;color:#eaf8ff; }
 #shWayOutletView .shwo-muted { color:var(--shwo-muted);font-size:12px; }
@@ -72,9 +126,10 @@
 #shWayOutletView .shwo-list { display:grid;gap:9px; }
 #shWayOutletView .shwo-way,#shWayOutletView .shwo-outlet {
   display:flex;align-items:center;gap:11px;width:100%;padding:12px 13px;
-  border:1px solid rgba(56,189,248,.24);border-radius:14px;
+  border:1px solid rgba(56,189,248,.28);border-radius:14px;
   background:linear-gradient(135deg,rgba(16,48,82,.94),rgba(7,23,44,.97));
-  color:var(--shwo-text);text-align:left;box-shadow:0 3px 10px rgba(0,0,0,.2);
+  color:var(--shwo-text);text-align:left;box-shadow:0 3px 10px rgba(0,0,0,.22);
+  touch-action: pan-y;
 }
 #shWayOutletView .shwo-way { cursor:pointer; }
 #shWayOutletView .shwo-way-icon {
@@ -88,6 +143,21 @@
 #shWayOutletView .shwo-way-main small,#shWayOutletView .shwo-outlet-main small {
   display:block;color:var(--shwo-muted);font-size:11px;margin-top:4px;overflow-wrap:anywhere;
 }
+
+/* Drag & Drop Reorder States (#6) */
+#shWayOutletView .shwo-dragging {
+  opacity: 0.92;
+  transform: scale(1.02);
+  border-color: rgba(56, 189, 248, 0.9) !important;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.45), 0 10px 22px rgba(0, 0, 0, 0.55) !important;
+  z-index: 30;
+  touch-action: none;
+}
+#shWayOutletView .shwo-drag-over {
+  border-top: 2.5px solid #ffd84d !important;
+  box-shadow: 0 -4px 12px rgba(255, 216, 77, 0.35) !important;
+}
+
 #shWayOutletView .shwo-actions { display:flex;align-items:center;gap:6px; }
 #shWayOutletView .shwo-icon-btn {
   width:34px;height:34px;display:grid;place-items:center;border:1px solid rgba(56,189,248,.26);
@@ -112,27 +182,42 @@
 }
 #shWayOutletView .shwo-search:focus,#shWayOutletView .shwo-field:focus {
   border-color:var(--shwo-cyan);
-  box-shadow:0 0 0 2px rgba(56,189,248,.14);
+  box-shadow:0 0 0 2px rgba(56,189,248,.18), 0 0 10px rgba(56,189,248,.22);
 }
-#shWayOutletView .shwo-breadcrumb { display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 12px;color:var(--shwo-muted);font-size:12px; }
+#shWayOutletView .shwo-breadcrumb { display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 10px;color:var(--shwo-muted);font-size:12px; }
 #shWayOutletView .shwo-crumb { border:0;background:none;color:#7dd3fc;padding:0;cursor:pointer;font:inherit; }
+
+/* Dedicated Add / Edit View (#8) */
+#shWayOutletView .shwo-editor-screen {
+  position: fixed;
+  inset: 0 0 60px 0;
+  z-index: 920;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px;
+  background-color: #040d1b;
+  background-image:
+    radial-gradient(ellipse 80% 42% at 50% -8%, rgba(0, 185, 255, 0.16), transparent 70%),
+    linear-gradient(180deg, #07162c 0%, #040d1b 55%, #051224 100%);
+}
+
 #shWayOutletView .shwo-form { display:grid;gap:11px; }
 #shWayOutletView .shwo-field-wrap { display:grid;gap:6px; }
 #shWayOutletView .shwo-label { color:#c9dced;font-size:12px;font-weight:700; }
 #shWayOutletView .shwo-field {
-  width:100%;min-height:42px;padding:10px 12px;border:1px solid rgba(56,189,248,.28);
+  width:100%;min-height:42px;padding:10px 12px;border:1px solid rgba(56,189,248,.30);
   border-radius:11px;background:rgba(2,13,29,.84);color:var(--shwo-text);outline:none;
   font:inherit;font-size:14px;
 }
 #shWayOutletView textarea.shwo-field { min-height:76px;resize:vertical; }
 #shWayOutletView .shwo-form-actions { display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:3px; }
 #shWayOutletView .shwo-empty {
-  padding:24px 14px;text-align:center;border:1px dashed rgba(56,189,248,.26);border-radius:14px;color:var(--shwo-muted);
+  padding:24px 14px;text-align:center;border:1px dashed rgba(56,189,248,.28);border-radius:14px;color:var(--shwo-muted);
   font-size:13px;background:rgba(4,16,32,.35);
 }
 #shWayOutletView .shwo-count {
   display:inline-flex;align-items:center;justify-content:center;min-width:25px;height:22px;padding:0 7px;
-  border-radius:20px;background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.26);color:#9ee4ff;font-size:11px;font-weight:800;
+  border-radius:20px;background:rgba(56,189,248,.16);border:1px solid rgba(56,189,248,.32);color:#9ee4ff;font-size:11px;font-weight:800;
 }
 #shWayOutletView .shwo-outlet { align-items:flex-start; }
 #shWayOutletView .shwo-outlet-icon {
@@ -144,15 +229,14 @@
 
 #shWayOutletView .shwo-footer-note {
   margin:14px 2px 0;padding:8px 12px;border-radius:10px;
-  border:1px solid rgba(255, 210, 50, 0.28);
-  background:linear-gradient(90deg, rgba(255, 210, 50, 0.03), rgba(255, 210, 50, 0.10), rgba(255, 210, 50, 0.03));
+  border:1px solid rgba(255, 210, 50, 0.32);
+  background:linear-gradient(90deg, rgba(255, 210, 50, 0.04), rgba(255, 210, 50, 0.12), rgba(255, 210, 50, 0.04));
   color:#f3cf4c;font-weight:700;font-size:11px;letter-spacing:0.4px;text-align:center;
 }
 #shWayOutletView .shwo-hidden { display:none !important; }
 
 @media (max-width:520px) {
-  #shWayOutletView .shwo-header { padding:13px 14px; }
-  #shWayOutletView .shwo-title { font-size:17px; }
+  #shWayOutletView .shwo-header { padding:11px 12px; }
   #shWayOutletView .shwo-panel { padding:13px;border-radius:15px; }
   #shWayOutletView .shwo-grid { gap:9px; }
   #shWayOutletView .shwo-area { min-height:88px;padding:12px;border-radius:14px; }
@@ -162,13 +246,13 @@
 
 /* v2 fixed route navigation */
 #shWayOutletView .shwo-header-leading {
-  display:flex;align-items:center;gap:10px;min-width:0;
+  display:flex;align-items:center;gap:8px;flex:0 0 auto;
 }
 #shWayOutletView .shwo-back-btn {
-  width:38px !important;height:38px !important;min-width:38px !important;min-height:38px !important;
-  flex:0 0 38px !important;display:inline-grid !important;place-items:center !important;padding:0 !important;
-  border:1px solid rgba(56,189,248,.36);border-radius:11px !important;
-  background:rgba(56,189,248,.12);color:#9de6ff;font-size:22px;line-height:1 !important;cursor:pointer;
+  width:36px !important;height:36px !important;min-width:36px !important;min-height:36px !important;
+  flex:0 0 36px !important;display:inline-grid !important;place-items:center !important;padding:0 !important;
+  border:1px solid rgba(56,189,248,.42);border-radius:11px !important;
+  background:rgba(56,189,248,.14);color:#9de6ff;font-size:20px;line-height:1 !important;cursor:pointer;
   box-shadow:none !important;text-shadow:none !important;
 }
 #shWayOutletView .shwo-back-btn:active { transform:scale(.95); }
@@ -176,7 +260,7 @@
 #shWayOutletView .shwo-route-card {
   position:relative;min-height:102px;display:flex;flex-direction:column;
   align-items:flex-start;justify-content:center;gap:6px;padding:14px 15px;
-  border:1px solid rgba(56,189,248,.30);border-radius:15px;
+  border:1px solid rgba(56,189,248,.34);border-radius:15px;
   background:linear-gradient(145deg,rgba(16,52,84,.94),rgba(8,25,46,.98));
   color:var(--shwo-text);text-align:left;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.22);
 }
@@ -188,8 +272,8 @@
   font-size:23px;color:var(--shwo-cyan);line-height:1 !important;
 }
 @media(max-width:520px) {
-  #shWayOutletView .shwo-header-leading { gap:9px; }
-  #shWayOutletView .shwo-back-btn { width:36px !important;height:36px !important;flex-basis:36px !important; }
+  #shWayOutletView .shwo-header-leading { gap:6px; }
+  #shWayOutletView .shwo-back-btn { width:34px !important;height:34px !important;flex-basis:34px !important; }
   #shWayOutletView .shwo-route-card { min-height:90px;padding:12px 13px;border-radius:14px; }
   #shWayOutletView .shwo-route-code { font-size:19px; }
 }
@@ -197,7 +281,7 @@
 /* Way > Location/Area > Outlet & PG/Ruby Split */
 #shWayOutletView .shwo-location-card {
   display:flex;align-items:center;justify-content:space-between;gap:10px;
-  width:100%;padding:12px 13px;border:1px solid rgba(56,189,248,.24);
+  width:100%;padding:12px 13px;border:1px solid rgba(56,189,248,.28);
   border-radius:14px;background:linear-gradient(135deg,rgba(16,48,82,.94),rgba(7,23,44,.97));
   color:var(--shwo-text);text-align:left;cursor:pointer;transition:.15s;
 }
@@ -212,10 +296,10 @@
   display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;
 }
 #shWayOutletView .shwo-tag-pg {
-  background:rgba(250, 204, 21, 0.14);border:1px solid rgba(250, 204, 21, 0.36);color:#fde047;
+  background:rgba(250, 204, 21, 0.14);border:1px solid rgba(250, 204, 21, 0.38);color:#fde047;
 }
 #shWayOutletView .shwo-tag-ruby {
-  background:rgba(244,63,94,.14);border:1px solid rgba(251,113,133,.34);color:#fda4af;
+  background:rgba(244,63,94,.14);border:1px solid rgba(251,113,133,.36);color:#fda4af;
 }
 
 /* Modal for Confirm & Alert */
@@ -241,7 +325,7 @@
   display:inline-flex;align-items:center;justify-content:center;
   padding:2px 8px;border-radius:7px;font-size:11px;font-weight:800;
   letter-spacing:.4px;background:rgba(56,189,248,.14);
-  border:1px solid rgba(56,189,248,.32);color:#8ce6ff;
+  border:1px solid rgba(56,189,248,.34);color:#8ce6ff;
 }
 #shWayOutletView .shwo-channel-full {
   font-size:11px;color:var(--shwo-muted);font-weight:600;margin-top:2px;margin-bottom:6px;
@@ -268,8 +352,8 @@
   gap: 2px;
   padding: 4px 6px env(safe-area-inset-bottom, 4px);
   background: linear-gradient(180deg, rgba(10, 29, 54, 0.98), rgba(4, 13, 27, 0.99));
-  border-top: 1px solid rgba(56, 189, 248, 0.24);
-  box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.42);
+  border-top: 1px solid rgba(56, 189, 248, 0.34);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.14), 0 -4px 14px rgba(0, 0, 0, 0.42);
 }
 
 .sh-nav-btn {
@@ -299,7 +383,8 @@
 
 .sh-nav-btn.is-active {
   color: #7ce8ff;
-  background: rgba(56, 189, 248, 0.14);
+  background: rgba(56, 189, 248, 0.16);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.22);
 }
 
 .sh-nav-icon {
