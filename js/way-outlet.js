@@ -46,6 +46,87 @@
 
   function getRoot() { return document.getElementById(ROOT_ID); }
 
+  // 3D Neon Button & Card Polish for Way / Outlet controls (non-destructive)
+  function inject3dNeonWayStyles() {
+    if (document.getElementById("shwo3dNeonPolishStyle")) return;
+    const style = document.createElement("style");
+    style.id = "shwo3dNeonPolishStyle";
+    style.textContent = `
+      #shWayOutletView .shwo-area,
+      #shWayOutletView .shwo-route-card,
+      #shWayOutletView .shwo-location-card {
+        position: relative;
+        background: linear-gradient(155deg, rgba(16, 48, 86, 0.96) 0%, rgba(6, 20, 42, 0.99) 100%) !important;
+        border: 1px solid rgba(56, 189, 248, 0.55) !important;
+        border-bottom: 3px solid rgba(14, 165, 233, 0.85) !important;
+        box-shadow:
+          0 6px 14px rgba(0, 0, 0, 0.48),
+          0 0 14px rgba(56, 189, 248, 0.22),
+          inset 0 1px 0 rgba(186, 230, 253, 0.35) !important;
+        transition: transform 0.12s ease, box-shadow 0.12s ease !important;
+      }
+      #shWayOutletView .shwo-area:active,
+      #shWayOutletView .shwo-route-card:active,
+      #shWayOutletView .shwo-location-card:active {
+        transform: translateY(2px) scale(0.985) !important;
+        border-bottom-width: 1px !important;
+        box-shadow:
+          0 2px 6px rgba(0, 0, 0, 0.55),
+          0 0 18px rgba(56, 189, 248, 0.40),
+          inset 0 1px 0 rgba(186, 230, 253, 0.22) !important;
+      }
+      #shWayOutletView .shwo-btn {
+        background: linear-gradient(180deg, #18b6f6 0%, #0369a1 100%) !important;
+        border: 1px solid rgba(125, 225, 255, 0.65) !important;
+        border-bottom: 3px solid #075985 !important;
+        box-shadow:
+          0 5px 12px rgba(0, 0, 0, 0.42),
+          0 0 12px rgba(56, 189, 248, 0.32),
+          inset 0 1px 0 rgba(255, 255, 255, 0.42) !important;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+        transition: transform 0.12s ease, box-shadow 0.12s ease !important;
+      }
+      #shWayOutletView .shwo-btn:active {
+        transform: translateY(2px) scale(0.98) !important;
+        border-bottom-width: 1px !important;
+      }
+      #shWayOutletView .shwo-btn.secondary {
+        background: linear-gradient(180deg, rgba(24, 58, 96, 0.96) 0%, rgba(10, 26, 48, 0.99) 100%) !important;
+        border: 1px solid rgba(56, 189, 248, 0.45) !important;
+        border-bottom: 3px solid rgba(2, 132, 199, 0.65) !important;
+        box-shadow:
+          0 4px 10px rgba(0, 0, 0, 0.38),
+          0 0 10px rgba(56, 189, 248, 0.16),
+          inset 0 1px 0 rgba(186, 230, 253, 0.25) !important;
+      }
+      #shWayOutletView .shwo-btn.danger {
+        background: linear-gradient(180deg, #f43f5e 0%, #9f1239 100%) !important;
+        border: 1px solid rgba(253, 164, 175, 0.65) !important;
+        border-bottom: 3px solid #881337 !important;
+        box-shadow:
+          0 5px 12px rgba(0, 0, 0, 0.42),
+          0 0 12px rgba(244, 63, 94, 0.32),
+          inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+      }
+      #shWayOutletView .shwo-icon-btn,
+      #shWayOutletView .shwo-back-btn {
+        background: linear-gradient(180deg, rgba(22, 54, 90, 0.96) 0%, rgba(9, 24, 46, 0.99) 100%) !important;
+        border: 1px solid rgba(56, 189, 248, 0.48) !important;
+        border-bottom: 2px solid rgba(14, 165, 233, 0.78) !important;
+        box-shadow:
+          0 3px 8px rgba(0, 0, 0, 0.40),
+          0 0 8px rgba(56, 189, 248, 0.20),
+          inset 0 1px 0 rgba(186, 230, 253, 0.30) !important;
+        transition: transform 0.1s ease !important;
+      }
+      #shWayOutletView .shwo-icon-btn:active,
+      #shWayOutletView .shwo-back-btn:active {
+        transform: translateY(1.5px) scale(0.95) !important;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
   // Neon Card Toast (replaces browser alert popups inside map & module)
   function showNeonCard(message, subText = "", tone = "cyan") {
     const parent = document.body;
@@ -1190,6 +1271,7 @@
       console.error("SH Way & Outlet: #shWayOutletView element was not found.");
       return;
     }
+    inject3dNeonWayStyles();
     const salesRoot = document.getElementById("salesRepPage");
     if (salesRoot) salesRoot.style.display = "none";
     root.style.display = "block";
@@ -1198,7 +1280,7 @@
     syncExternalBottomBar("ways");
     try { history.pushState({ shwoModule: true, depth: 0 }, "", location.href); } catch (e) {}
     renderHome(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo(0, 0);
   }
 
   function renderHome(pushHistory) {
@@ -1208,7 +1290,6 @@
     currentLocationId = null;
     searchText = "";
     const data = ensureStructure(loadData());
-    saveData(data);
     const root = getRoot();
     if (!root) return;
     getBackupFileInput();
@@ -1249,7 +1330,6 @@
     currentLocationId = null;
     searchText = "";
     const data = ensureStructure(loadData());
-    saveData(data);
     const area = data.areas[areaCode];
     const root = getRoot();
     if (!root) return;
@@ -1298,7 +1378,6 @@
     currentLocationId = null;
     searchText = "";
     const locations = ensureWayLocations(way);
-    saveData(data);
     const root = getRoot();
     if (!root) return;
     root.innerHTML = `
@@ -1445,7 +1524,6 @@
     if (pushHistory && moduleOpen) pushModuleState({ type: "outlets", area: currentArea, wayId: currentWayId, locationId });
     currentLocationId = locationId;
     searchText = "";
-    saveData(data);
     const root = getRoot();
     if (!root) return;
     root.innerHTML = `
@@ -2271,6 +2349,9 @@
       return;
     }
 
+    // Avoid duplicate handling when button already has an inline onclick handler
+    if (target.hasAttribute("onclick")) return;
+
     const action = target.dataset.action || "";
     const text = (target.textContent || "").trim().toLowerCase();
 
@@ -2279,13 +2360,9 @@
     } else if (action === "go-ways-home" || action === "open-way" || text === "way" || text === "ways" || text === "way & outlet") {
       openTab();
     } else if (action === "export-backup" || text === "backup") {
-      if (moduleOpen || !target.onclick) {
-        exportBackup();
-      }
+      exportBackup();
     } else if (action === "import-backup" || text === "restore") {
-      if (moduleOpen || !target.onclick) {
-        triggerRestorePicker();
-      }
+      triggerRestorePicker();
     }
   }
 
@@ -2327,6 +2404,7 @@
     if (!root || root.dataset.shwoInitialized === "yes") return;
     root.dataset.shwoInitialized = "yes";
 
+    inject3dNeonWayStyles();
     getBackupFileInput();
     document.addEventListener("click", handleClick);
     root.addEventListener("input", handleInput);
@@ -2337,7 +2415,8 @@
       }
     });
     window.addEventListener("popstate", handlePopState);
-    ensureStructure(loadData());
+    const data = ensureStructure(loadData());
+    saveData(data);
     renderHome(false);
     restoreWayDataFromVaultIfNeeded();
   }
