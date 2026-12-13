@@ -1,15 +1,16 @@
-/* SH Sales Rep Pro — Way & Outlet Management v2.8 (Full-Screen Live GPS Map + Visit/Totals/Reset)
+/* SH Sales Rep Pro — Way & Outlet Management v2.9 (Live Stock Tracker + Color Summary + GPS Map)
    Fixed routes: O1-O4 and A1-A4.
    Hierarchy: Area > Fixed Way (1-8) > Custom Location/Area > Outlets.
    Independent local data storage with IndexedDB mirror & History vault,
    Excel (.xlsx) backup/restore, Full-Screen Map with Live Blue Dot & Outlet Pin,
-   Clear Visit Data & Blue-Box Channel presets. */
+   Live Stock Tracker (PG / Ruby / Pack Redemption / FOC), Clear Visit Data & Channel presets. */
 (function () {
   "use strict";
 
   const ROOT_ID = "shWayOutletView";
   const STORAGE_KEY = "sh_sales_rep_pro_way_outlet_v1";
   const RECOVERY_KEY = "sh_sales_rep_pro_way_outlet_recovery_v1";
+  const STOCK_STORAGE_KEY = "sh_sales_rep_pro_stock_tracker_v1";
   const HISTORY_DB_NAME = "sh_sales_rep_pro_history_db_v1";
   const HISTORY_STORE = "way_outlet_snapshots";
   const AREAS = ["O", "A"];
@@ -17,6 +18,7 @@
     O: ["O1", "O2", "O3", "O4"],
     A: ["A1", "A2", "A3", "A4"]
   };
+  const ALL_WAY_NAMES = ["O1", "O2", "O3", "O4", "A1", "A2", "A3", "A4"];
   const DEFAULT_CHANNEL_LABELS = {
     CC: "Convenience Store",
     CK: "",
@@ -61,6 +63,12 @@
     if (!str) return 0;
     const num = parseFloat(str);
     return Number.isNaN(num) ? 0 : num;
+  }
+
+  function formatCleanNumber(num) {
+    const n = Number(num) || 0;
+    if (Number.isInteger(n)) return String(n);
+    return String(Number(n.toFixed(2)));
   }
 
   function hasPositiveQty(val) {
@@ -152,7 +160,309 @@
     return `PG: ${summary.pg} | Ruby: ${summary.ruby} | Total: ${summary.total}`;
   }
 
-  // 3D Neon Button & Card Polish for Way / Outlet controls (non-destructive)
+  function formatSummaryHtml(summary) {
+    return `<span class="shwo-pg-yellow">PG: ${esc(summary.pg)}</span> <span class="shwo-sep">|</span> <span class="shwo-ruby-red">Ruby: ${esc(summary.ruby)}</span> <span class="shwo-sep">|</span> <span class="shwo-total-cyan">Total: ${esc(summary.total)}</span>`;
+  }
+
+  // --- Live Stock Tracker State & Calculations ---
+  function defaultStockState() {
+    return {
+      wayScope: "ALL", // "ALL" or "O1".."A4"
+      pgTaken: "",
+      rubyTaken: "",
+      redempTaken: "",
+      redempGiven: "",
+      focTaken: "",
+      focGiven: "",
+      lastSavedLabel: ""
+    };
+  }
+
+  function loadStockState() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STOCK_STORAGE_KEY) || "{}");
+      return { ...defaultStockState(), ...(raw && typeof raw === "object" ? raw : {}) };
+    } catch (e) {
+      return defaultStockState();
+    }
+  }
+
+  function saveStockState(state) {
+    try {
+      localStorage.setItem(STOCK_STORAGE_KEY, JSON.stringify(state));
+      return true;
+    } catch (e) {
+      console.warn("Stock state save failed:", e);
+      return false;
+    }
+  }
+
+  function getSoldTotalsForScope(data, wayScope) {
+    const scope = String(wayScope || "ALL").toUpperCase();
+    let pgSold = 0;
+    let rubySold = 0;
+
+    AREAS.forEach(areaCode => {
+      const area = data && data.areas && data.areas[areaCode];
+      if (!area || !Array.isArray(area.ways)) return;
+      area.ways.forEach(way => {
+        const wName = String(way.name || "").toUpperCase();
+        if (scope !== "ALL" && wName !== scope) return;
+        const ws = summarizeWay(way);
+        pgSold += ws.pg;
+        rubySold += ws.ruby;
+      });
+    });
+
+    return { pgSold, rubySold };
+  }
+
+  function computeStockMetrics(data, stock) {
+    const s = stock || loadStockState();
+    const { pgSold, rubySold } = getSoldTotalsForScope(data, s.wayScope);
+
+    const pgTakenNum = parseNumericQty(s.pgTaken);
+    const pgRemNum = pgTakenNum - pgSold;
+
+    const rubyTakenNum = parseNumericQty(s.rubyTaken);
+    const rubyRemNum = rubyTakenNum - rubySold;
+
+    const redempTakenNum = parseNumericQty(s.redempTaken);
+    const redempGivenNum = parseNumericQty(s.redempGiven);
+    const redempRemNum = redempTakenNum - redempGivenNum;
+
+    const focTakenNum = parseNumericQty(s.focTaken);
+    const focGivenNum = parseNumericQty(s.focGiven);
+    const focRemNum = focTakenNum - focGivenNum;
+
+    return {
+      pgTakenNum,
+      pgSold,
+      pgRemNum,
+      rubyTakenNum,
+      rubySold,
+      rubyRemNum,
+      redempTakenNum,
+      redempGivenNum,
+      redempRemNum,
+      focTakenNum,
+      focGivenNum,
+      focRemNum
+    };
+  }
+
+  function refreshLiveStockCardDOM() {
+    const root = getRoot();
+    if (!root) return;
+    const panel = root.querySelector("#shwoLiveStockTracker");
+    if (!panel) return;
+
+    const data = ensureStructure(loadData());
+    const stock = loadStockState();
+    const m = computeStockMetrics(data, stock);
+
+    const setTxt = (sel, val, isNeg) => {
+      const el = panel.querySelector(sel);
+      if (!el) return;
+      el.textContent = formatCleanNumber(val);
+      el.classList.toggle("is-negative", Boolean(isNeg));
+    };
+
+    setTxt('[data-stock-out="pg-sold"]', m.pgSold, false);
+    setTxt('[data-stock-out="pg-rem"]', m.pgRemNum, m.pgRemNum < 0);
+
+    setTxt('[data-stock-out="ruby-sold"]', m.rubySold, false);
+    setTxt('[data-stock-out="ruby-rem"]', m.rubyRemNum, m.rubyRemNum < 0);
+
+    setTxt('[data-stock-out="redemp-rem"]', m.redempRemNum, m.redempRemNum < 0);
+    setTxt('[data-stock-out="foc-rem"]', m.focRemNum, m.focRemNum < 0);
+  }
+
+  function renderLiveStockTrackerHtml(data) {
+    const stock = loadStockState();
+    const m = computeStockMetrics(data, stock);
+    const scopeOptions = [
+      { value: "ALL", label: "All (O1–A4)" },
+      ...ALL_WAY_NAMES.map(w => ({ value: w, label: `${w} Way` }))
+    ];
+
+    return `
+      <section class="shwo-stock-box" id="shwoLiveStockTracker">
+        <div class="shwo-stock-head">
+          <div>
+            <h4 class="shwo-stock-title">📦 LIVE STOCK TRACKER</h4>
+            <div class="shwo-stock-sub">ဆိုင်ဘက်မှ ရောင်း/ဖျက်တိုင်း အော်တို ချိတ်ဆက်တွက်ပေးသည်</div>
+          </div>
+          <select class="shwo-stock-scope" id="shwoStockScopeSelect" aria-label="Stock Way Scope">
+            ${scopeOptions.map(opt => `<option value="${esc(opt.value)}" ${String(stock.wayScope || "ALL").toUpperCase() === opt.value ? "selected" : ""}>${esc(opt.label)}</option>`).join("")}
+          </select>
+        </div>
+
+        <div class="shwo-stock-grid">
+          <!-- PG Card (Yellow) -->
+          <div class="shwo-stock-card tone-pg">
+            <div class="shwo-stock-card-top">
+              <span class="shwo-stock-badge badge-pg">PG</span>
+              <span class="shwo-stock-auto-tag">AUTO</span>
+            </div>
+            <div class="shwo-stock-metrics">
+              <label class="shwo-stock-col">
+                <span>ယူတာ</span>
+                <input type="number" inputmode="numeric" class="shwo-stock-input" data-stock-field="pgTaken" value="${esc(stock.pgTaken)}" placeholder="0">
+              </label>
+              <div class="shwo-stock-col">
+                <span>အရောင်း</span>
+                <strong class="shwo-stock-val val-pg" data-stock-out="pg-sold">${esc(formatCleanNumber(m.pgSold))}</strong>
+              </div>
+              <div class="shwo-stock-col">
+                <span>ကျန်</span>
+                <strong class="shwo-stock-val val-rem ${m.pgRemNum < 0 ? "is-negative" : ""}" data-stock-out="pg-rem">${esc(formatCleanNumber(m.pgRemNum))}</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ruby Card (Red) -->
+          <div class="shwo-stock-card tone-ruby">
+            <div class="shwo-stock-card-top">
+              <span class="shwo-stock-badge badge-ruby">RUBY</span>
+              <span class="shwo-stock-auto-tag">AUTO</span>
+            </div>
+            <div class="shwo-stock-metrics">
+              <label class="shwo-stock-col">
+                <span>ယူတာ</span>
+                <input type="number" inputmode="numeric" class="shwo-stock-input" data-stock-field="rubyTaken" value="${esc(stock.rubyTaken)}" placeholder="0">
+              </label>
+              <div class="shwo-stock-col">
+                <span>အရောင်း</span>
+                <strong class="shwo-stock-val val-ruby" data-stock-out="ruby-sold">${esc(formatCleanNumber(m.rubySold))}</strong>
+              </div>
+              <div class="shwo-stock-col">
+                <span>ကျန်</span>
+                <strong class="shwo-stock-val val-rem ${m.rubyRemNum < 0 ? "is-negative" : ""}" data-stock-out="ruby-rem">${esc(formatCleanNumber(m.rubyRemNum))}</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pack Redemption Card (Purple) -->
+          <div class="shwo-stock-card tone-redemp">
+            <div class="shwo-stock-card-top">
+              <span class="shwo-stock-badge badge-redemp">PACK REDEMPTION</span>
+            </div>
+            <div class="shwo-stock-metrics">
+              <label class="shwo-stock-col">
+                <span>ယူတာ</span>
+                <input type="number" inputmode="numeric" class="shwo-stock-input" data-stock-field="redempTaken" value="${esc(stock.redempTaken)}" placeholder="0">
+              </label>
+              <label class="shwo-stock-col">
+                <span>လဲပေး</span>
+                <input type="number" inputmode="numeric" class="shwo-stock-input" data-stock-field="redempGiven" value="${esc(stock.redempGiven)}" placeholder="0">
+              </label>
+              <div class="shwo-stock-col">
+                <span>ကျန်</span>
+                <strong class="shwo-stock-val val-redemp ${m.redempRemNum < 0 ? "is-negative" : ""}" data-stock-out="redemp-rem">${esc(formatCleanNumber(m.redempRemNum))}</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- FOC Card (Emerald) -->
+          <div class="shwo-stock-card tone-foc">
+            <div class="shwo-stock-card-top">
+              <span class="shwo-stock-badge badge-foc">FOC</span>
+            </div>
+            <div class="shwo-stock-metrics">
+              <label class="shwo-stock-col">
+                <span>ယူတာ</span>
+                <input type="number" inputmode="numeric" class="shwo-stock-input" data-stock-field="focTaken" value="${esc(stock.focTaken)}" placeholder="0">
+              </label>
+              <label class="shwo-stock-col">
+                <span>ပေးပြီး</span>
+                <input type="number" inputmode="numeric" class="shwo-stock-input" data-stock-field="focGiven" value="${esc(stock.focGiven)}" placeholder="0">
+              </label>
+              <div class="shwo-stock-col">
+                <span>ကျန်</span>
+                <strong class="shwo-stock-val val-foc ${m.focRemNum < 0 ? "is-negative" : ""}" data-stock-out="foc-rem">${esc(formatCleanNumber(m.focRemNum))}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="shwo-stock-footer">
+          <span class="shwo-stock-saved-note" id="shwoStockSavedNote">
+            ${stock.lastSavedLabel ? `Saved: ${esc(stock.lastSavedLabel)}` : "ယူတာ ဂဏန်းထည့်ပြီး လမ်းထွက်သုံးနိုင်သည်"}
+          </span>
+          <div class="shwo-stock-actions">
+            <button type="button" class="shwo-btn secondary" data-action="reset-stock-tracker" style="min-height:32px;padding:5px 11px;font-size:12px;">Reset</button>
+            <button type="button" class="shwo-btn" data-action="save-stock-tracker" style="min-height:32px;padding:5px 13px;font-size:12px;">Save</button>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  async function handleSaveStockTracker() {
+    const data = ensureStructure(loadData());
+    const stock = loadStockState();
+    const m = computeStockMetrics(data, stock);
+    const nowLabel = formatReadableDateTime(new Date());
+
+    stock.lastSavedLabel = nowLabel;
+    saveStockState(stock);
+
+    const noteEl = document.getElementById("shwoStockSavedNote");
+    if (noteEl) noteEl.textContent = `Saved: ${nowLabel}`;
+
+    const snapshot = buildAllWaysSnapshot(data);
+    snapshot.stockSummary = {
+      wayScope: stock.wayScope || "ALL",
+      pgTaken: m.pgTakenNum,
+      pgSold: m.pgSold,
+      pgRemaining: m.pgRemNum,
+      rubyTaken: m.rubyTakenNum,
+      rubySold: m.rubySold,
+      rubyRemaining: m.rubyRemNum,
+      redempTaken: m.redempTakenNum,
+      redempGiven: m.redempGivenNum,
+      redempRemaining: m.redempRemNum,
+      focTaken: m.focTakenNum,
+      focGiven: m.focGivenNum,
+      focRemaining: m.focRemNum
+    };
+
+    try {
+      await putHistorySnapshot(snapshot);
+      showNeonCard(
+        "Stock & Route စာရင်း သိမ်းပြီးပါပြီ",
+        `PG ကျန်: ${formatCleanNumber(m.pgRemNum)} · Ruby ကျန်: ${formatCleanNumber(m.rubyRemNum)}`,
+        "cyan"
+      );
+    } catch (e) {
+      showNeonCard(
+        "Stock စာရင်း မှတ်သားပြီးပါပြီ",
+        `PG ကျန်: ${formatCleanNumber(m.pgRemNum)} · Ruby ကျန်: ${formatCleanNumber(m.rubyRemNum)}`,
+        "cyan"
+      );
+    }
+  }
+
+  async function handleResetStockTracker() {
+    const ok = await shwoConfirm(
+      "Live Stock Tracker ထဲက PG, Ruby, Pack Redemption, FOC ယူတာ/ပေးပြီး ဂဏန်းတွေကို Reset ရှင်းမှာ သေချာပါသလား?\n(ဆိုင်ထဲက ရောင်းထားတဲ့ စာရင်းတွေ မပျက်ပါ)",
+      "Stock Tracker Reset",
+      "Reset"
+    );
+    if (!ok) return;
+
+    const current = loadStockState();
+    const fresh = {
+      ...defaultStockState(),
+      wayScope: current.wayScope || "ALL"
+    };
+    saveStockState(fresh);
+    renderHome(false);
+    showNeonCard("Stock Tracker ကို Reset လုပ်ပြီးပါပြီ", "ယူတာ ဂဏန်းအသစ် ပြန်ထည့်နိုင်ပါပြီ", "cyan");
+  }
+
+  // 3D Neon Button & Card Polish + Summary Colors + Live Stock Tracker Styles
   function inject3dNeonWayStyles() {
     if (document.getElementById("shwo3dNeonPolishStyle")) return;
     const style = document.createElement("style");
@@ -180,6 +490,30 @@
           0 2px 6px rgba(0, 0, 0, 0.55),
           0 0 18px rgba(56, 189, 248, 0.40),
           inset 0 1px 0 rgba(186, 230, 253, 0.22) !important;
+      }
+      #shWayOutletView .shwo-route-card {
+        padding-right: 26px !important;
+      }
+      #shWayOutletView .shwo-route-card .shwo-route-count {
+        display: block;
+        line-height: 1.35;
+        word-break: keep-all;
+      }
+      #shWayOutletView .shwo-pg-yellow {
+        color: #fde047 !important;
+        font-weight: 800;
+      }
+      #shWayOutletView .shwo-ruby-red {
+        color: #fb7185 !important;
+        font-weight: 800;
+      }
+      #shWayOutletView .shwo-total-cyan {
+        color: #7dd3fc !important;
+        font-weight: 800;
+      }
+      #shWayOutletView .shwo-sep {
+        color: rgba(148, 163, 184, 0.65);
+        font-weight: 600;
       }
       #shWayOutletView .shwo-btn {
         background: linear-gradient(180deg, #18b6f6 0%, #0369a1 100%) !important;
@@ -258,7 +592,186 @@
         display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
       }
       #shWayOutletView .shwo-totals-text {
-        font-size:12px;font-weight:800;color:#fde047;
+        font-size:12px;font-weight:800;color:#e2e8f0;
+      }
+
+      /* Live Stock Tracker 2x2 Grid */
+      #shWayOutletView .shwo-stock-box {
+        margin-top: 12px;
+        padding: 12px;
+        border-radius: 16px;
+        border: 1px solid rgba(56, 189, 248, 0.36);
+        background: linear-gradient(160deg, rgba(11, 34, 62, 0.96) 0%, rgba(5, 16, 33, 0.99) 100%);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(186, 230, 253, 0.22);
+      }
+      #shWayOutletView .shwo-stock-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      #shWayOutletView .shwo-stock-title {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 900;
+        letter-spacing: 0.4px;
+        color: #7dd3fc;
+      }
+      #shWayOutletView .shwo-stock-sub {
+        font-size: 10.5px;
+        color: #94a3b8;
+        margin-top: 2px;
+      }
+      #shWayOutletView .shwo-stock-scope {
+        padding: 5px 8px;
+        border-radius: 9px;
+        font-size: 11px;
+        font-weight: 800;
+        color: #e0f2fe;
+        background: rgba(14, 165, 233, 0.16);
+        border: 1px solid rgba(56, 189, 248, 0.5);
+        outline: none;
+      }
+      #shWayOutletView .shwo-stock-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      #shWayOutletView .shwo-stock-card {
+        padding: 9px;
+        border-radius: 12px;
+        background: rgba(8, 24, 46, 0.9);
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      }
+      #shWayOutletView .shwo-stock-card.tone-pg {
+        border-color: rgba(253, 224, 71, 0.45);
+        background: linear-gradient(160deg, rgba(50, 42, 12, 0.35), rgba(8, 24, 46, 0.94));
+      }
+      #shWayOutletView .shwo-stock-card.tone-ruby {
+        border-color: rgba(251, 113, 133, 0.45);
+        background: linear-gradient(160deg, rgba(65, 16, 30, 0.35), rgba(8, 24, 46, 0.94));
+      }
+      #shWayOutletView .shwo-stock-card.tone-redemp {
+        border-color: rgba(192, 132, 252, 0.45);
+        background: linear-gradient(160deg, rgba(46, 20, 68, 0.35), rgba(8, 24, 46, 0.94));
+      }
+      #shWayOutletView .shwo-stock-card.tone-foc {
+        border-color: rgba(52, 211, 153, 0.45);
+        background: linear-gradient(160deg, rgba(12, 54, 42, 0.35), rgba(8, 24, 46, 0.94));
+      }
+      #shWayOutletView .shwo-stock-card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        margin-bottom: 7px;
+      }
+      #shWayOutletView .shwo-stock-badge {
+        font-size: 10.5px;
+        font-weight: 900;
+        letter-spacing: 0.3px;
+        padding: 2px 7px;
+        border-radius: 6px;
+      }
+      #shWayOutletView .badge-pg {
+        color: #fde047;
+        background: rgba(253, 224, 71, 0.14);
+        border: 1px solid rgba(253, 224, 71, 0.45);
+      }
+      #shWayOutletView .badge-ruby {
+        color: #fb7185;
+        background: rgba(251, 113, 133, 0.14);
+        border: 1px solid rgba(251, 113, 133, 0.45);
+      }
+      #shWayOutletView .badge-redemp {
+        color: #c084fc;
+        background: rgba(192, 132, 252, 0.14);
+        border: 1px solid rgba(192, 132, 252, 0.45);
+      }
+      #shWayOutletView .badge-foc {
+        color: #34d399;
+        background: rgba(52, 211, 153, 0.14);
+        border: 1px solid rgba(52, 211, 153, 0.45);
+      }
+      #shWayOutletView .shwo-stock-auto-tag {
+        font-size: 9px;
+        font-weight: 800;
+        color: #7dd3fc;
+        opacity: 0.85;
+      }
+      #shWayOutletView .shwo-stock-metrics {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
+        text-align: center;
+      }
+      #shWayOutletView .shwo-stock-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        margin: 0;
+      }
+      #shWayOutletView .shwo-stock-col > span {
+        font-size: 10px;
+        font-weight: 700;
+        color: #94a3b8;
+      }
+      #shWayOutletView .shwo-stock-input {
+        width: 100%;
+        min-width: 0;
+        height: 28px;
+        padding: 2px 3px;
+        border-radius: 7px;
+        border: 1px solid rgba(56, 189, 248, 0.4);
+        background: rgba(4, 13, 28, 0.9);
+        color: #f8fafc;
+        font-size: 12.5px;
+        font-weight: 800;
+        text-align: center;
+        outline: none;
+      }
+      #shWayOutletView .shwo-stock-input:focus {
+        border-color: #38bdf8;
+        box-shadow: 0 0 8px rgba(56, 189, 248, 0.35);
+      }
+      #shWayOutletView .shwo-stock-val {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 28px;
+        font-size: 13.5px;
+        font-weight: 900;
+      }
+      #shWayOutletView .val-pg { color: #fde047; }
+      #shWayOutletView .val-ruby { color: #fb7185; }
+      #shWayOutletView .val-redemp { color: #c084fc; }
+      #shWayOutletView .val-foc { color: #34d399; }
+      #shWayOutletView .val-rem { color: #7dd3fc; }
+      #shWayOutletView .shwo-stock-val.is-negative {
+        color: #f43f5e !important;
+      }
+      #shWayOutletView .shwo-stock-footer {
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(56, 189, 248, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      #shWayOutletView .shwo-stock-saved-note {
+        font-size: 11px;
+        color: #94a3b8;
+        font-weight: 600;
+      }
+      #shWayOutletView .shwo-stock-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
       }
     `;
     document.head.appendChild(style);
@@ -378,7 +891,6 @@
         showNeonCard(`${outlet.name} — ဝင်ပြီး မှတ်သားပြီးပါပြီ`, `Date: ${outlet.visitDate}`, "cyan");
       }
     } else {
-      // Unmark visit (keep PG/Ruby if entered, clear manual visited flag & date)
       outlet.visited = false;
       outlet.visitDate = "";
       if (hasPositiveQty(outlet.pg) || hasPositiveQty(outlet.ruby)) {
@@ -961,6 +1473,7 @@
       if (window.SHVault && typeof window.SHVault.put === "function") {
         window.SHVault.put(STORAGE_KEY, serialized);
       }
+      refreshLiveStockCardDOM();
       return true;
     } catch (error) {
       console.error("SH Way & Outlet: save failed.", error);
@@ -1443,7 +1956,7 @@
             <div class="shwo-location-main">
               <strong style="color:#ffd84d;">${esc(item.savedAtLabel || formatReadableDateTime(item.savedAtTs))}</strong>
               <small style="display:block;margin-top:3px;">
-                ${esc(item.waysLabel || "O1–O4, A1–A4")} · ${esc(item.totalOutlets ?? 0)} Outlets · PG: ${esc(item.totalPg ?? 0)} · Ruby: ${esc(item.totalRuby ?? 0)}
+                ${esc(item.waysLabel || "O1–O4, A1–A4")} · ${esc(item.totalOutlets ?? 0)} Outlets · <span class="shwo-pg-yellow">PG: ${esc(item.totalPg ?? 0)}</span> · <span class="shwo-ruby-red">Ruby: ${esc(item.totalRuby ?? 0)}</span>
               </small>
             </div>
             <span class="shwo-actions">
@@ -1483,8 +1996,8 @@
             <span style="font-size:12px;color:#7dd3fc;font-weight:700;">${esc(row.way)} · ${esc(row.location)}</span>
           </div>
           <div style="font-size:12px;margin-top:4px;display:flex;flex-wrap:wrap;gap:10px;">
-            <span>PG: <strong style="color:#ffd84d;">${esc(pgShow)}</strong></span>
-            <span>Ruby: <strong style="color:#ffd84d;">${esc(rubyShow)}</strong></span>
+            <span>PG: <strong class="shwo-pg-yellow">${esc(pgShow)}</strong></span>
+            <span>Ruby: <strong class="shwo-ruby-red">${esc(rubyShow)}</strong></span>
             ${row.visitDate ? `<span>Date: ${esc(row.visitDate)}</span>` : ""}
           </div>
           ${row.notes ? `<div style="font-size:12px;color:#cbd5e1;margin-top:3px;">✎ ${esc(row.notes)}</div>` : ""}
@@ -1494,6 +2007,14 @@
   }
 
   function renderSnapshotDetailHtml(snap, filterQuery) {
+    const stockNote = snap.stockSummary
+      ? `<div style="margin-top:5px;padding-top:5px;border-top:1px solid rgba(255,255,255,0.12);font-size:11.5px;">
+          <strong>Stock (${esc(snap.stockSummary.wayScope)}):</strong>
+          <span class="shwo-pg-yellow">PG ယူ ${esc(snap.stockSummary.pgTaken)} / ရောင်း ${esc(snap.stockSummary.pgSold)} / ကျန် ${esc(snap.stockSummary.pgRemaining)}</span> ·
+          <span class="shwo-ruby-red">Ruby ယူ ${esc(snap.stockSummary.rubyTaken)} / ရောင်း ${esc(snap.stockSummary.rubySold)} / ကျန် ${esc(snap.stockSummary.rubyRemaining)}</span>
+        </div>`
+      : "";
+
     return `
       <div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
@@ -1502,7 +2023,8 @@
         </div>
         <div style="font-size:12px;margin-bottom:10px;padding:8px 10px;border-radius:10px;background:rgba(255,216,77,0.08);">
           <strong>Summary (${esc(snap.waysLabel || "O1–A4")}):</strong>
-          ${esc(snap.totalOutlets ?? 0)} Outlets · Total PG: <strong>${esc(snap.totalPg ?? 0)}</strong> · Total Ruby: <strong>${esc(snap.totalRuby ?? 0)}</strong>
+          ${esc(snap.totalOutlets ?? 0)} Outlets · <span class="shwo-pg-yellow">Total PG: ${esc(snap.totalPg ?? 0)}</span> · <span class="shwo-ruby-red">Total Ruby: ${esc(snap.totalRuby ?? 0)}</span>
+          ${stockNote}
         </div>
         <div style="margin-bottom:10px;">
           <input id="shwoSnapFilterInput" class="shwo-search" type="search" value="${esc(filterQuery || "")}" placeholder="Way (O1..A4) / Location / ဆိုင်အမည် / Channel (CC) / PG / Ruby ရှာရန်" style="width:100%;">
@@ -1590,12 +2112,13 @@
                 <span>
                   <strong>${areaCode} AREA</strong>
                   <small>${s.wayCount} Ways · ${s.totalCount} Outlets</small>
-                  <small style="color:#fde047;margin-top:4px;font-weight:700;">${esc(formatSummaryLine(s))}</small>
+                  <small style="margin-top:4px;font-weight:700;">${formatSummaryHtml(s)}</small>
                 </span>
                 <span class="shwo-arrow">›</span>
               </button>`;
             }).join("")}
           </div>
+          ${renderLiveStockTrackerHtml(data)}
           <p class="shwo-footer-note">★ SH SALES REP PRO ★ · O1–O4 နှင့် A1–A4 Way ရှစ်ခု နေရာခွဲ၍ Outlet စာရင်း သိမ်းဆည်းနိုင်သည်</p>
         </section>
       </div>`;
@@ -1638,14 +2161,14 @@
               return `
               <button class="shwo-route-card" type="button" data-way="${esc(way.id)}">
                 <span class="shwo-route-code">${esc(way.name)}</span>
-                <span class="shwo-route-count">${ws.locCount} Areas · ${ws.totalCount} Outlets · ဝင်ပြီး ${ws.visitedCount}</span>
-                <span class="shwo-route-count" style="color:#fde047;font-weight:700;">${esc(formatSummaryLine(ws))}</span>
+                <span class="shwo-route-count">${ws.locCount} Areas · ${ws.totalCount} Outlets · ဝင်ပြီး&nbsp;${ws.visitedCount}</span>
+                <span class="shwo-route-count" style="font-weight:700;">${formatSummaryHtml(ws)}</span>
                 <span class="shwo-arrow">›</span>
               </button>`;
             }).join("")}
           </div>
           <div class="shwo-area-totals-box">
-            <span class="shwo-totals-text">${areaCode} Area Total · ${esc(formatSummaryLine(areaSummary))}</span>
+            <span class="shwo-totals-text">${areaCode} Area Total · ${formatSummaryHtml(areaSummary)}</span>
             <button class="shwo-btn secondary" type="button" data-reset-area-pgruby="${esc(areaCode)}" style="min-height:32px;padding:5px 11px;font-size:12px;">Reset PG/Ruby</button>
           </div>
           <p class="shwo-footer-note">★ SH SALES REP PRO ★ · ${areaCode} Area Route Management</p>
@@ -1684,7 +2207,7 @@
           <div class="shwo-section-head">
             <div>
               <h3 class="shwo-section-title">${esc(way.name)} နေရာ/မြို့ စာရင်း</h3>
-              <div class="shwo-muted">${esc(formatSummaryLine(waySummary))}</div>
+              <div class="shwo-muted">${formatSummaryHtml(waySummary)}</div>
             </div>
             <span class="shwo-count">${locations.length} Areas</span>
           </div>
@@ -1715,7 +2238,7 @@
           <div class="shwo-location-main">
             <strong>${esc(loc.name)}</strong>
             <small>${ls.totalCount} Outlets · ဝင်ပြီး ${ls.visitedCount} / ကျန်သေး ${ls.pendingCount}</small>
-            <small style="color:#fde047;font-weight:700;margin-top:2px;">${esc(formatSummaryLine(ls))}</small>
+            <small style="font-weight:700;margin-top:2px;">${formatSummaryHtml(ls)}</small>
           </div>
           <span class="shwo-actions">
             <button class="shwo-icon-btn" type="button" title="Edit Area" data-edit-location="${esc(loc.id)}">✎</button>
@@ -1835,7 +2358,7 @@
           <div class="shwo-section-head">
             <div>
               <h3 class="shwo-section-title">${esc(loc.name)} Outlet List</h3>
-              <div class="shwo-muted" style="color:#fde047;font-weight:700;">${esc(formatSummaryLine(ls))}</div>
+              <div class="shwo-muted" style="font-weight:700;">${formatSummaryHtml(ls)}</div>
             </div>
             <span class="shwo-count">${ls.totalCount} Outlets</span>
           </div>
@@ -2689,6 +3212,8 @@
         case "go-ways-home": renderHome(true); break;
         case "save-way-history": saveAllWaysToHistory(); break;
         case "open-way-history": openWayHistoryModal(); break;
+        case "save-stock-tracker": handleSaveStockTracker(); break;
+        case "reset-stock-tracker": handleResetStockTracker(); break;
         case "add-location": addLocation(); break;
         case "add-outlet": addOutlet(); break;
         case "cancel-form": {
@@ -2721,6 +3246,17 @@
 
   function handleInput(event) {
     if (!event.target) return;
+
+    // Live Stock Tracker inputs (PG / Ruby / Pack Redemption / FOC)
+    if (event.target.dataset && event.target.dataset.stockField) {
+      const field = event.target.dataset.stockField;
+      const stock = loadStockState();
+      stock[field] = event.target.value;
+      saveStockState(stock);
+      refreshLiveStockCardDOM();
+      return;
+    }
+
     if (event.target.id === "shwoLocationSearch") {
       searchText = event.target.value || "";
       const data = ensureStructure(loadData());
@@ -2737,6 +3273,21 @@
       if (!loc) return;
       const list = $("#shwoOutletList", getRoot());
       if (list) list.innerHTML = outletMarkup(loc.outlets);
+    }
+  }
+
+  function handleChange(event) {
+    if (!event.target) return;
+    if (event.target.id === "shwoStockScopeSelect") {
+      const stock = loadStockState();
+      stock.wayScope = String(event.target.value || "ALL").toUpperCase();
+      saveStockState(stock);
+      refreshLiveStockCardDOM();
+      return;
+    }
+    if (event.target.id === "shwoBackupFile") {
+      importBackup(event.target.files && event.target.files[0]);
+      event.target.value = "";
     }
   }
 
@@ -2761,12 +3312,7 @@
     getBackupFileInput();
     document.addEventListener("click", handleClick);
     root.addEventListener("input", handleInput);
-    document.addEventListener("change", event => {
-      if (event.target && event.target.id === "shwoBackupFile") {
-        importBackup(event.target.files && event.target.files[0]);
-        event.target.value = "";
-      }
-    });
+    document.addEventListener("change", handleChange);
     window.addEventListener("popstate", handlePopState);
     const data = ensureStructure(loadData());
     saveData(data);
