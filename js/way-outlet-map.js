@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet Map & GPS (v3.3 Modular) */
+/* SH Sales Rep Pro — Way & Outlet Map & GPS (v3.4 Modular) */
 (function () {
   "use strict";
 
@@ -137,6 +137,9 @@
   function closeAreaRouteMapModal() {
     const existing = document.getElementById("shwoAreaRouteMapModal");
     if (existing) {
+      if (existing._routeWatchId != null && navigator.geolocation && navigator.geolocation.clearWatch) {
+        try { navigator.geolocation.clearWatch(existing._routeWatchId); } catch (e) {}
+      }
       if (existing._routeMapInstance) {
         try { existing._routeMapInstance.remove(); } catch (e) {}
       }
@@ -207,17 +210,27 @@
     modal.style.zIndex = "99990";
     modal.innerHTML = `
       <div class="shwo-modal-card" style="max-width:720px;width:96%;max-height:90vh;display:flex;flex-direction:column;padding:12px;">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px;">
           <div style="min-width:0;">
             <h4 class="shwo-modal-title" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🗺 ${esc(loc.name)} · ROUTE MAP</h4>
-            <div class="shwo-muted" style="font-size:11px;margin-top:2px;">
-              ${esc(way.name)} · GPS ရှိ ${mappedPoints.length} / ${outlets.length} ဆိုင် · Route: ${mappedPoints.map(p => p.orderNum).join(" → ")}
+            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:5px;">
+              <span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#7dd3fc;background:rgba(14,165,233,0.16);border:1px solid rgba(56,189,248,0.45);">${esc(way.name)}</span>
+              <span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#fde047;background:rgba(250,204,21,0.13);border:1px solid rgba(250,204,21,0.42);">GPS ${mappedPoints.length}/${outlets.length}</span>
+              <span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#34d399;background:rgba(52,211,153,0.14);border:1px solid rgba(52,211,153,0.42);">Stops ${mappedPoints.length}</span>
             </div>
           </div>
           <button type="button" class="shwo-icon-btn" id="shwoCloseAreaRouteBtn" aria-label="Close Route Map">✕</button>
         </div>
 
-        <div id="shwoAreaRouteCanvas" style="width:100%;height:340px;border-radius:12px;overflow:hidden;border:1px solid rgba(56,189,248,0.55);background:#07192f;"></div>
+        <div style="position:relative;width:100%;height:340px;border-radius:12px;overflow:hidden;border:1px solid rgba(56,189,248,0.55);background:#07192f;">
+          <div id="shwoAreaRouteCanvas" style="width:100%;height:100%;"></div>
+          <button type="button" id="shwoRouteCenterBlueBtn" title="Center Blue Dot" style="position:absolute;top:10px;right:10px;z-index:600;display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:9px;border:1px solid rgba(56,189,248,0.65);background:rgba(4,16,32,0.92);color:#38bdf8;font-size:11.5px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.45);">
+            <span>⌖ Blue Dot</span>
+          </button>
+          <div id="shwoRouteGpsBadge" style="position:absolute;bottom:8px;left:8px;z-index:600;padding:3px 8px;border-radius:7px;background:rgba(4,16,32,0.88);border:1px solid rgba(148,163,184,0.35);color:#cbd5e1;font-size:10.5px;font-weight:700;">
+            ● Blue Dot: ရှာနေသည်...
+          </div>
+        </div>
 
         ${unmappedNames.length ? `
           <div style="margin-top:8px;padding:6px 9px;border-radius:9px;background:rgba(250,204,21,0.10);border:1px solid rgba(250,204,21,0.35);font-size:11px;color:#fde047;">
@@ -244,12 +257,14 @@
 
     const routeMap = L.map("shwoAreaRouteCanvas", {
       zoomControl: true,
-      attributionControl: true
+      attributionControl: true,
+      maxZoom: 25
     });
     modal._routeMapInstance = routeMap;
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
+      maxZoom: 25,
+      maxNativeZoom: 19,
       attribution: "&copy; OpenStreetMap"
     }).addTo(routeMap);
 
@@ -291,6 +306,75 @@
       routeMap.fitBounds(L.latLngBounds(latLngs), { padding: [34, 34] });
     }
 
+    let blueDotMarker = null;
+    let accuracyCircle = null;
+    let latestBlueCoords = null;
+    const gpsBadgeEl = modal.querySelector("#shwoRouteGpsBadge");
+
+    const blueDotIcon = L.divIcon({
+      className: "shwo-bluedot-wrap",
+      html: `<div class="shwo-bluedot-pulse"></div><div class="shwo-bluedot-core"></div>`,
+      iconSize: [24, 24],
+      iconAnchor: [12, 12]
+    });
+
+    if (navigator.geolocation && navigator.geolocation.watchPosition) {
+      modal._routeWatchId = navigator.geolocation.watchPosition(
+        pos => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const acc = pos.coords.accuracy || 15;
+          latestBlueCoords = { lat, lng, acc };
+
+          if (!blueDotMarker) {
+            blueDotMarker = L.marker([lat, lng], {
+              icon: blueDotIcon,
+              interactive: false,
+              zIndexOffset: 500
+            }).addTo(routeMap);
+          } else {
+            blueDotMarker.setLatLng([lat, lng]);
+          }
+
+          if (!accuracyCircle) {
+            accuracyCircle = L.circle([lat, lng], {
+              radius: Math.min(Math.max(acc, 8), 120),
+              color: "#38bdf8",
+              fillColor: "#38bdf8",
+              fillOpacity: 0.14,
+              weight: 1.2,
+              interactive: false
+            }).addTo(routeMap);
+          } else {
+            accuracyCircle.setLatLng([lat, lng]);
+            accuracyCircle.setRadius(Math.min(Math.max(acc, 8), 120));
+          }
+
+          if (gpsBadgeEl) {
+            gpsBadgeEl.textContent = `● Blue Dot: ${formatCoordShort(lat, lng)} (±${Math.round(acc)}m)`;
+          }
+        },
+        err => {
+          console.warn("Route map GPS watch error:", err);
+          if (gpsBadgeEl) {
+            gpsBadgeEl.textContent = "● Blue Dot: GPS ဖွင့်ထားခြင်း ရှိ/မရှိ စစ်ပါ";
+          }
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 1500 }
+      );
+    } else if (gpsBadgeEl) {
+      gpsBadgeEl.textContent = "● Blue Dot: ဒီစက်မှာ GPS မရပါ";
+    }
+
+    modal.querySelector("#shwoRouteCenterBlueBtn").addEventListener("click", () => {
+      if (!latestBlueCoords) {
+        NS.showNeonCard("Blue Dot နေရာ မရသေးပါ", "Location (GPS) ဖွင့်ထားကြောင်း စစ်ပါ", "warn");
+        return;
+      }
+      routeMap.setView([latestBlueCoords.lat, latestBlueCoords.lng], 18, { animate: true });
+      NS.showNeonCard("လက်ရှိနေရာ (Blue Dot) ဆီ ရောက်ပါပြီ", formatCoordShort(latestBlueCoords.lat, latestBlueCoords.lng), "cyan");
+    });
+
     setTimeout(() => {
       try { routeMap.invalidateSize(); } catch (e) {}
     }, 120);
@@ -301,7 +385,7 @@
       const num = parseInt(stopBtn.dataset.focusStop, 10);
       const entry = stopMarkersByNum.get(num);
       if (!entry) return;
-      routeMap.setView([entry.pt.lat, entry.pt.lng], 17, { animate: true });
+      routeMap.setView([entry.pt.lat, entry.pt.lng], 18, { animate: true });
       entry.marker.openPopup();
     });
 
