@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet UI, Position Reorder & Forms (v3.5 Modular) */
+/* SH Sales Rep Pro — Way & Outlet UI, Position Reorder & Forms (v3.6 Modular) */
 (function () {
   "use strict";
 
@@ -39,7 +39,7 @@
 
   const PG_UNIT_PRICE = 26200;
   const RUBY_UNIT_PRICE = 28200;
-  const LOGO_SRC = "./logo.png";
+  const LOGO_SRC = "./Logo.png";
 
   function renderHeaderBrandLogoHtml() {
     return `
@@ -191,6 +191,72 @@
   NS.shwoAlert = shwoAlert;
   NS.shwoConfirm = shwoConfirm;
   NS.showNeonCard = showNeonCard;
+
+  function closeStorageOverlay() {
+    const modal = document.getElementById("shwoStorageBlurModal");
+    if (modal) modal.remove();
+  }
+
+  function openStorageModal() {
+    closeStorageOverlay();
+    const data = ensureStructure(loadData());
+    let totalWays = 0;
+    let totalOutlets = 0;
+    AREAS.forEach(a => {
+      const s = summarizeArea(data, a);
+      totalWays += s.wayCount;
+      totalOutlets += s.totalCount;
+    });
+
+    const backdrop = document.createElement("div");
+    backdrop.id = "shwoStorageBlurModal";
+    backdrop.className = "shwo-storage-backdrop";
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+    backdrop.innerHTML = `
+      <div class="shwo-storage-panel">
+        <button type="button" class="shwo-storage-bar is-backup" data-storage-action="backup">
+          <span class="shwo-storage-bar-icon">⬇</span>
+          <span class="shwo-storage-bar-text">
+            <strong>BACKUP</strong>
+            <small>${totalWays} Ways · ${totalOutlets} Outlets ထုတ်ယူရန်</small>
+          </span>
+          <span class="shwo-storage-bar-arrow">›</span>
+        </button>
+
+        <button type="button" class="shwo-storage-bar is-restore" data-storage-action="restore">
+          <span class="shwo-storage-bar-icon">⬆</span>
+          <span class="shwo-storage-bar-text">
+            <strong>RESTORE</strong>
+            <small>ဖိုင်ထဲမှ ဒေတာ ပြန်ထည့်ရန်</small>
+          </span>
+          <span class="shwo-storage-bar-arrow">›</span>
+        </button>
+      </div>
+    `;
+
+    document.body.appendChild(backdrop);
+
+    backdrop.addEventListener("click", e => {
+      const bar = e.target.closest("[data-storage-action]");
+      if (bar) {
+        const act = bar.dataset.storageAction;
+        closeStorageOverlay();
+        if (act === "backup") {
+          exportBackup();
+        } else if (act === "restore") {
+          triggerRestorePicker();
+        }
+        return;
+      }
+      if (e.target === backdrop) {
+        closeStorageOverlay();
+      }
+    });
+  }
+
+  NS.openStorageModal = openStorageModal;
+  NS.closeStorageOverlay = closeStorageOverlay;
 
   function fitSingleLineTitles(root) {
     const scope = root || getRoot();
@@ -467,6 +533,93 @@
     const style = document.createElement("style");
     style.id = "shwo3dNeonPolishStyle";
     style.textContent = `
+      /* Way List 1-Column Vertical Layout across both O and A */
+      #shWayOutletView .shwo-way-grid {
+        display: grid !important;
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+      }
+
+      /* Storage Blur + Neon Bar Modal */
+      .shwo-storage-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 1850;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(2, 9, 22, 0.62);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+      }
+      .shwo-storage-panel {
+        width: 100%;
+        max-width: 360px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .shwo-storage-bar {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 18px;
+        border-radius: 16px;
+        text-align: left;
+        cursor: pointer;
+        transition: transform 0.14s ease, box-shadow 0.14s ease;
+      }
+      .shwo-storage-bar:active {
+        transform: translateY(2px) scale(0.98);
+      }
+      .shwo-storage-bar.is-backup {
+        background: linear-gradient(150deg, rgba(12, 52, 92, 0.92), rgba(4, 18, 38, 0.96));
+        border: 1.5px solid rgba(56, 189, 248, 0.85);
+        color: #e0f7ff;
+        box-shadow: 0 0 18px rgba(56, 189, 248, 0.38), 0 10px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(186, 230, 253, 0.35);
+      }
+      .shwo-storage-bar.is-restore {
+        background: linear-gradient(150deg, rgba(72, 20, 44, 0.92), rgba(24, 8, 22, 0.96));
+        border: 1.5px solid rgba(251, 113, 133, 0.85);
+        color: #ffe4ea;
+        box-shadow: 0 0 18px rgba(251, 113, 133, 0.34), 0 10px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(254, 205, 211, 0.28);
+      }
+      .shwo-storage-bar-icon {
+        width: 40px;
+        height: 40px;
+        flex: 0 0 40px;
+        display: grid;
+        place-items: center;
+        border-radius: 11px;
+        font-size: 18px;
+        font-weight: 900;
+        background: rgba(255, 255, 255, 0.08);
+      }
+      .shwo-storage-bar-text {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .shwo-storage-bar-text strong {
+        font-size: 16px;
+        font-weight: 900;
+        letter-spacing: 0.6px;
+      }
+      .shwo-storage-bar-text small {
+        font-size: 11.5px;
+        opacity: 0.88;
+      }
+      .shwo-storage-bar-arrow {
+        font-size: 22px;
+        font-weight: 800;
+        opacity: 0.9;
+      }
+
       #shWayOutletView .shwo-header {
         padding: 8px 10px !important;
         margin-bottom: 8px !important;
@@ -630,7 +783,7 @@
         flex: 0 0 27px !important;
       }
 
-      /* Compact Boxed Voucher Breakdown (PG Yellow / Ruby Red / Grand Total Blue) */
+      /* Compact Boxed Voucher Breakdown */
       #shWayOutletView .shwo-voucher-box {
         margin: 4px 0 2px;
         padding: 8px 9px;
@@ -665,12 +818,8 @@
         line-height: 1.15;
         padding-left: 2px;
       }
-      #shWayOutletView .shwo-voucher-top-label.is-pg {
-        color: #fde047;
-      }
-      #shWayOutletView .shwo-voucher-top-label.is-ruby {
-        color: #fb7185;
-      }
+      #shWayOutletView .shwo-voucher-top-label.is-pg { color: #fde047; }
+      #shWayOutletView .shwo-voucher-top-label.is-ruby { color: #fb7185; }
       #shWayOutletView .shwo-voucher-live-input {
         height: 34px !important;
         padding: 4px 8px !important;
@@ -743,52 +892,26 @@
         user-select: none;
         transition: opacity 0.14s ease;
       }
-      #shWayOutletView .shwo-voucher-grand-label {
-        justify-content: flex-start;
-      }
-      #shWayOutletView .shwo-voucher-grand-val {
-        justify-content: flex-end;
-      }
-      #shWayOutletView .shwo-voucher-grand-box.is-empty {
-        opacity: 0.42;
-        border-style: dashed;
-      }
+      #shWayOutletView .shwo-voucher-grand-label { justify-content: flex-start; }
+      #shWayOutletView .shwo-voucher-grand-val { justify-content: flex-end; }
+      #shWayOutletView .shwo-voucher-grand-box.is-empty { opacity: 0.42; border-style: dashed; }
       #shWayOutletView .shwo-voucher-grand-box.is-active {
         opacity: 1;
         border-style: solid;
         box-shadow: 0 0 10px rgba(56, 189, 248, 0.26);
       }
 
-      /* Outlet Card Total Line */
-      #shWayOutletView .shwo-outlet-total-line {
-        color: #38bdf8 !important;
-        font-weight: 800 !important;
-      }
+      #shWayOutletView .shwo-outlet-total-line { color: #38bdf8 !important; font-weight: 800 !important; }
+      #shWayOutletView .shwo-pg-yellow { color: #fde047 !important; font-weight: 800; }
+      #shWayOutletView .shwo-ruby-red { color: #fb7185 !important; font-weight: 800; }
+      #shWayOutletView .shwo-total-cyan { color: #7dd3fc !important; font-weight: 800; }
+      #shWayOutletView .shwo-sep { color: rgba(148, 163, 184, 0.65); font-weight: 600; }
 
-      #shWayOutletView .shwo-pg-yellow {
-        color: #fde047 !important;
-        font-weight: 800;
-      }
-      #shWayOutletView .shwo-ruby-red {
-        color: #fb7185 !important;
-        font-weight: 800;
-      }
-      #shWayOutletView .shwo-total-cyan {
-        color: #7dd3fc !important;
-        font-weight: 800;
-      }
-      #shWayOutletView .shwo-sep {
-        color: rgba(148, 163, 184, 0.65);
-        font-weight: 600;
-      }
       #shWayOutletView .shwo-btn {
         background: linear-gradient(180deg, #18b6f6 0%, #0369a1 100%) !important;
         border: 1px solid rgba(125, 225, 255, 0.65) !important;
         border-bottom: 3px solid #075985 !important;
-        box-shadow:
-          0 5px 12px rgba(0, 0, 0, 0.42),
-          0 0 12px rgba(56, 189, 248, 0.32),
-          inset 0 1px 0 rgba(255, 255, 255, 0.42) !important;
+        box-shadow: 0 5px 12px rgba(0, 0, 0, 0.42), 0 0 12px rgba(56, 189, 248, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.42) !important;
         text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
         transition: transform 0.12s ease, box-shadow 0.12s ease !important;
       }
@@ -800,19 +923,13 @@
         background: linear-gradient(180deg, rgba(24, 58, 96, 0.96) 0%, rgba(10, 26, 48, 0.99) 100%) !important;
         border: 1px solid rgba(56, 189, 248, 0.45) !important;
         border-bottom: 3px solid rgba(2, 132, 199, 0.65) !important;
-        box-shadow:
-          0 4px 10px rgba(0, 0, 0, 0.38),
-          0 0 10px rgba(56, 189, 248, 0.16),
-          inset 0 1px 0 rgba(186, 230, 253, 0.25) !important;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.38), 0 0 10px rgba(56, 189, 248, 0.16), inset 0 1px 0 rgba(186, 230, 253, 0.25) !important;
       }
       #shWayOutletView .shwo-btn.danger {
         background: linear-gradient(180deg, #f43f5e 0%, #9f1239 100%) !important;
         border: 1px solid rgba(253, 164, 175, 0.65) !important;
         border-bottom: 3px solid #881337 !important;
-        box-shadow:
-          0 5px 12px rgba(0, 0, 0, 0.42),
-          0 0 12px rgba(244, 63, 94, 0.32),
-          inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+        box-shadow: 0 5px 12px rgba(0, 0, 0, 0.42), 0 0 12px rgba(244, 63, 94, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
       }
       #shWayOutletView .shwo-clear-gps-btn {
         display: inline-flex;
@@ -828,18 +945,12 @@
         box-shadow: 0 0 10px rgba(244, 63, 94, 0.28), inset 0 1px 0 rgba(254, 205, 211, 0.25);
         cursor: pointer;
       }
-      #shWayOutletView .shwo-clear-gps-btn:active {
-        transform: translateY(1px);
-      }
       #shWayOutletView .shwo-icon-btn,
       #shWayOutletView .shwo-back-btn {
         background: linear-gradient(180deg, rgba(22, 54, 90, 0.96) 0%, rgba(9, 24, 46, 0.99) 100%) !important;
         border: 1px solid rgba(56, 189, 248, 0.48) !important;
         border-bottom: 2px solid rgba(14, 165, 233, 0.78) !important;
-        box-shadow:
-          0 3px 8px rgba(0, 0, 0, 0.40),
-          0 0 8px rgba(56, 189, 248, 0.20),
-          inset 0 1px 0 rgba(186, 230, 253, 0.30) !important;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.40), 0 0 8px rgba(56, 189, 248, 0.20), inset 0 1px 0 rgba(186, 230, 253, 0.30) !important;
         transition: transform 0.1s ease !important;
       }
       #shWayOutletView .shwo-icon-btn:active,
@@ -847,7 +958,7 @@
         transform: translateY(1.5px) scale(0.95) !important;
       }
 
-      /* Uniform Outlet Card Layout + Neon Square Badge + Vertical Action Column */
+      /* Uniform Outlet Card Layout */
       #shWayOutletView article.shwo-outlet {
         display: flex !important;
         align-items: flex-start !important;
@@ -999,9 +1110,7 @@
         background:linear-gradient(135deg,rgba(10,33,60,0.92),rgba(5,17,34,0.96));
         display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
       }
-      #shWayOutletView .shwo-totals-text {
-        font-size:12px;font-weight:800;color:#e2e8f0;
-      }
+      #shWayOutletView .shwo-totals-text { font-size:12px;font-weight:800;color:#e2e8f0; }
 
       /* Neon Custom Scope Dropdown Button & Menu */
       #shWayOutletView .shwo-stock-scope-btn {
@@ -1020,9 +1129,7 @@
         cursor: pointer;
         white-space: nowrap;
       }
-      #shWayOutletView .shwo-stock-scope-btn:active {
-        transform: translateY(1px);
-      }
+      #shWayOutletView .shwo-stock-scope-btn:active { transform: translateY(1px); }
       .shwo-neon-scope-menu {
         position: fixed;
         z-index: 99999;
@@ -1051,9 +1158,7 @@
         text-align: left;
         cursor: pointer;
       }
-      .shwo-neon-scope-item:last-child {
-        margin-bottom: 0;
-      }
+      .shwo-neon-scope-item:last-child { margin-bottom: 0; }
       .shwo-neon-scope-item:hover,
       .shwo-neon-scope-item:active {
         background: rgba(56, 189, 248, 0.16);
@@ -1065,14 +1170,11 @@
         border-color: rgba(56, 189, 248, 0.65);
         font-weight: 850;
       }
-      .shwo-scope-radio {
-        font-size: 12px;
-        color: #38bdf8;
-      }
+      .shwo-scope-radio { font-size: 12px; color: #38bdf8; }
 
-      /* Live Stock Tracker — Full-Width 4-Row Large & Clear Layout */
+      /* Live Stock Tracker */
       #shWayOutletView .shwo-stock-box {
-        margin-top: 12px;
+        margin-top: 4px;
         padding: 13px;
         border-radius: 15px;
         border: 1px solid rgba(56, 189, 248, 0.42);
@@ -1147,26 +1249,10 @@
         border-radius: 8px;
         white-space: nowrap;
       }
-      #shWayOutletView .badge-pg {
-        color: #fde047;
-        background: rgba(253, 224, 71, 0.16);
-        border: 1px solid rgba(253, 224, 71, 0.50);
-      }
-      #shWayOutletView .badge-ruby {
-        color: #fb7185;
-        background: rgba(251, 113, 133, 0.16);
-        border: 1px solid rgba(251, 113, 133, 0.50);
-      }
-      #shWayOutletView .badge-redemp {
-        color: #c084fc;
-        background: rgba(192, 132, 252, 0.16);
-        border: 1px solid rgba(192, 132, 252, 0.50);
-      }
-      #shWayOutletView .badge-foc {
-        color: #34d399;
-        background: rgba(52, 211, 153, 0.16);
-        border: 1px solid rgba(52, 211, 153, 0.50);
-      }
+      #shWayOutletView .badge-pg { color: #fde047; background: rgba(253, 224, 71, 0.16); border: 1px solid rgba(253, 224, 71, 0.50); }
+      #shWayOutletView .badge-ruby { color: #fb7185; background: rgba(251, 113, 133, 0.16); border: 1px solid rgba(251, 113, 133, 0.50); }
+      #shWayOutletView .badge-redemp { color: #c084fc; background: rgba(192, 132, 252, 0.16); border: 1px solid rgba(192, 132, 252, 0.50); }
+      #shWayOutletView .badge-foc { color: #34d399; background: rgba(52, 211, 153, 0.16); border: 1px solid rgba(52, 211, 153, 0.50); }
       #shWayOutletView .shwo-box-inline {
         display: inline-flex;
         align-items: center;
@@ -1290,9 +1376,7 @@
       #shWayOutletView .val-foc { color: #34d399; }
       #shWayOutletView .val-rem { color: #7dd3fc; }
       #shWayOutletView .shwo-stock-val.is-negative,
-      #shWayOutletView .shwo-mini-rem.is-negative {
-        color: #f43f5e !important;
-      }
+      #shWayOutletView .shwo-mini-rem.is-negative { color: #f43f5e !important; }
       #shWayOutletView .shwo-stock-footer {
         margin-top: 10px;
         padding-top: 9px;
@@ -1303,16 +1387,8 @@
         gap: 8px;
         flex-wrap: wrap;
       }
-      #shWayOutletView .shwo-stock-saved-note {
-        font-size: 12px !important;
-        color: #cbd5e1;
-        font-weight: 700;
-      }
-      #shWayOutletView .shwo-stock-actions {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
+      #shWayOutletView .shwo-stock-saved-note { font-size: 12px !important; color: #cbd5e1; font-weight: 700; }
+      #shWayOutletView .shwo-stock-actions { display: flex; align-items: center; gap: 8px; }
 
       /* Compact Add/Edit Form + Sticky Header while Form Scrolls */
       #shWayOutletView #shwoEditorScreen {
@@ -1336,19 +1412,10 @@
         backdrop-filter: blur(10px);
         box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), 0 0 12px rgba(56, 189, 248, 0.25) !important;
       }
-      #shWayOutletView #shwoFormPanel {
-        padding: 9px 10px !important;
-      }
-      #shWayOutletView #shwoDynamicForm {
-        gap: 6px !important;
-      }
-      #shWayOutletView #shwoDynamicForm .shwo-field-wrap {
-        gap: 3px !important;
-      }
-      #shWayOutletView #shwoDynamicForm .shwo-label {
-        font-size: 11px !important;
-        line-height: 1.2 !important;
-      }
+      #shWayOutletView #shwoFormPanel { padding: 9px 10px !important; }
+      #shWayOutletView #shwoDynamicForm { gap: 6px !important; }
+      #shWayOutletView #shwoDynamicForm .shwo-field-wrap { gap: 3px !important; }
+      #shWayOutletView #shwoDynamicForm .shwo-label { font-size: 11px !important; line-height: 1.2 !important; }
       #shWayOutletView #shwoDynamicForm input.shwo-field,
       #shWayOutletView #shwoDynamicForm select.shwo-field {
         min-height: 33px !important;
@@ -1368,10 +1435,7 @@
         line-height: 1.25 !important;
         margin-top: 1px !important;
       }
-      #shWayOutletView #shwoDynamicForm .shwo-form-actions {
-        margin-top: 6px !important;
-        gap: 8px !important;
-      }
+      #shWayOutletView #shwoDynamicForm .shwo-form-actions { margin-top: 6px !important; gap: 8px !important; }
       #shWayOutletView #shwoDynamicForm .shwo-form-actions .shwo-btn {
         min-height: 36px !important;
         padding: 6px 12px !important;
@@ -1389,6 +1453,7 @@
   }
 
   function openTab() {
+    closeStorageOverlay();
     const root = getRoot();
     if (!root) {
       console.error("SH Way & Outlet: #shWayOutletView element was not found.");
@@ -1404,6 +1469,51 @@
     syncExternalBottomBar("ways");
     try { history.pushState({ shwoModule: true, depth: 0 }, "", location.href); } catch (e) {}
     renderHome(false);
+  }
+
+  function openStockTab() {
+    closeStorageOverlay();
+    const root = getRoot();
+    if (!root) return;
+    closeEditorScreen();
+    inject3dNeonWayStyles();
+    const salesRoot = document.getElementById("salesRepPage");
+    if (salesRoot) salesRoot.style.display = "none";
+    root.style.display = "flex";
+    NS.state.moduleOpen = true;
+    NS.state.viewStack = [{ type: "stock" }];
+    syncExternalBottomBar("stock");
+    try { history.pushState({ shwoModule: true, depth: 0 }, "", location.href); } catch (e) {}
+    renderStockView(false);
+  }
+
+  function renderStockView(pushHistory) {
+    closeEditorScreen();
+    if (pushHistory && NS.state.moduleOpen) pushModuleState({ type: "stock" });
+    NS.state.currentArea = null;
+    NS.state.currentWayId = null;
+    NS.state.currentLocationId = null;
+    const data = ensureStructure(loadData());
+    const root = getRoot();
+    if (!root) return;
+    NS.getBackupFileInput();
+    root.innerHTML = `
+      <div class="shwo-shell">
+        <header class="shwo-header">
+          <div class="shwo-header-leading">
+            ${renderHeaderBrandLogoHtml()}
+          </div>
+          <div class="shwo-brand">
+            <h2 class="shwo-title">📦 LIVE STOCK TRACKER</h2>
+            <p class="shwo-subtitle">PG · Ruby · Redemption · FOC</p>
+          </div>
+          <div class="shwo-mark">♛</div>
+        </header>
+        <div class="shwo-scroll-area">
+          ${NS.renderLiveStockTrackerHtml(data)}
+        </div>
+      </div>`;
+    fitSingleLineTitles(root);
   }
 
   function renderHome(pushHistory) {
@@ -1426,7 +1536,7 @@
           </div>
           <div class="shwo-brand">
             <h2 class="shwo-title">♛ WAY &amp; OUTLET MANAGEMENT</h2>
-            <p class="shwo-subtitle">SH Sales Rep Pro · Offline Route &amp; Stock</p>
+            <p class="shwo-subtitle">SH Sales Rep Pro · Offline Route</p>
           </div>
           <div class="shwo-mark">♛</div>
         </header>
@@ -1448,7 +1558,6 @@
                 </button>`;
               }).join("")}
             </div>
-            ${NS.renderLiveStockTrackerHtml(data)}
           </section>
         </div>
       </div>`;
@@ -1999,9 +2108,7 @@
     function syncUI(applySavedDesc) {
       const sel = String(hiddenInput.value || "CC").toUpperCase();
       paintBoxes(sel);
-      if (customWrap) {
-        customWrap.style.display = sel === "CUSTOM" ? "" : "none";
-      }
+      if (customWrap) customWrap.style.display = sel === "CUSTOM" ? "" : "none";
       const code = getActiveCode();
       if (applySavedDesc) {
         const autoDesc = getChannelLabelForCode(code, data);
@@ -2044,12 +2151,7 @@
       : getChannelLabelForCode("CC", data);
 
     return [
-      {
-        type: "channelBoxes",
-        name: "channelSelect",
-        label: "Channel Type",
-        value: selectVal
-      },
+      { type: "channelBoxes", name: "channelSelect", label: "Channel Type", value: selectVal },
       `<div id="shwoCustomChannelWrap" style="display:none">
         <label class="shwo-field-wrap">
           <span class="shwo-label">Custom Channel Code</span>
@@ -2252,9 +2354,7 @@
           if (lngInp) lngInp.value = "";
           if (flagInp) flagInp.value = "1";
           if (addrInp) addrInp.value = stripCoordTextFromAddress(addrInp.value);
-          if (noteEl) {
-            noteEl.textContent = "GPS ဖျက်ရန် ပြင်ထားပြီးပါပြီ — Save နှိပ်ပြီး အတည်ပြုပါ။";
-          }
+          if (noteEl) noteEl.textContent = "GPS ဖျက်ရန် ပြင်ထားပြီးပါပြီ — Save နှိပ်ပြီး အတည်ပြုပါ။";
           showNeonCard("GPS ဖျက်ရန် ပြင်ထားပြီး — Save နှိပ်ပါ", "", "cyan");
         });
       }
@@ -2477,6 +2577,7 @@
 
   function renderView(view) {
     if (!view || view.type === "home") return renderHome(false);
+    if (view.type === "stock") return renderStockView(false);
     if (view.type === "ways") return renderWays(view.area, false);
     if (view.type === "locations") {
       NS.state.currentArea = view.area;
@@ -2491,6 +2592,7 @@
   }
 
   function goBack() {
+    closeStorageOverlay();
     NS.closeFullScreenMap();
     NS.closeStockScopeMenu();
     const posModal = document.getElementById("shwoPositionModal");
@@ -2512,6 +2614,7 @@
   }
 
   function showSalesRepPage() {
+    closeStorageOverlay();
     NS.closeFullScreenMap();
     NS.closeStockScopeMenu();
     const posModal = document.getElementById("shwoPositionModal");
@@ -2622,6 +2725,10 @@
       showSalesRepPage();
     } else if (action === "go-ways-home" || action === "open-way" || text === "way" || text === "ways" || text === "way & outlet") {
       openTab();
+    } else if (text === "stock") {
+      openStockTab();
+    } else if (text === "storage") {
+      openStorageModal();
     } else if (action === "export-backup" || text === "backup") {
       exportBackup();
     } else if (action === "import-backup" || text === "restore") {
@@ -2682,9 +2789,7 @@
       const loc = getCurrentLocationObj(data);
       if (!loc) return;
       const list = $("#shwoOutletList", getRoot());
-      if (list) {
-        list.innerHTML = outletMarkup(loc.outlets);
-      }
+      if (list) list.innerHTML = outletMarkup(loc.outlets);
     }
   }
 
@@ -2697,6 +2802,7 @@
   }
 
   function handlePopState(event) {
+    closeStorageOverlay();
     NS.closeFullScreenMap();
     NS.closeStockScopeMenu();
     const posModal = document.getElementById("shwoPositionModal");
@@ -2737,6 +2843,8 @@
   Object.assign(NS, {
     init,
     openTab,
+    openStockTab,
+    renderStockView,
     renderHome,
     renderWays,
     renderLocations,
