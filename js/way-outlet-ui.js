@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet UI, Position Reorder & Forms (v3.3 Modular) */
+/* SH Sales Rep Pro — Way & Outlet UI, Position Reorder & Forms (v3.4 Modular) */
 (function () {
   "use strict";
 
@@ -73,6 +73,12 @@
     const grandTotal = pgAmount + rubyAmount;
     const hasAnyInput = (outlet && String(outlet.pg ?? "").trim() !== "") || (outlet && String(outlet.ruby ?? "").trim() !== "");
     return { pgQty, rubyQty, pgAmount, rubyAmount, grandTotal, hasAnyInput };
+  }
+
+  function formatBrandOnlyHtml(summaryObj) {
+    const pg = Number(summaryObj && summaryObj.pg) || 0;
+    const ruby = Number(summaryObj && summaryObj.ruby) || 0;
+    return `<span class="shwo-pg-yellow">PG: ${pg}</span> <span class="shwo-sep">|</span> <span class="shwo-ruby-red">Ruby: ${ruby}</span>`;
   }
 
   function shwoAlert(message, title = "SH SALE REP PRO") {
@@ -453,35 +459,35 @@
     style.id = "shwo3dNeonPolishStyle";
     style.textContent = `
       #shWayOutletView .shwo-header {
-        padding: 10px 12px !important;
-        margin-bottom: 10px !important;
-        border-radius: 14px !important;
+        padding: 8px 10px !important;
+        margin-bottom: 8px !important;
+        border-radius: 13px !important;
       }
       #shWayOutletView .shwo-title {
-        font-size: clamp(12.5px, 4.3vw, 17.5px) !important;
-        line-height: 1.25 !important;
+        font-size: clamp(12.5px, 4.2vw, 17px) !important;
+        line-height: 1.22 !important;
         white-space: nowrap !important;
         overflow: hidden !important;
         text-overflow: ellipsis !important;
       }
       #shWayOutletView .shwo-subtitle {
-        font-size: 11px !important;
-        margin-top: 2px !important;
+        font-size: 10.5px !important;
+        margin-top: 1px !important;
       }
       #shWayOutletView .shwo-mark {
-        width: 34px !important;
-        height: 34px !important;
-        font-size: 16px !important;
+        width: 32px !important;
+        height: 32px !important;
+        font-size: 15px !important;
       }
       #shWayOutletView .shwo-panel {
-        padding: 12px !important;
-        border-radius: 16px !important;
+        padding: 10px !important;
+        border-radius: 15px !important;
       }
       #shWayOutletView .shwo-section-head {
-        margin-bottom: 10px !important;
+        margin-bottom: 8px !important;
       }
       #shWayOutletView .shwo-section-title {
-        font-size: 14px !important;
+        font-size: 13.5px !important;
       }
       #shWayOutletView .shwo-area,
       #shWayOutletView .shwo-route-card,
@@ -497,7 +503,7 @@
         transition: transform 0.12s ease, box-shadow 0.12s ease !important;
       }
       #shWayOutletView .shwo-area {
-        padding: 11px 12px !important;
+        padding: 10px 11px !important;
       }
       #shWayOutletView .shwo-area:active,
       #shWayOutletView .shwo-route-card:active,
@@ -510,7 +516,7 @@
           inset 0 1px 0 rgba(186, 230, 253, 0.22) !important;
       }
       #shWayOutletView .shwo-route-card {
-        padding-right: 26px !important;
+        padding-right: 24px !important;
       }
       #shWayOutletView .shwo-route-card .shwo-route-count {
         display: block;
@@ -518,13 +524,13 @@
         word-break: keep-all;
       }
 
-      /* Area Card Single-Line Title + 3 Action Buttons [✎] [🗺] [×] */
+      /* Area Card Single-Line Title + Compact 3 Action Buttons [✎] [🗺] [×] */
       #shWayOutletView .shwo-location-card {
         display: flex !important;
         align-items: center !important;
         justify-content: space-between !important;
-        gap: 8px !important;
-        padding: 10px 11px !important;
+        gap: 6px !important;
+        padding: 9px 9px !important;
       }
       #shWayOutletView .shwo-location-main {
         flex: 1 1 auto !important;
@@ -534,19 +540,19 @@
       #shWayOutletView .shwo-area-title-line {
         display: flex !important;
         align-items: center !important;
-        gap: 7px !important;
+        gap: 6px !important;
         min-width: 0 !important;
       }
       #shWayOutletView .shwo-area-order-pill {
         flex: 0 0 auto;
         display: inline-grid;
         place-items: center;
-        min-width: 22px;
-        height: 22px;
-        padding: 0 5px;
-        border-radius: 7px;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 4px;
+        border-radius: 6px;
         border: 1px solid rgba(56, 189, 248, 0.55);
-        font-size: 11px;
+        font-size: 10.5px;
         font-weight: 900;
         line-height: 1;
       }
@@ -555,72 +561,164 @@
         white-space: nowrap !important;
         overflow: hidden !important;
         text-overflow: ellipsis !important;
-        font-size: 14px !important;
+        font-size: 13.5px !important;
+        line-height: 1.28 !important;
+      }
+      #shWayOutletView .shwo-location-main small {
+        display: block !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        font-size: 10.5px !important;
         line-height: 1.3 !important;
       }
       #shWayOutletView .shwo-area-actions {
         display: inline-flex !important;
         align-items: center !important;
-        gap: 5px !important;
+        gap: 4px !important;
         flex: 0 0 auto !important;
       }
       #shWayOutletView .shwo-area-actions .shwo-icon-btn {
-        width: 30px !important;
-        height: 30px !important;
-        font-size: 13px !important;
+        width: 27px !important;
+        height: 27px !important;
+        min-width: 27px !important;
+        font-size: 12px !important;
         padding: 0 !important;
+        border-radius: 8px !important;
       }
 
-      /* Voucher Box inside Edit/Add Outlet Form */
+      /* Compact Boxed Voucher Breakdown (PG Yellow / Ruby Red / Grand Total Blue) */
       #shWayOutletView .shwo-voucher-box {
-        margin: 8px 0 4px;
-        padding: 11px 12px;
-        border-radius: 13px;
-        border: 1px solid rgba(56, 189, 248, 0.55);
-        background: linear-gradient(155deg, rgba(12, 37, 68, 0.96) 0%, rgba(5, 16, 34, 0.99) 100%);
-        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(186, 230, 253, 0.25);
+        margin: 4px 0 2px;
+        padding: 8px 9px;
+        border-radius: 12px;
+        border: 1px solid rgba(56, 189, 248, 0.52);
+        background: linear-gradient(155deg, rgba(11, 34, 62, 0.96) 0%, rgba(5, 15, 32, 0.99) 100%);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(186, 230, 253, 0.22);
       }
       #shWayOutletView .shwo-voucher-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-bottom: 8px;
-        font-size: 12px;
-        font-weight: 800;
+        margin-bottom: 6px;
+        font-size: 10.5px;
+        font-weight: 850;
         color: #7dd3fc;
         letter-spacing: 0.3px;
       }
-      #shWayOutletView .shwo-voucher-summary {
-        margin-top: 8px;
-        padding-top: 8px;
-        border-top: 1px solid rgba(56, 189, 248, 0.26);
+      #shWayOutletView .shwo-voucher-cols {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      #shWayOutletView .shwo-voucher-col {
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: 5px;
       }
-      #shWayOutletView .shwo-voucher-line {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
+      #shWayOutletView .shwo-voucher-top-label {
         font-size: 12px;
-        font-weight: 750;
-        color: #cbd5e1;
+        font-weight: 900;
+        line-height: 1.15;
+        padding-left: 2px;
       }
-      #shWayOutletView .shwo-voucher-grand {
-        margin-top: 4px;
-        padding-top: 6px;
-        border-top: 1px dashed rgba(253, 224, 71, 0.38);
+      #shWayOutletView .shwo-voucher-top-label.is-pg {
+        color: #fde047;
+      }
+      #shWayOutletView .shwo-voucher-top-label.is-ruby {
+        color: #fb7185;
+      }
+      #shWayOutletView .shwo-voucher-live-input {
+        height: 34px !important;
+        padding: 4px 8px !important;
+        font-size: 13.5px !important;
+        font-weight: 850 !important;
+        text-align: center !important;
+        border-radius: 8px !important;
+      }
+      #shWayOutletView .shwo-voucher-live-input.is-pg {
+        border-color: rgba(253, 224, 71, 0.72) !important;
+        background: rgba(34, 28, 8, 0.88) !important;
+        color: #fef08a !important;
+      }
+      #shWayOutletView .shwo-voucher-live-input.is-ruby {
+        border-color: rgba(251, 113, 133, 0.72) !important;
+        background: rgba(42, 11, 20, 0.88) !important;
+        color: #fecdd3 !important;
+      }
+      #shWayOutletView .shwo-voucher-amt-box {
+        height: 32px;
+        padding: 0 8px;
+        border-radius: 8px;
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        font-size: 13.5px;
-        font-weight: 900;
+        justify-content: flex-end;
+        font-size: 12px;
+        font-weight: 850;
+        user-select: none;
+        transition: opacity 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      }
+      #shWayOutletView .shwo-voucher-amt-box.is-pg {
+        border: 1px solid rgba(253, 224, 71, 0.55);
+        background: rgba(253, 224, 71, 0.12);
         color: #fde047;
+      }
+      #shWayOutletView .shwo-voucher-amt-box.is-ruby {
+        border: 1px solid rgba(251, 113, 133, 0.55);
+        background: rgba(251, 113, 133, 0.12);
+        color: #fb7185;
+      }
+      #shWayOutletView .shwo-voucher-amt-box.is-empty {
+        opacity: 0.34;
+        border-style: dashed;
+        box-shadow: none;
+      }
+      #shWayOutletView .shwo-voucher-amt-box.is-active {
+        opacity: 1;
+        border-style: solid;
+        box-shadow: 0 0 8px rgba(56, 189, 248, 0.18);
+      }
+      #shWayOutletView .shwo-voucher-grand-grid {
+        margin-top: 6px;
+        padding-top: 6px;
+        border-top: 1px solid rgba(56, 189, 248, 0.34);
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      #shWayOutletView .shwo-voucher-grand-box {
+        height: 32px;
+        padding: 0 8px;
+        border-radius: 8px;
+        border: 1px solid rgba(56, 189, 248, 0.72);
+        background: rgba(14, 165, 233, 0.16);
+        color: #38bdf8;
+        font-size: 12px;
+        font-weight: 900;
+        display: flex;
+        align-items: center;
+        user-select: none;
+        transition: opacity 0.14s ease;
+      }
+      #shWayOutletView .shwo-voucher-grand-label {
+        justify-content: flex-start;
+      }
+      #shWayOutletView .shwo-voucher-grand-val {
+        justify-content: flex-end;
+      }
+      #shWayOutletView .shwo-voucher-grand-box.is-empty {
+        opacity: 0.42;
+        border-style: dashed;
+      }
+      #shWayOutletView .shwo-voucher-grand-box.is-active {
+        opacity: 1;
+        border-style: solid;
+        box-shadow: 0 0 10px rgba(56, 189, 248, 0.26);
       }
 
       /* Outlet Card Total Line */
       #shWayOutletView .shwo-outlet-total-line {
-        color: #fde047 !important;
+        color: #38bdf8 !important;
         font-weight: 800 !important;
       }
 
@@ -676,10 +774,10 @@
       #shWayOutletView .shwo-clear-gps-btn {
         display: inline-flex;
         align-items: center;
-        gap: 4px;
-        padding: 4px 10px;
-        border-radius: 9px;
-        font-size: 11.5px;
+        gap: 3px;
+        padding: 3px 8px;
+        border-radius: 8px;
+        font-size: 11px;
         font-weight: 800;
         color: #fda4af;
         background: linear-gradient(180deg, rgba(127, 29, 29, 0.72) 0%, rgba(69, 10, 10, 0.92) 100%);
@@ -853,10 +951,10 @@
         background:rgba(16,185,129,0.18);border:1px solid rgba(52,211,153,0.55);color:#6ee7b7;
       }
       #shWayOutletView .shwo-area-totals-box {
-        margin-top:12px;padding:11px 12px;border-radius:13px;
+        margin-top:10px;padding:9px 11px;border-radius:12px;
         border:1px solid rgba(56,189,248,0.34);
         background:linear-gradient(135deg,rgba(10,33,60,0.92),rgba(5,17,34,0.96));
-        display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+        display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
       }
       #shWayOutletView .shwo-totals-text {
         font-size:12px;font-weight:800;color:#e2e8f0;
@@ -1173,14 +1271,14 @@
         gap: 8px;
       }
 
-      /* Sticky Add/Edit Header while Form Scrolls */
+      /* Compact Add/Edit Form + Sticky Header while Form Scrolls */
       #shWayOutletView #shwoEditorScreen {
         position: fixed !important;
         inset: 0 !important;
         z-index: 950 !important;
         overflow-y: auto !important;
         -webkit-overflow-scrolling: touch;
-        padding-bottom: 84px;
+        padding-bottom: 64px;
       }
       #shWayOutletView #shwoEditorScreen > .shwo-shell {
         min-height: 100%;
@@ -1194,6 +1292,47 @@
         background: linear-gradient(160deg, rgba(14, 42, 76, 0.99) 0%, rgba(5, 17, 36, 1) 100%) !important;
         backdrop-filter: blur(10px);
         box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), 0 0 12px rgba(56, 189, 248, 0.25) !important;
+      }
+      #shWayOutletView #shwoFormPanel {
+        padding: 9px 10px !important;
+      }
+      #shWayOutletView #shwoDynamicForm {
+        gap: 6px !important;
+      }
+      #shWayOutletView #shwoDynamicForm .shwo-field-wrap {
+        gap: 3px !important;
+      }
+      #shWayOutletView #shwoDynamicForm .shwo-label {
+        font-size: 11px !important;
+        line-height: 1.2 !important;
+      }
+      #shWayOutletView #shwoDynamicForm input.shwo-field,
+      #shWayOutletView #shwoDynamicForm select.shwo-field {
+        min-height: 33px !important;
+        height: 33px !important;
+        padding: 4px 8px !important;
+        font-size: 12.5px !important;
+        border-radius: 8px !important;
+      }
+      #shWayOutletView #shwoDynamicForm textarea.shwo-field {
+        min-height: 46px !important;
+        padding: 5px 8px !important;
+        font-size: 12.5px !important;
+        border-radius: 8px !important;
+      }
+      #shWayOutletView #shwoDynamicForm .shwo-channel-auto-note {
+        font-size: 10px !important;
+        line-height: 1.25 !important;
+        margin-top: 1px !important;
+      }
+      #shWayOutletView #shwoDynamicForm .shwo-form-actions {
+        margin-top: 6px !important;
+        gap: 8px !important;
+      }
+      #shWayOutletView #shwoDynamicForm .shwo-form-actions .shwo-btn {
+        min-height: 36px !important;
+        padding: 6px 12px !important;
+        font-size: 13px !important;
       }
     `;
     document.head.appendChild(style);
@@ -1257,7 +1396,7 @@
                   <span>
                     <strong>${areaCode} AREA</strong>
                     <small>${s.wayCount} Ways · ${s.totalCount} Outlets</small>
-                    <small style="margin-top:3px;font-weight:700;">${formatSummaryHtml(s)}</small>
+                    <small style="margin-top:3px;font-weight:700;">${formatBrandOnlyHtml(s)}</small>
                   </span>
                   <span class="shwo-arrow">›</span>
                 </button>`;
@@ -1309,14 +1448,14 @@
                 return `
                 <button class="shwo-route-card" type="button" data-way="${esc(way.id)}">
                   <span class="shwo-route-code">${esc(way.name)}</span>
-                  <span class="shwo-route-count">${ws.locCount} Areas · ${ws.totalCount} Outlets · ဝင်ပြီး&nbsp;${ws.visitedCount}</span>
-                  ${isWayCardClean ? "" : `<span class="shwo-route-count" style="font-weight:700;">${formatSummaryHtml(ws)}</span>`}
+                  <span class="shwo-route-count">${ws.locCount} Areas · ${ws.totalCount} Outlets</span>
+                  ${isWayCardClean ? "" : `<span class="shwo-route-count" style="font-weight:700;">${formatBrandOnlyHtml(ws)}</span>`}
                   <span class="shwo-arrow">›</span>
                 </button>`;
               }).join("")}
             </div>
             <div class="shwo-area-totals-box">
-              <span class="shwo-totals-text">${areaCode} Area Total · ${formatSummaryHtml(areaSummary)}</span>
+              <span class="shwo-totals-text">${areaCode} Area Total · ${formatBrandOnlyHtml(areaSummary)}</span>
               <button class="shwo-btn secondary" type="button" data-reset-area-pgruby="${esc(areaCode)}" style="min-height:32px;padding:5px 11px;font-size:12px;">Reset PG/Ruby</button>
             </div>
           </section>
@@ -1640,31 +1779,23 @@
       <div class="shwo-voucher-box" id="shwoOutletVoucherBox">
         <div class="shwo-voucher-head">
           <span>◈ VOUCHER BREAKDOWN</span>
-          <span style="font-size:10.5px;color:#94a3b8;">PG ${PG_UNIT_PRICE.toLocaleString("en-US")} · Ruby ${RUBY_UNIT_PRICE.toLocaleString("en-US")}</span>
+          <span>AUTO CALC</span>
         </div>
-        <div class="shwo-split-2" style="margin:0;">
-          <label class="shwo-field-wrap" style="margin:0;">
-            <span class="shwo-label">PG</span>
-            <input class="shwo-field" name="pg" type="text" inputmode="decimal" value="${esc(pgValue || "")}" placeholder="0">
-          </label>
-          <label class="shwo-field-wrap" style="margin:0;">
-            <span class="shwo-label">Ruby</span>
-            <input class="shwo-field" name="ruby" type="text" inputmode="decimal" value="${esc(rubyValue || "")}" placeholder="0">
-          </label>
+        <div class="shwo-voucher-cols">
+          <div class="shwo-voucher-col">
+            <span class="shwo-voucher-top-label is-pg">PG</span>
+            <input class="shwo-field shwo-voucher-live-input is-pg" name="pg" type="text" inputmode="decimal" value="${esc(pgValue || "")}" placeholder="0">
+            <div class="shwo-voucher-amt-box is-pg ${v.pgQty > 0 ? "is-active" : "is-empty"}" id="shwoVoucherPgAmt" aria-readonly="true">${esc(formatKs(v.pgAmount))}</div>
+          </div>
+          <div class="shwo-voucher-col">
+            <span class="shwo-voucher-top-label is-ruby">Ruby</span>
+            <input class="shwo-field shwo-voucher-live-input is-ruby" name="ruby" type="text" inputmode="decimal" value="${esc(rubyValue || "")}" placeholder="0">
+            <div class="shwo-voucher-amt-box is-ruby ${v.rubyQty > 0 ? "is-active" : "is-empty"}" id="shwoVoucherRubyAmt" aria-readonly="true">${esc(formatKs(v.rubyAmount))}</div>
+          </div>
         </div>
-        <div class="shwo-voucher-summary" aria-readonly="true">
-          <div class="shwo-voucher-line">
-            <span class="shwo-pg-yellow">PG (<span id="shwoVoucherPgQty">${v.pgQty}</span> × ${PG_UNIT_PRICE.toLocaleString("en-US")})</span>
-            <strong class="shwo-pg-yellow" id="shwoVoucherPgAmt">${esc(formatKs(v.pgAmount))}</strong>
-          </div>
-          <div class="shwo-voucher-line">
-            <span class="shwo-ruby-red">Ruby (<span id="shwoVoucherRubyQty">${v.rubyQty}</span> × ${RUBY_UNIT_PRICE.toLocaleString("en-US")})</span>
-            <strong class="shwo-ruby-red" id="shwoVoucherRubyAmt">${esc(formatKs(v.rubyAmount))}</strong>
-          </div>
-          <div class="shwo-voucher-grand">
-            <span>Grand Total</span>
-            <strong id="shwoVoucherGrandTotal">${esc(formatKs(v.grandTotal))}</strong>
-          </div>
+        <div class="shwo-voucher-grand-grid" aria-readonly="true">
+          <div class="shwo-voucher-grand-box shwo-voucher-grand-label ${v.grandTotal > 0 ? "is-active" : "is-empty"}" id="shwoVoucherGrandLabel">Grand Total</div>
+          <div class="shwo-voucher-grand-box shwo-voucher-grand-val ${v.grandTotal > 0 ? "is-active" : "is-empty"}" id="shwoVoucherGrandTotal">${esc(formatKs(v.grandTotal))}</div>
         </div>
       </div>`;
   }
@@ -1676,21 +1807,38 @@
 
     function updateVoucher() {
       const v = getOutletVoucherAmounts({ pg: pgInp.value, ruby: rubyInp.value });
-      const pgQtyEl = formEl.querySelector("#shwoVoucherPgQty");
       const pgAmtEl = formEl.querySelector("#shwoVoucherPgAmt");
-      const rubyQtyEl = formEl.querySelector("#shwoVoucherRubyQty");
       const rubyAmtEl = formEl.querySelector("#shwoVoucherRubyAmt");
+      const grandLblEl = formEl.querySelector("#shwoVoucherGrandLabel");
       const grandEl = formEl.querySelector("#shwoVoucherGrandTotal");
 
-      if (pgQtyEl) pgQtyEl.textContent = String(v.pgQty);
-      if (pgAmtEl) pgAmtEl.textContent = formatKs(v.pgAmount);
-      if (rubyQtyEl) rubyQtyEl.textContent = String(v.rubyQty);
-      if (rubyAmtEl) rubyAmtEl.textContent = formatKs(v.rubyAmount);
-      if (grandEl) grandEl.textContent = formatKs(v.grandTotal);
+      if (pgAmtEl) {
+        pgAmtEl.textContent = formatKs(v.pgAmount);
+        pgAmtEl.classList.toggle("is-active", v.pgQty > 0);
+        pgAmtEl.classList.toggle("is-empty", v.pgQty <= 0);
+      }
+      if (rubyAmtEl) {
+        rubyAmtEl.textContent = formatKs(v.rubyAmount);
+        rubyAmtEl.classList.toggle("is-active", v.rubyQty > 0);
+        rubyAmtEl.classList.toggle("is-empty", v.rubyQty <= 0);
+      }
+      const hasTotal = v.grandTotal > 0;
+      if (grandLblEl) {
+        grandLblEl.classList.toggle("is-active", hasTotal);
+        grandLblEl.classList.toggle("is-empty", !hasTotal);
+      }
+      if (grandEl) {
+        grandEl.textContent = formatKs(v.grandTotal);
+        grandEl.classList.toggle("is-active", hasTotal);
+        grandEl.classList.toggle("is-empty", !hasTotal);
+      }
     }
 
     pgInp.addEventListener("input", updateVoucher);
     rubyInp.addEventListener("input", updateVoucher);
+    pgInp.addEventListener("change", updateVoucher);
+    rubyInp.addEventListener("change", updateVoucher);
+    formEl._syncVoucherCalc = updateVoucher;
     updateVoucher();
   }
 
@@ -1718,10 +1866,10 @@
         <div class="shwo-field-wrap">
           <span class="shwo-label">${esc(field.label || "Channel")}</span>
           <input type="hidden" name="channelSelect" value="${esc(field.value || "CC")}">
-          <div id="shwoChannelBoxesWrap" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
+          <div id="shwoChannelBoxesWrap" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;">
             ${boxOptions.map(opt => {
               const isSelected = String(field.value || "CC").toUpperCase() === opt.value;
-              return `<button type="button" data-channel-box="${esc(opt.value)}" style="padding:7px 14px;border-radius:9px;font-size:13px;font-weight:800;cursor:pointer;transition:all 0.15s ease;color:${isSelected ? "#ffffff" : "#7dd3fc"};background:${isSelected ? "rgba(2,132,199,0.45)" : "rgba(14,165,233,0.10)"};border:1.5px solid ${isSelected ? "#38bdf8" : "rgba(56,189,248,0.45)"};">${esc(opt.label)}</button>`;
+              return `<button type="button" data-channel-box="${esc(opt.value)}" style="padding:5px 10px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;transition:all 0.15s ease;color:${isSelected ? "#ffffff" : "#7dd3fc"};background:${isSelected ? "rgba(2,132,199,0.45)" : "rgba(14,165,233,0.10)"};border:1.5px solid ${isSelected ? "#38bdf8" : "rgba(56,189,248,0.45)"};">${esc(opt.label)}</button>`;
             }).join("")}
           </div>
         </div>`;
@@ -1745,23 +1893,23 @@
         <div class="shwo-field-wrap">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
             <span class="shwo-label" style="margin:0;">${esc(field.label)}${field.required ? " *" : ""}</span>
-            <button class="shwo-btn secondary" type="button" id="shwoLocGpsBtn" style="padding:4px 10px;font-size:12px;">📍 GPS</button>
+            <button class="shwo-btn secondary" type="button" id="shwoLocGpsBtn" style="padding:3px 9px;font-size:11.5px;min-height:28px;">📍 GPS</button>
           </div>
-          <input class="shwo-field" name="${esc(field.name)}" id="${esc(field.id || "shwoLocationInput")}" type="text" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""} style="margin-top:6px;">
+          <input class="shwo-field" name="${esc(field.name)}" id="${esc(field.id || "shwoLocationInput")}" type="text" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""} style="margin-top:3px;">
           <span class="shwo-channel-auto-note" id="shwoLocGpsStatusNote">📍 GPS နှိပ်ပြီး Full-Screen မြေပုံဖြင့် နေရာမှတ်နိုင်သည်။</span>
         </div>`;
     }
     if (field.type === "addressGps") {
       return `
         <div class="shwo-field-wrap">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
             <span class="shwo-label" style="margin:0;">${esc(field.label)}${field.required ? " *" : ""}</span>
-            <div style="display:inline-flex;align-items:center;gap:6px;">
+            <div style="display:inline-flex;align-items:center;gap:5px;">
               ${field.showClearGps ? `<button class="shwo-clear-gps-btn" type="button" id="shwoClearGpsBtn">✕ Clear GPS</button>` : ""}
-              <button class="shwo-btn secondary" type="button" id="shwoGpsBtn" style="padding:4px 10px;font-size:12px;">📍 GPS</button>
+              <button class="shwo-btn secondary" type="button" id="shwoGpsBtn" style="padding:3px 9px;font-size:11.5px;min-height:28px;">📍 GPS</button>
             </div>
           </div>
-          <input class="shwo-field" name="${esc(field.name)}" id="${esc(field.id || "shwoAddressInput")}" type="text" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""} style="margin-top:6px;">
+          <input class="shwo-field" name="${esc(field.name)}" id="${esc(field.id || "shwoAddressInput")}" type="text" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""} style="margin-top:3px;">
           <span class="shwo-channel-auto-note" id="shwoGpsStatusNote">📍 GPS နှိပ်ပြီး Full-Screen မြေပုံပေါ်မှ Blue Dot နှင့် Pin မှတ်နိုင်သည်။</span>
         </div>`;
     }
@@ -2112,6 +2260,7 @@
     if (typeof onReady === "function") onReady(formEl, screen);
     formEl.addEventListener("submit", event => {
       event.preventDefault();
+      if (typeof formEl._syncVoucherCalc === "function") formEl._syncVoucherCalc();
       onSave(Object.fromEntries(new FormData(event.currentTarget).entries()));
     });
   }
@@ -2158,6 +2307,13 @@
     }
   }
 
+  function clearOutletPgRubyFields(outlet) {
+    if (!outlet || typeof outlet !== "object") return false;
+    outlet.pg = "";
+    outlet.ruby = "";
+    return true;
+  }
+
   async function resetLocationPgRuby(locationId) {
     const data = ensureStructure(loadData());
     const area = data.areas[NS.state.currentArea];
@@ -2173,12 +2329,7 @@
     );
     if (!ok) return;
 
-    outlets.forEach(outlet => {
-      if (outlet && typeof outlet === "object") {
-        outlet.pg = "";
-        outlet.ruby = "";
-      }
-    });
+    outlets.forEach(outlet => clearOutletPgRubyFields(outlet));
 
     if (saveData(data)) {
       renderOutlets(locationId, false);
@@ -2202,23 +2353,21 @@
     area.ways.forEach(way => {
       ensureWayLocations(way).forEach(loc => {
         if (!Array.isArray(loc.outlets)) return;
-        loc.outlets.forEach(outlet => {
-          if (outlet && typeof outlet === "object") {
-            outlet.pg = "";
-            outlet.ruby = "";
-          }
-        });
+        loc.outlets.forEach(outlet => clearOutletPgRubyFields(outlet));
       });
     });
 
     if (saveData(data)) {
       renderWays(areaCode, false);
-      showNeonCard(`${areaCode} Area PG & Ruby ကို 0 ပြန်လုပ်ပြီးပါပြီ`, "PG: 0 | Ruby: 0 | Total: 0", "cyan");
+      showNeonCard(`${areaCode} Area PG & Ruby ကို 0 ပြန်လုပ်ပြီးပါပြီ`, "PG: 0 | Ruby: 0", "cyan");
     }
   }
 
   function clearVisitOnlyFields(outlet) {
     if (!outlet || typeof outlet !== "object") return false;
+    if (typeof clearOutletVisitFields === "function") {
+      clearOutletVisitFields(outlet);
+    }
     outlet.visitDate = "";
     outlet.visited = false;
     outlet.pg = "";
