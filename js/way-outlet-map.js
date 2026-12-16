@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet Map & GPS (v3.2 Modular) */
+/* SH Sales Rep Pro — Way & Outlet Map & GPS (v3.3 Modular) */
 (function () {
   "use strict";
 
@@ -8,8 +8,18 @@
     loadData,
     saveData,
     ensureStructure,
+    ensureWayLocations,
     getCurrentLocationObj
   } = NS;
+
+  const ROUTE_MARKER_COLORS = [
+    "#22d3ee",
+    "#facc15",
+    "#34d399",
+    "#c084fc",
+    "#fb7185",
+    "#60a5fa"
+  ];
 
   function parseLatLngFromText(text) {
     const str = String(text || "");
@@ -124,7 +134,185 @@
     return `GPS: ${shortCoord}`;
   }
 
+  function closeAreaRouteMapModal() {
+    const existing = document.getElementById("shwoAreaRouteMapModal");
+    if (existing) {
+      if (existing._routeMapInstance) {
+        try { existing._routeMapInstance.remove(); } catch (e) {}
+      }
+      existing.remove();
+    }
+  }
+
+  function openAreaRouteMap(locationId) {
+    closeAreaRouteMapModal();
+
+    if (typeof L === "undefined") {
+      NS.showNeonCard("မြေပုံ Library မပွင့်သေးပါ", "Internet / VPN စစ်ပြီး ထပ်စမ်းပါ", "warn");
+      return;
+    }
+
+    const data = ensureStructure(loadData());
+    const areaCode = NS.state.currentArea;
+    const area = data.areas && data.areas[areaCode];
+    const way = area && Array.isArray(area.ways)
+      ? area.ways.find(w => w && w.id === NS.state.currentWayId)
+      : null;
+    const loc = way
+      ? ensureWayLocations(way).find(l => l && l.id === locationId)
+      : null;
+
+    if (!loc) {
+      NS.showNeonCard("Area ရှာမတွေ့ပါ", "", "warn");
+      return;
+    }
+
+    const outlets = Array.isArray(loc.outlets) ? loc.outlets : [];
+    const mappedPoints = [];
+    const unmappedNames = [];
+
+    outlets.forEach((outlet, idx) => {
+      const orderNum = idx + 1;
+      const coords = getOutletCoords(outlet);
+      const color = ROUTE_MARKER_COLORS[idx % ROUTE_MARKER_COLORS.length];
+      if (coords) {
+        mappedPoints.push({
+          orderNum,
+          color,
+          name: outlet.name || `Outlet #${orderNum}`,
+          channel: String(outlet.channel || "").trim().toUpperCase(),
+          lat: coords.lat,
+          lng: coords.lng
+        });
+      } else {
+        unmappedNames.push(`#${orderNum} ${outlet.name || "Outlet"}`);
+      }
+    });
+
+    if (!mappedPoints.length) {
+      NS.showNeonCard(
+        `"${loc.name}" ထဲတွင် GPS မှတ်ထားသော ဆိုင်မရှိသေးပါ`,
+        "Outlet များကို Edit (✎) ထဲမှ 📍 GPS ဖြင့် နေရာမှတ်ပါ",
+        "warn"
+      );
+      return;
+    }
+
+    const root = NS.getRoot ? NS.getRoot() : document.body;
+    const container = root || document.body;
+
+    const modal = document.createElement("div");
+    modal.id = "shwoAreaRouteMapModal";
+    modal.className = "shwo-modal-backdrop";
+    modal.style.zIndex = "99990";
+    modal.innerHTML = `
+      <div class="shwo-modal-card" style="max-width:720px;width:96%;max-height:90vh;display:flex;flex-direction:column;padding:12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <div style="min-width:0;">
+            <h4 class="shwo-modal-title" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🗺 ${esc(loc.name)} · ROUTE MAP</h4>
+            <div class="shwo-muted" style="font-size:11px;margin-top:2px;">
+              ${esc(way.name)} · GPS ရှိ ${mappedPoints.length} / ${outlets.length} ဆိုင် · Route: ${mappedPoints.map(p => p.orderNum).join(" → ")}
+            </div>
+          </div>
+          <button type="button" class="shwo-icon-btn" id="shwoCloseAreaRouteBtn" aria-label="Close Route Map">✕</button>
+        </div>
+
+        <div id="shwoAreaRouteCanvas" style="width:100%;height:340px;border-radius:12px;overflow:hidden;border:1px solid rgba(56,189,248,0.55);background:#07192f;"></div>
+
+        ${unmappedNames.length ? `
+          <div style="margin-top:8px;padding:6px 9px;border-radius:9px;background:rgba(250,204,21,0.10);border:1px solid rgba(250,204,21,0.35);font-size:11px;color:#fde047;">
+            GPS မရှိသေးသောဆိုင် (${unmappedNames.length}): ${esc(unmappedNames.join(", "))}
+          </div>
+        ` : ""}
+
+        <div id="shwoAreaRouteStopList" style="margin-top:9px;overflow-y:auto;max-height:145px;display:flex;flex-direction:column;gap:5px;padding-right:2px;">
+          ${mappedPoints.map(pt => `
+            <button type="button" data-focus-stop="${pt.orderNum}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 9px;border-radius:9px;border:1px solid rgba(56,189,248,0.32);background:rgba(8,26,50,0.92);color:#e2e8f0;font-size:12px;font-weight:750;text-align:left;cursor:pointer;">
+              <span style="display:inline-flex;align-items:center;gap:7px;min-width:0;">
+                <span style="display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:7px;background:${pt.color};color:#04101e;font-weight:900;font-size:11px;">${pt.orderNum}</span>
+                <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(pt.name)}</span>
+                ${pt.channel ? `<small style="color:#7dd3fc;font-weight:800;">[${esc(pt.channel)}]</small>` : ""}
+              </span>
+              <span style="font-size:10.5px;color:#94a3b8;white-space:nowrap;">${esc(formatCoordShort(pt.lat, pt.lng))}</span>
+            </button>
+          `).join("")}
+        </div>
+      </div>
+    `;
+
+    container.appendChild(modal);
+
+    const routeMap = L.map("shwoAreaRouteCanvas", {
+      zoomControl: true,
+      attributionControl: true
+    });
+    modal._routeMapInstance = routeMap;
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap"
+    }).addTo(routeMap);
+
+    const latLngs = mappedPoints.map(pt => [pt.lat, pt.lng]);
+
+    if (latLngs.length >= 2) {
+      L.polyline(latLngs, {
+        color: "#38bdf8",
+        weight: 4,
+        opacity: 0.9,
+        dashArray: "8, 6"
+      }).addTo(routeMap);
+    }
+
+    const stopMarkersByNum = new Map();
+
+    mappedPoints.forEach(pt => {
+      const iconHtml = `
+        <div style="display:inline-flex;align-items:center;gap:5px;transform:translate(-12px,-14px);white-space:nowrap;">
+          <span style="display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:${pt.color};color:#04101e;font-weight:900;font-size:12px;border:2px solid #ffffff;box-shadow:0 3px 10px rgba(0,0,0,0.55);">${pt.orderNum}</span>
+          <span style="padding:2px 7px;border-radius:7px;background:rgba(4,16,32,0.92);color:#f8fafc;border:1px solid ${pt.color};font-size:11px;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,0.5);max-width:140px;overflow:hidden;text-overflow:ellipsis;">${esc(pt.name)}</span>
+        </div>
+      `;
+      const markerIcon = L.divIcon({
+        className: "shwo-area-route-pin-wrap",
+        html: iconHtml,
+        iconSize: [160, 28],
+        iconAnchor: [12, 14]
+      });
+
+      const marker = L.marker([pt.lat, pt.lng], { icon: markerIcon }).addTo(routeMap);
+      marker.bindPopup(`<strong>#${pt.orderNum} ${esc(pt.name)}</strong><br><small>${esc(formatCoordShort(pt.lat, pt.lng))}</small>`);
+      stopMarkersByNum.set(pt.orderNum, { marker, pt });
+    });
+
+    if (latLngs.length === 1) {
+      routeMap.setView(latLngs[0], 17);
+    } else {
+      routeMap.fitBounds(L.latLngBounds(latLngs), { padding: [34, 34] });
+    }
+
+    setTimeout(() => {
+      try { routeMap.invalidateSize(); } catch (e) {}
+    }, 120);
+
+    modal.querySelector("#shwoAreaRouteStopList").addEventListener("click", ev => {
+      const stopBtn = ev.target.closest("[data-focus-stop]");
+      if (!stopBtn) return;
+      const num = parseInt(stopBtn.dataset.focusStop, 10);
+      const entry = stopMarkersByNum.get(num);
+      if (!entry) return;
+      routeMap.setView([entry.pt.lat, entry.pt.lng], 17, { animate: true });
+      entry.marker.openPopup();
+    });
+
+    modal.querySelector("#shwoCloseAreaRouteBtn").addEventListener("click", closeAreaRouteMapModal);
+    modal.addEventListener("click", ev => {
+      if (ev.target === modal) closeAreaRouteMapModal();
+    });
+  }
+
   function closeFullScreenMap() {
+    closeAreaRouteMapModal();
     const session = NS.state.activeMapSession;
     if (session) {
       if (session.watchId != null && navigator.geolocation && navigator.geolocation.clearWatch) {
@@ -535,6 +723,8 @@
     formatCoordShort,
     getOutletCoords,
     reverseGeocodePlace,
+    openAreaRouteMap,
+    closeAreaRouteMapModal,
     closeFullScreenMap,
     openFullScreenMapPicker,
     openOutletOnMap,
