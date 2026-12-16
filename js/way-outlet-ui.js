@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet UI, Position Reorder & Forms (v3.4 Modular) */
+/* SH Sales Rep Pro — Way & Outlet UI, Position Reorder & Forms (v3.5 Modular) */
 (function () {
   "use strict";
 
@@ -39,6 +39,15 @@
 
   const PG_UNIT_PRICE = 26200;
   const RUBY_UNIT_PRICE = 28200;
+  const LOGO_SRC = "./logo.png";
+
+  function renderHeaderBrandLogoHtml() {
+    return `
+      <span class="shwo-header-logo-box" aria-hidden="true">
+        <img src="${esc(LOGO_SRC)}" alt="SH Sales Rep Logo" class="shwo-header-logo-img" onerror="this.style.display='none';this.nextElementSibling.style.display='grid';">
+        <span class="shwo-header-logo-fallback" style="display:none;">♛</span>
+      </span>`;
+  }
 
   const NEON_BADGE_PALETTES = [
     { bg: "rgba(34, 211, 238, 0.16)", border: "rgba(34, 211, 238, 0.72)", color: "#67e8f9", glow: "rgba(34, 211, 238, 0.28)" },
@@ -463,6 +472,31 @@
         margin-bottom: 8px !important;
         border-radius: 13px !important;
       }
+      #shWayOutletView .shwo-header-logo-box {
+        width: 36px;
+        height: 36px;
+        flex: 0 0 36px;
+        border-radius: 10px;
+        border: 1.5px solid rgba(56, 189, 248, 0.72);
+        background: linear-gradient(155deg, rgba(16, 52, 92, 0.96), rgba(6, 20, 42, 0.99));
+        box-shadow: 0 0 12px rgba(56, 189, 248, 0.28), inset 0 1px 0 rgba(186, 230, 253, 0.35);
+        display: inline-grid;
+        place-items: center;
+        overflow: hidden;
+      }
+      #shWayOutletView .shwo-header-logo-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      #shWayOutletView .shwo-header-logo-fallback {
+        width: 100%;
+        height: 100%;
+        place-items: center;
+        font-size: 16px;
+        color: #fde047;
+      }
       #shWayOutletView .shwo-title {
         font-size: clamp(12.5px, 4.2vw, 17px) !important;
         line-height: 1.22 !important;
@@ -531,6 +565,10 @@
         justify-content: space-between !important;
         gap: 6px !important;
         padding: 9px 9px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        overflow: hidden !important;
       }
       #shWayOutletView .shwo-location-main {
         flex: 1 1 auto !important;
@@ -542,6 +580,7 @@
         align-items: center !important;
         gap: 6px !important;
         min-width: 0 !important;
+        overflow: hidden !important;
       }
       #shWayOutletView .shwo-area-order-pill {
         flex: 0 0 auto;
@@ -558,6 +597,8 @@
       }
       #shWayOutletView .shwo-location-main strong.shwo-area-name-single {
         display: block !important;
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
         white-space: nowrap !important;
         overflow: hidden !important;
         text-overflow: ellipsis !important;
@@ -577,6 +618,7 @@
         align-items: center !important;
         gap: 4px !important;
         flex: 0 0 auto !important;
+        margin-left: auto !important;
       }
       #shWayOutletView .shwo-area-actions .shwo-icon-btn {
         width: 27px !important;
@@ -585,6 +627,7 @@
         font-size: 12px !important;
         padding: 0 !important;
         border-radius: 8px !important;
+        flex: 0 0 27px !important;
       }
 
       /* Compact Boxed Voucher Breakdown (PG Yellow / Ruby Red / Grand Total Blue) */
@@ -1378,6 +1421,9 @@
     root.innerHTML = `
       <div class="shwo-shell">
         <header class="shwo-header">
+          <div class="shwo-header-leading">
+            ${renderHeaderBrandLogoHtml()}
+          </div>
           <div class="shwo-brand">
             <h2 class="shwo-title">♛ WAY &amp; OUTLET MANAGEMENT</h2>
             <p class="shwo-subtitle">SH Sales Rep Pro · Offline Route &amp; Stock</p>
@@ -1421,7 +1467,6 @@
     const data = ensureStructure(loadData());
     const area = data.areas[areaCode];
     const areaSummary = summarizeArea(data, areaCode);
-    const isWayCardClean = areaCode === "O";
     const root = getRoot();
     if (!root) return;
     root.innerHTML = `
@@ -1449,7 +1494,7 @@
                 <button class="shwo-route-card" type="button" data-way="${esc(way.id)}">
                   <span class="shwo-route-code">${esc(way.name)}</span>
                   <span class="shwo-route-count">${ws.locCount} Areas · ${ws.totalCount} Outlets</span>
-                  ${isWayCardClean ? "" : `<span class="shwo-route-count" style="font-weight:700;">${formatBrandOnlyHtml(ws)}</span>`}
+                  <span class="shwo-route-count" style="font-weight:700;">${formatBrandOnlyHtml(ws)}</span>
                   <span class="shwo-arrow">›</span>
                 </button>`;
               }).join("")}
