@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet Stock & History (v3.2 Modular) */
+/* SH Sales Rep Pro — Way & Outlet Stock & History (v3.3 Modular) */
 (function () {
   "use strict";
 
@@ -27,6 +27,45 @@
   } = NS;
 
   let activeScopeMenuEl = null;
+
+  function ensureStockResultBoxStyles() {
+    if (document.getElementById("shwoStockResultBoxStyle")) return;
+    const style = document.createElement("style");
+    style.id = "shwoStockResultBoxStyle";
+    style.textContent = `
+      #shWayOutletView .shwo-mini-rem {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        min-width: 56px;
+        height: 34px !important;
+        padding: 0 7px !important;
+        border-radius: 8px !important;
+        background: rgba(2, 12, 26, 0.78) !important;
+        border: 1px solid rgba(56, 189, 248, 0.42) !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        font-size: 14px !important;
+        font-weight: 900 !important;
+        text-align: center !important;
+        white-space: nowrap !important;
+        line-height: 1 !important;
+      }
+      #shWayOutletView .shwo-stock-card.tone-redemp .shwo-mini-rem {
+        border-color: rgba(192, 132, 252, 0.58) !important;
+        background: rgba(34, 14, 52, 0.72) !important;
+      }
+      #shWayOutletView .shwo-stock-card.tone-foc .shwo-mini-rem {
+        border-color: rgba(52, 211, 153, 0.58) !important;
+        background: rgba(10, 42, 33, 0.72) !important;
+      }
+      #shWayOutletView .shwo-mini-rem.is-negative {
+        border-color: rgba(244, 63, 94, 0.75) !important;
+        background: rgba(76, 10, 28, 0.72) !important;
+        color: #f43f5e !important;
+      }
+    `;
+    document.head.appendChild(style);
+  }
 
   function getScopeLabel(scopeVal) {
     const clean = String(scopeVal || "ALL").trim().toUpperCase();
@@ -226,6 +265,7 @@
   }
 
   function refreshLiveStockCardDOM() {
+    ensureStockResultBoxStyles();
     const root = getRoot();
     if (!root) return;
     const panel = root.querySelector("#shwoLiveStockTracker");
@@ -264,6 +304,7 @@
   }
 
   function renderLiveStockTrackerHtml(data) {
+    ensureStockResultBoxStyles();
     const stock = loadStockState();
     const m = computeStockMetrics(data, stock);
     const activeScope = String(stock.wayScope || "ALL").trim().toUpperCase();
