@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet Core (v3.2 Modular) */
+/* SH Sales Rep Pro — Way & Outlet Core (v3.3 Modular) */
 (function () {
   "use strict";
 
@@ -51,7 +51,8 @@
     viewStack: [],
     historyDbPromise: null,
     activeMapSession: null,
-    editorOpen: false
+    editorOpen: false,
+    preserveOutletScrollTop: null
   };
 
   const $ = (selector, root) => (root || document).querySelector(selector);
@@ -70,6 +71,45 @@
     return document.getElementById(ROOT_ID);
   }
 
+  function captureOutletScrollPosition() {
+    const root = getRoot();
+    if (!root) return null;
+    const listEl = root.querySelector("#shwoOutletList");
+    const scrollArea = root.querySelector(".shwo-scroll-area");
+    const pos = {
+      listTop: listEl ? listEl.scrollTop : 0,
+      areaTop: scrollArea ? scrollArea.scrollTop : 0,
+      winY: window.scrollY || window.pageYOffset || 0
+    };
+    NS.state.preserveOutletScrollTop = pos;
+    return pos;
+  }
+
+  function restoreOutletScrollPosition(savedPos) {
+    const pos = savedPos || NS.state.preserveOutletScrollTop;
+    NS.state.preserveOutletScrollTop = null;
+    if (!pos) return;
+    const applyScroll = () => {
+      const root = getRoot();
+      if (!root) return;
+      const listEl = root.querySelector("#shwoOutletList");
+      const scrollArea = root.querySelector(".shwo-scroll-area");
+      if (listEl && typeof pos.listTop === "number") {
+        listEl.scrollTop = pos.listTop;
+      }
+      if (scrollArea && typeof pos.areaTop === "number") {
+        scrollArea.scrollTop = pos.areaTop;
+      }
+      if (typeof pos.winY === "number" && pos.winY > 0) {
+        try { window.scrollTo(0, pos.winY); } catch (e) {}
+      }
+    };
+    requestAnimationFrame(() => {
+      applyScroll();
+      requestAnimationFrame(applyScroll);
+    });
+  }
+
   function getTodayDateString() {
     const now = new Date();
     const y = now.getFullYear();
@@ -80,7 +120,7 @@
 
   function parseNumericQty(val) {
     if (val === undefined || val === null) return 0;
-    const str = String(val).trim();
+    const str = String(val).replace(/,/g, "").trim();
     if (!str) return 0;
     const num = parseFloat(str);
     return Number.isNaN(num) ? 0 : num;
@@ -94,7 +134,7 @@
 
   function hasPositiveQty(val) {
     if (val === undefined || val === null) return false;
-    const str = String(val).trim();
+    const str = String(val).replace(/,/g, "").trim();
     if (!str) return false;
     const num = parseFloat(str);
     return !Number.isNaN(num) && num > 0;
@@ -394,7 +434,6 @@
     outlet.visitDate = "";
     outlet.pg = "";
     outlet.ruby = "";
-    outlet.notes = "";
     return true;
   }
 
@@ -834,6 +873,8 @@
   Object.assign(NS, {
     makeId,
     getRoot,
+    captureOutletScrollPosition,
+    restoreOutletScrollPosition,
     getTodayDateString,
     parseNumericQty,
     formatCleanNumber,
