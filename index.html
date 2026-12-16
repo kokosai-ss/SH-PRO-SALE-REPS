@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#040d1b">
-<title>SH Sale Rep Pro</title>
+<title>SH Sales Rep Pro</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="stylesheet" href="./css/way-outlet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -359,12 +359,39 @@ body{
 }
 .sales-header-row{
  display:grid;
- grid-template-columns:1fr auto 1fr;
+ grid-template-columns:auto 1fr auto;
  align-items:center;
- gap:6px;
+ gap:8px;
 }
-.sales-header-spacer{
- min-width:0;
+.sales-header-logo-box{
+ justify-self:start;
+ width:38px;
+ height:38px;
+ border-radius:11px;
+ overflow:hidden;
+ display:grid;
+ place-items:center;
+ background:linear-gradient(145deg, rgba(255, 212, 71, 0.18), rgba(56, 189, 248, 0.16));
+ border:1px solid rgba(255, 212, 71, 0.52);
+ box-shadow:
+  0 0 10px rgba(56, 189, 248, 0.22),
+  inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+.sales-header-logo-img{
+ width:100%;
+ height:100%;
+ object-fit:cover;
+ display:block;
+}
+.sales-header-logo-fallback{
+ width:100%;
+ height:100%;
+ place-items:center;
+ font-size:13px;
+ font-weight:900;
+ letter-spacing:0.5px;
+ color:#ffd447;
+ text-shadow:0 0 8px rgba(255, 212, 71, 0.4);
 }
 .saved-toggle{
  justify-self:end;
@@ -381,16 +408,18 @@ body{
 .saved-toggle:active{
  transform:scale(0.97);
 }
-header{text-align:center;margin:0}
+header{text-align:center;margin:0;min-width:0}
 header h1{
  background:linear-gradient(180deg, #fff4b8 0%, #f5c828 55%, #d69415 100%);
  -webkit-background-clip:text;
  -webkit-text-fill-color:transparent;
  filter:drop-shadow(0 0 8px rgba(245, 200, 40, 0.18));
- font-size:20px;font-weight:800;letter-spacing:0.4px;margin:0;white-space:nowrap;
+ font-size:clamp(15px, 4.4vw, 20px);font-weight:800;letter-spacing:0.4px;margin:0;white-space:nowrap;
+ overflow:hidden;text-overflow:ellipsis;
 }
 header p{
- color:#8ecae6;font-size:10px;letter-spacing:1.2px;margin:2px 0 0;font-weight:600;white-space:nowrap;
+ color:#8ecae6;font-size:9.5px;letter-spacing:1px;margin:2px 0 0;font-weight:600;white-space:nowrap;
+ overflow:hidden;text-overflow:ellipsis;
 }
 .date{
  color:#7ce8ff;font-size:11.5px;font-weight:700;text-align:center;margin:5px 0 0;
@@ -727,8 +756,9 @@ footer{
 
 @media(max-width:350px){
  #salesRepPage{padding:7px 7px 8px}
- header h1{font-size:17.5px}
- header p{font-size:9px;letter-spacing:0.6px}
+ .sales-header-logo-box{width:32px;height:32px;border-radius:9px}
+ header h1{font-size:15px}
+ header p{font-size:8.5px;letter-spacing:0.5px}
  .saved-toggle{padding:4px 8px;font-size:10px}
  .products{gap:5px}
  .card{padding:8px}
@@ -867,7 +897,10 @@ footer{
 <main id="salesRepPage">
  <div class="sales-locked-header">
   <div class="sales-header-row">
-   <div class="sales-header-spacer"></div>
+   <div class="sales-header-logo-box" title="SH Sale Rep Pro">
+    <img src="./Logo.png" alt="SH Logo" class="sales-header-logo-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';">
+    <span class="sales-header-logo-fallback" style="display:none;">SH</span>
+   </div>
    <header>
     <h1>SH SALE REP PRO</h1>
     <p>SALES &amp; CASH RECONCILIATION</p>
