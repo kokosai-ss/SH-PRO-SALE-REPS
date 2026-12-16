@@ -484,7 +484,11 @@
       wayScope: current.wayScope || "ALL"
     };
     saveStockState(fresh);
-    if (typeof NS.renderHome === "function") NS.renderHome(false);
+    if (NS.state && NS.state.viewStack && NS.state.viewStack[NS.state.viewStack.length - 1]?.type === "stock" && typeof NS.renderStockView === "function") {
+      NS.renderStockView(false);
+    } else if (typeof NS.renderHome === "function") {
+      NS.renderHome(false);
+    }
     NS.showNeonCard("Stock Tracker ကို Reset လုပ်ပြီးပါပြီ", "အသစ် ပြန်ထည့်နိုင်ပါပြီ", "cyan");
   }
 
