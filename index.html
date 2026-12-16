@@ -40,7 +40,7 @@ body{
  padding-bottom:62px;
 }
 
-/* SH SALES REP PRO — ROYAL NEON SPLASH (REFERENCE MATCH) */
+/* SH SALES REP PRO — ROYAL NEON SPLASH */
 #splashScreen{
  position:fixed;
  inset:0;
@@ -49,7 +49,7 @@ body{
  flex-direction:column;
  align-items:center;
  justify-content:space-between;
- padding:22px 18px calc(22px + env(safe-area-inset-bottom));
+ padding:22px 18px calc(20px + env(safe-area-inset-bottom));
  overflow:hidden;
  background:#030c22 url('./background.jpg') center center / cover no-repeat;
  transition:opacity .25s ease;
@@ -60,12 +60,12 @@ body{
  position:absolute;
  inset:0;
  background:
-  radial-gradient(circle at 50% 24%, rgba(120, 235, 255, 0.24), transparent 36%),
-  radial-gradient(circle at 50% 88%, rgba(0, 190, 255, 0.20), transparent 52%),
+  radial-gradient(circle at 50% 24%, rgba(120, 235, 255, 0.22), transparent 38%),
+  radial-gradient(circle at 50% 88%, rgba(0, 195, 255, 0.18), transparent 54%),
   linear-gradient(180deg,
    rgba(2, 10, 28, 0.04) 0%,
    rgba(2, 12, 34, 0.08) 52%,
-   rgba(2, 14, 38, 0.24) 100%);
+   rgba(2, 14, 38, 0.22) 100%);
  z-index:0;
  pointer-events:none;
 }
@@ -84,20 +84,22 @@ body{
  flex-direction:column;
  align-items:center;
  text-align:center;
- padding-top:1.5vh;
+ padding-top:1.2vh;
 }
 
 .splash-logo-wrap{
  position:relative;
+ width:min(70vw, 295px);
+ aspect-ratio:1;
  display:flex;
  align-items:center;
  justify-content:center;
- width:min(74vw, 310px);
+ margin-bottom:4px;
 }
 
 .splash-top-flare{
  position:absolute;
- top:-14px;
+ top:-12px;
  left:50%;
  transform:translateX(-50%);
  width:210px;
@@ -109,32 +111,33 @@ body{
 
 .splash-logo{
  width:100%;
- height:auto;
+ height:100%;
  object-fit:contain;
  position:relative;
  z-index:2;
  filter:
-  drop-shadow(0 0 14px rgba(0, 195, 255, 0.85))
-  drop-shadow(0 0 28px rgba(0, 110, 255, 0.55))
-  drop-shadow(0 8px 16px rgba(0, 0, 0, 0.65));
+  drop-shadow(0 0 14px rgba(0, 195, 255, 0.88))
+  drop-shadow(0 0 28px rgba(0, 110, 255, 0.6))
+  drop-shadow(0 8px 16px rgba(0, 0, 0, 0.72));
 }
 
 .splash-title{
- margin:6px 0 0;
+ margin:4px 0 0;
  font-family:'Orbitron', 'Pyidaungsu', sans-serif;
  font-size:clamp(21px, 6.2vw, 30px);
  font-weight:900;
  font-style:italic;
- letter-spacing:0.8px;
- line-height:1.1;
- background:linear-gradient(180deg, #fff7b2 0%, #ffd53d 48%, #f09c00 100%);
+ letter-spacing:0.9px;
+ line-height:1.12;
+ white-space:nowrap;
+ background:linear-gradient(180deg, #fff8b8 0%, #ffd638 48%, #eb9600 100%);
  -webkit-background-clip:text;
  -webkit-text-fill-color:transparent;
- -webkit-text-stroke:0.9px rgba(45, 20, 0, 0.85);
+ -webkit-text-stroke:0.9px rgba(55, 24, 0, 0.85);
  filter:
   drop-shadow(0 2px 0 #4d2200)
-  drop-shadow(0 5px 10px rgba(0, 0, 0, 0.85))
-  drop-shadow(0 0 12px rgba(255, 205, 35, 0.55));
+  drop-shadow(0 5px 10px rgba(0, 0, 0, 0.88))
+  drop-shadow(0 0 12px rgba(255, 205, 35, 0.58));
 }
 
 .splash-subtitle-row{
@@ -144,11 +147,12 @@ body{
  justify-content:center;
  gap:8px;
  width:100%;
- max-width:350px;
+ max-width:355px;
 }
 
 .splash-subtitle-line{
  flex:1;
+ max-width:68px;
  height:1.5px;
  background:linear-gradient(90deg, rgba(255, 205, 50, 0), rgba(255, 215, 70, 0.95));
  box-shadow:0 0 6px rgba(255, 205, 50, 0.7);
@@ -171,7 +175,7 @@ body{
 }
 
 .splash-tagline-wrap{
- margin-top:10px;
+ margin-top:9px;
  display:flex;
  flex-direction:column;
  align-items:center;
@@ -207,7 +211,7 @@ body{
  display:grid;
  grid-template-columns:repeat(3, 1fr);
  gap:10px;
- margin:6px 0 12px;
+ margin:4px 0 10px;
 }
 
 .splash-feature{
@@ -254,7 +258,7 @@ body{
  position:relative;
  z-index:2;
  width:100%;
- max-width:390px;
+ max-width:380px;
  display:flex;
  flex-direction:column;
  align-items:center;
@@ -267,26 +271,27 @@ body{
 .splash-continue-btn{
  position:relative;
  width:100%;
- padding:13px 20px;
+ min-height:54px;
+ padding:12px 20px;
  border-radius:999px;
- border:2px solid #ffe066;
- background:linear-gradient(180deg, #0b7be6 0%, #05399c 55%, #032266 100%);
+ border:2px solid #ffe47a;
+ background:linear-gradient(180deg, #078ff0 0%, #0754c9 55%, #03266c 100%);
  color:#ffffff;
  font-family:'Orbitron', 'Pyidaungsu', sans-serif;
- font-size:clamp(16px, 4.6vw, 20px);
+ font-size:clamp(16px, 4.6vw, 19px);
  font-weight:900;
  font-style:italic;
- letter-spacing:1.6px;
+ letter-spacing:1.8px;
  cursor:pointer;
  display:flex;
  align-items:center;
  justify-content:space-between;
  box-shadow:
-  0 0 0 2px rgba(0, 225, 255, 0.78),
-  0 0 16px rgba(0, 205, 255, 0.85),
-  0 0 28px rgba(255, 195, 35, 0.55),
-  0 6px 16px rgba(0, 0, 0, 0.75),
-  inset 0 2px 6px rgba(255, 255, 255, 0.35);
+  0 0 0 2px rgba(0, 205, 255, 0.72),
+  0 0 16px rgba(0, 195, 255, 0.88),
+  0 0 28px rgba(255, 195, 35, 0.45),
+  inset 0 2px 7px rgba(255, 255, 255, 0.38),
+  0 7px 18px rgba(0, 0, 0, 0.72);
  text-shadow:
   0 2px 4px rgba(0, 0, 0, 0.85),
   0 0 10px rgba(140, 235, 255, 0.65);
@@ -304,7 +309,7 @@ body{
  display:inline-flex;
  align-items:center;
  justify-content:center;
- filter:drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7));
+ filter:drop-shadow(0 1px 3px rgba(0, 0, 0, 0.75));
 }
 
 .splash-btn-label{
@@ -315,9 +320,9 @@ body{
 .splash-btn-arrows{
  font-style:normal;
  font-weight:900;
- font-size:18px;
+ font-size:20px;
  letter-spacing:-2px;
- color:#ffd94a;
+ color:#ffe16a;
  text-shadow:0 0 8px rgba(255, 210, 50, 0.85);
  flex:0 0 auto;
 }
@@ -328,12 +333,12 @@ body{
  display:flex;
  align-items:center;
  justify-content:center;
- gap:8px;
+ gap:9px;
 }
 
 .splash-version-line{
  flex:1;
- max-width:95px;
+ max-width:85px;
  height:1px;
  background:linear-gradient(90deg, rgba(0, 225, 255, 0), rgba(110, 235, 255, 0.85));
  box-shadow:0 0 6px rgba(0, 210, 255, 0.75);
@@ -344,7 +349,7 @@ body{
 }
 
 .splash-version{
- color:#c9f3ff;
+ color:#c9f5ff;
  font-size:10px;
  font-weight:800;
  letter-spacing:1.1px;
@@ -356,11 +361,12 @@ body{
 
 @media(max-height:720px){
  #splashScreen{padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
- .splash-logo-wrap{width:min(58vw, 220px)}
- .splash-title{margin-top:4px;font-size:20px}
+ .splash-logo-wrap{width:min(54vw, 205px);margin-bottom:2px}
+ .splash-title{margin-top:3px;font-size:20px}
+ .splash-tagline-wrap{margin-top:6px}
  .splash-tagline{font-size:32px}
  .splash-hex-badge{width:52px;height:52px;margin-bottom:4px}
- .splash-continue-btn{padding:11px 16px;font-size:16px}
+ .splash-continue-btn{min-height:48px;padding:10px 16px;font-size:16px}
  .splash-version-row{margin-top:8px}
 }
 
@@ -811,12 +817,12 @@ footer{
   <div class="splash-tagline-wrap">
    <div class="splash-tagline">Grow Together...</div>
    <svg class="splash-tagline-swoosh" viewBox="0 0 220 14" fill="none" aria-hidden="true">
-    <path d="M12 11C68 3 152 2 208 8C154 5 72 7 12 11Z" fill="url(#swooshGold)"/>
+    <path d="M12 11C68 3 152 2 208 8C154 5 72 7 12 11Z" fill="url(#splashGold)"/>
     <defs>
-     <linearGradient id="swooshGold" x1="12" y1="0" x2="208" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ffd230" stop-opacity="0.15"/>
-      <stop offset="50%" stop-color="#ffe97d" stop-opacity="1"/>
-      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.25"/>
+     <linearGradient id="splashGold" x1="12" y1="0" x2="208" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffd230" stop-opacity=".15"/>
+      <stop offset="50%" stop-color="#ffe97d"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity=".25"/>
      </linearGradient>
     </defs>
    </svg>
@@ -845,7 +851,6 @@ footer{
      </defs>
      <polygon points="50,4 92,27 92,73 50,96 8,73 8,27" fill="url(#hexOuterCyan)"/>
      <polygon points="50,10 86,30 86,70 50,90 14,70 14,30" fill="url(#hexInnerBg)" stroke="#7aeaff" stroke-width="1.8"/>
-     <!-- Bar chart + upward trend arrow -->
      <rect x="29" y="54" width="9" height="17" rx="1.5" fill="url(#goldIconGrad)"/>
      <rect x="43" y="45" width="9" height="26" rx="1.5" fill="url(#goldIconGrad)"/>
      <rect x="57" y="50" width="9" height="21" rx="1.5" fill="url(#goldIconGrad)"/>
@@ -861,7 +866,6 @@ footer{
     <svg class="splash-hex-svg" viewBox="0 0 100 100" fill="none">
      <polygon points="50,4 92,27 92,73 50,96 8,73 8,27" fill="url(#hexOuterCyan)"/>
      <polygon points="50,10 86,30 86,70 50,90 14,70 14,30" fill="url(#hexInnerBg)" stroke="#7aeaff" stroke-width="1.8"/>
-     <!-- Location pin -->
      <path d="M50 23C38.4 23 29 32.1 29 43.4C29 57.5 50 76 50 76C50 76 71 57.5 71 43.4C71 32.1 61.6 23 50 23Z" fill="url(#goldIconGrad)" stroke="#421d00" stroke-width="2"/>
      <circle cx="50" cy="43" r="8.5" fill="#061938" stroke="url(#goldIconGrad)" stroke-width="2.5"/>
     </svg>
@@ -874,7 +878,6 @@ footer{
     <svg class="splash-hex-svg" viewBox="0 0 100 100" fill="none">
      <polygon points="50,4 92,27 92,73 50,96 8,73 8,27" fill="url(#hexOuterCyan)"/>
      <polygon points="50,10 86,30 86,70 50,90 14,70 14,30" fill="url(#hexInnerBg)" stroke="#7aeaff" stroke-width="1.8"/>
-     <!-- Trophy -->
      <path d="M34 28H66V43C66 52.4 58.8 59.5 50 59.5C41.2 59.5 34 52.4 34 43V28Z" fill="url(#goldIconGrad)" stroke="#421d00" stroke-width="1.8"/>
      <path d="M34 32H25C25 42 29.5 47 35 48" stroke="url(#goldIconGrad)" stroke-width="3.5" stroke-linecap="round"/>
      <path d="M66 32H75C75 42 70.5 47 65 48" stroke="url(#goldIconGrad)" stroke-width="3.5" stroke-linecap="round"/>
@@ -894,8 +897,8 @@ footer{
     onclick="dismissSplash()">
     <span class="splash-btn-crown" aria-hidden="true">
      <svg viewBox="0 0 36 28" width="28" height="22" fill="none">
-      <path d="M4 22L2 8L11 14L18 5L25 14L34 8L32 22H4Z" fill="url(#goldIconGrad)" stroke="#421d00" stroke-width="1.6" stroke-linejoin="round"/>
-      <rect x="4" y="22" width="28" height="3.5" rx="1.5" fill="url(#goldIconGrad)"/>
+      <path d="M4 22L2 8L11 14L18 5L25 14L34 8L32 22H4Z" fill="#ffd54a" stroke="#421d00" stroke-width="1.6" stroke-linejoin="round"/>
+      <rect x="4" y="22" width="28" height="3.5" rx="1.5" fill="#ffd54a"/>
      </svg>
     </span>
     <span class="splash-btn-label">CONTINUE</span>
