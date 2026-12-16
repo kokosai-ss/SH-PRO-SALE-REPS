@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet Stock & History (v3.3 Modular) */
+/* SH Sales Rep Pro — Way & Outlet Stock & History (v3.4 Modular) */
 (function () {
   "use strict";
 
@@ -62,6 +62,41 @@
         border-color: rgba(244, 63, 94, 0.75) !important;
         background: rgba(76, 10, 28, 0.72) !important;
         color: #f43f5e !important;
+      }
+      #shWayOutletView .shwo-step-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin-top: 5px;
+      }
+      #shWayOutletView .shwo-step-pair {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+      }
+      #shWayOutletView .shwo-step-input {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 29px !important;
+        padding: 0 6px !important;
+        border-radius: 7px !important;
+        font-size: 12px !important;
+        text-align: center !important;
+        background: rgba(2, 12, 26, 0.82) !important;
+        border: 1px solid rgba(56, 189, 248, 0.34) !important;
+        color: #eaf5ff !important;
+      }
+      #shWayOutletView .shwo-step-btn {
+        flex: 0 0 auto;
+        height: 29px !important;
+        min-height: 29px !important;
+        padding: 0 8px !important;
+        border-radius: 7px !important;
+        font-size: 11px !important;
+        font-weight: 800 !important;
+        white-space: nowrap !important;
+        line-height: 1 !important;
       }
     `;
     document.head.appendChild(style);
@@ -303,8 +338,67 @@
     setTxt("foc-ruby-rem", m.focRubyRemNum, m.focRubyRemNum < 0);
   }
 
+  function applyStepAddToField(targetField) {
+    const root = getRoot();
+    if (!root) return;
+    const stepInput = root.querySelector(`[data-stock-step-for="${targetField}"]`);
+    const targetInput = root.querySelector(`[data-stock-field="${targetField}"]`);
+    if (!stepInput || !targetInput) return;
+
+    const delta = parseNumericQty(stepInput.value);
+    if (!delta) return;
+
+    const currentVal = parseNumericQty(targetInput.value);
+    const nextVal = Math.max(0, currentVal + delta);
+    const nextStr = formatCleanNumber(nextVal);
+
+    targetInput.value = nextStr;
+    stepInput.value = "";
+
+    const stock = loadStockState();
+    stock[targetField] = nextStr;
+    saveStockState(stock);
+    refreshLiveStockCardDOM();
+  }
+
+  function bindStockStepAddEvents() {
+    const root = getRoot();
+    if (!root || root.dataset.shwoStepBound === "1") return;
+    root.dataset.shwoStepBound = "1";
+
+    root.addEventListener("click", ev => {
+      const btn = ev.target.closest("[data-stock-step-btn]");
+      if (!btn) return;
+      applyStepAddToField(btn.dataset.stockStepBtn);
+    });
+
+    root.addEventListener("keydown", ev => {
+      if (ev.key !== "Enter") return;
+      const inp = ev.target.closest("[data-stock-step-for]");
+      if (!inp) return;
+      ev.preventDefault();
+      applyStepAddToField(inp.dataset.stockStepFor);
+    });
+  }
+
+  function renderDualStepControls(takenField, givenField, givenBtnLabel) {
+    return `
+      <div class="shwo-step-grid">
+        <div class="shwo-step-pair">
+          <input type="number" step="any" inputmode="decimal" class="shwo-step-input" data-stock-step-for="${esc(takenField)}" placeholder="+ ယူ" aria-label="Add Taken">
+          <button type="button" class="shwo-btn secondary shwo-step-btn" data-stock-step-btn="${esc(takenField)}">+ ယူ</button>
+        </div>
+        <div class="shwo-step-pair">
+          <input type="number" step="any" inputmode="decimal" class="shwo-step-input" data-stock-step-for="${esc(givenField)}" placeholder="+ ${esc(givenBtnLabel)}" aria-label="Add ${esc(givenBtnLabel)}">
+          <button type="button" class="shwo-btn secondary shwo-step-btn" data-stock-step-btn="${esc(givenField)}">+ ${esc(givenBtnLabel)}</button>
+        </div>
+      </div>
+    `;
+  }
+
   function renderLiveStockTrackerHtml(data) {
     ensureStockResultBoxStyles();
+    bindStockStepAddEvents();
     const stock = loadStockState();
     const m = computeStockMetrics(data, stock);
     const activeScope = String(stock.wayScope || "ALL").trim().toUpperCase();
@@ -384,12 +478,14 @@
               <input type="number" step="any" inputmode="decimal" class="shwo-mini-input" data-stock-field="redempPgGiven" value="${esc(stock.redempPgGiven)}" placeholder="လဲ" aria-label="Redemption PG Given">
               <span class="shwo-mini-rem val-redemp ${m.redempPgRemNum < 0 ? "is-negative" : ""}" data-stock-out="redemp-pg-rem">${esc(formatCleanNumber(m.redempPgRemNum))}</span>
             </div>
+            ${renderDualStepControls("redempPgTaken", "redempPgGiven", "လဲ")}
             <div class="shwo-dual-row">
               <span class="shwo-sub-tag tag-ruby">Ruby</span>
               <input type="number" step="any" inputmode="decimal" class="shwo-mini-input" data-stock-field="redempRubyTaken" value="${esc(stock.redempRubyTaken)}" placeholder="ယူ" aria-label="Redemption Ruby Taken">
               <input type="number" step="any" inputmode="decimal" class="shwo-mini-input" data-stock-field="redempRubyGiven" value="${esc(stock.redempRubyGiven)}" placeholder="လဲ" aria-label="Redemption Ruby Given">
               <span class="shwo-mini-rem val-redemp ${m.redempRubyRemNum < 0 ? "is-negative" : ""}" data-stock-out="redemp-ruby-rem">${esc(formatCleanNumber(m.redempRubyRemNum))}</span>
             </div>
+            ${renderDualStepControls("redempRubyTaken", "redempRubyGiven", "လဲ")}
           </div>
 
           <!-- FOC Card (Emerald, Dual-Row PG / Ruby) -->
@@ -403,12 +499,14 @@
               <input type="number" step="any" inputmode="decimal" class="shwo-mini-input" data-stock-field="focPgGiven" value="${esc(stock.focPgGiven)}" placeholder="ပေး" aria-label="FOC PG Given">
               <span class="shwo-mini-rem val-foc ${m.focPgRemNum < 0 ? "is-negative" : ""}" data-stock-out="foc-pg-rem">${esc(formatCleanNumber(m.focPgRemNum))}</span>
             </div>
+            ${renderDualStepControls("focPgTaken", "focPgGiven", "ပေး")}
             <div class="shwo-dual-row">
               <span class="shwo-sub-tag tag-ruby">Ruby</span>
               <input type="number" step="any" inputmode="decimal" class="shwo-mini-input" data-stock-field="focRubyTaken" value="${esc(stock.focRubyTaken)}" placeholder="ယူ" aria-label="FOC Ruby Taken">
               <input type="number" step="any" inputmode="decimal" class="shwo-mini-input" data-stock-field="focRubyGiven" value="${esc(stock.focRubyGiven)}" placeholder="ပေး" aria-label="FOC Ruby Given">
               <span class="shwo-mini-rem val-foc ${m.focRubyRemNum < 0 ? "is-negative" : ""}" data-stock-out="foc-ruby-rem">${esc(formatCleanNumber(m.focRubyRemNum))}</span>
             </div>
+            ${renderDualStepControls("focRubyTaken", "focRubyGiven", "ပေး")}
           </div>
         </div>
 
