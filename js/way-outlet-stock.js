@@ -28,6 +28,14 @@
 
   let activeScopeMenuEl = null;
 
+  function getBoxUnitSize(brand) {
+    if (UNITS_PER_BOX && typeof UNITS_PER_BOX === "object") {
+      const u = Number(UNITS_PER_BOX[brand] ?? UNITS_PER_BOX[brand.toUpperCase()]);
+      if (Number.isFinite(u) && u > 0) return u;
+    }
+    return brand === "ruby" ? 100 : 50;
+  }
+
   function ensureStockResultBoxStyles() {
     if (document.getElementById("shwoStockResultBoxStyle")) return;
     const style = document.createElement("style");
@@ -62,6 +70,27 @@
         border-color: rgba(244, 63, 94, 0.75) !important;
         background: rgba(76, 10, 28, 0.72) !important;
         color: #f43f5e !important;
+      }
+      #shWayOutletView .shwo-box-inline {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      #shWayOutletView .shwo-box-input {
+        width: 46px;
+      }
+      .shwo-hist-day-group {
+        margin-bottom: 12px;
+      }
+      .shwo-hist-day-title {
+        font-size: 12px;
+        font-weight: 800;
+        color: #7dd3fc;
+        padding: 4px 8px;
+        margin-bottom: 6px;
+        border-left: 3px solid #ffd84d;
+        background: rgba(255, 216, 77, 0.06);
+        border-radius: 0 6px 6px 0;
       }
     `;
     document.head.appendChild(style);
@@ -170,8 +199,10 @@
     return {
       wayScope: "ALL",
       pgBoxes: "",
+      pgCartons: "",
       pgTaken: "",
       rubyBoxes: "",
+      rubyCartons: "",
       rubyTaken: "",
       redempPgTaken: "",
       redempPgGiven: "",
@@ -224,14 +255,26 @@
     return { pgSold, rubySold };
   }
 
+  // If boxes or cartons are entered, auto-compute total cartons; otherwise use pgTaken / rubyTaken
+  function computeBrandTaken(boxesVal, cartonsVal, manualTakenVal, brand) {
+    const hasBoxes = String(boxesVal ?? "").trim() !== "";
+    const hasCartons = String(cartonsVal ?? "").trim() !== "";
+    if (hasBoxes || hasCartons) {
+      const b = parseNumericQty(boxesVal);
+      const c = parseNumericQty(cartonsVal);
+      return b * getBoxUnitSize(brand) + c;
+    }
+    return parseNumericQty(manualTakenVal);
+  }
+
   function computeStockMetrics(data, stock) {
     const s = stock || loadStockState();
     const { pgSold, rubySold } = getSoldTotalsForScope(data, s.wayScope);
 
-    const pgTakenNum = parseNumericQty(s.pgTaken);
+    const pgTakenNum = computeBrandTaken(s.pgBoxes, s.pgCartons, s.pgTaken, "pg");
     const pgRemNum = pgTakenNum - pgSold;
 
-    const rubyTakenNum = parseNumericQty(s.rubyTaken);
+    const rubyTakenNum = computeBrandTaken(s.rubyBoxes, s.rubyCartons, s.rubyTaken, "ruby");
     const rubyRemNum = rubyTakenNum - rubySold;
 
     const redempPgTakenNum = parseNumericQty(s.redempPgTaken);
@@ -283,6 +326,22 @@
       if (lbl) lbl.textContent = getScopeLabel(cleanScope);
     }
 
+    const pgTakenInput = panel.querySelector('[data-stock-field="pgTaken"]');
+    if (pgTakenInput && document.activeElement !== pgTakenInput) {
+      const hasPgParts =
+        String(stock.pgBoxes ?? "").trim() !== "" ||
+        String(stock.pgCartons ?? "").trim() !== "";
+      pgTakenInput.value = hasPgParts ? formatCleanNumber(m.pgTakenNum) : (stock.pgTaken ?? "");
+    }
+
+    const rubyTakenInput = panel.querySelector('[data-stock-field="rubyTaken"]');
+    if (rubyTakenInput && document.activeElement !== rubyTakenInput) {
+      const hasRubyParts =
+        String(stock.rubyBoxes ?? "").trim() !== "" ||
+        String(stock.rubyCartons ?? "").trim() !== "";
+      rubyTakenInput.value = hasRubyParts ? formatCleanNumber(m.rubyTakenNum) : (stock.rubyTaken ?? "");
+    }
+
     const setTxt = (key, val, isNeg) => {
       const el = panel.querySelector(`[data-stock-out="${key}"]`);
       if (!el) return;
@@ -309,6 +368,16 @@
     const m = computeStockMetrics(data, stock);
     const activeScope = String(stock.wayScope || "ALL").trim().toUpperCase();
 
+    const hasPgParts =
+      String(stock.pgBoxes ?? "").trim() !== "" ||
+      String(stock.pgCartons ?? "").trim() !== "";
+    const pgTakenDisplay = hasPgParts ? formatCleanNumber(m.pgTakenNum) : (stock.pgTaken ?? "");
+
+    const hasRubyParts =
+      String(stock.rubyBoxes ?? "").trim() !== "" ||
+      String(stock.rubyCartons ?? "").trim() !== "";
+    const rubyTakenDisplay = hasRubyParts ? formatCleanNumber(m.rubyTakenNum) : (stock.rubyTaken ?? "");
+
     return `
       <section class="shwo-stock-box" id="shwoLiveStockTracker">
         <div class="shwo-stock-head">
@@ -330,12 +399,14 @@
               <span class="shwo-box-inline">
                 <input type="number" step="any" inputmode="decimal" class="shwo-box-input" data-stock-boxes="pg" value="${esc(stock.pgBoxes)}" placeholder="ပုံး" aria-label="PG Boxes">
                 <span>ပုံး</span>
+                <input type="number" step="any" inputmode="decimal" class="shwo-box-input" data-stock-cartons="pg" value="${esc(stock.pgCartons)}" placeholder="တောင့်" aria-label="PG Cartons">
+                <span>တောင့်</span>
               </span>
             </div>
             <div class="shwo-stock-metrics">
               <label class="shwo-stock-col">
                 <span>ယူတာ</span>
-                <input type="number" step="any" inputmode="decimal" class="shwo-stock-input" data-stock-field="pgTaken" value="${esc(stock.pgTaken)}" placeholder="0">
+                <input type="number" step="any" inputmode="decimal" class="shwo-stock-input" data-stock-field="pgTaken" value="${esc(pgTakenDisplay)}" placeholder="0">
               </label>
               <div class="shwo-stock-col">
                 <span>အရောင်း</span>
@@ -355,12 +426,14 @@
               <span class="shwo-box-inline">
                 <input type="number" step="any" inputmode="decimal" class="shwo-box-input" data-stock-boxes="ruby" value="${esc(stock.rubyBoxes)}" placeholder="ပုံး" aria-label="Ruby Boxes">
                 <span>ပုံး</span>
+                <input type="number" step="any" inputmode="decimal" class="shwo-box-input" data-stock-cartons="ruby" value="${esc(stock.rubyCartons)}" placeholder="တောင့်" aria-label="Ruby Cartons">
+                <span>တောင့်</span>
               </span>
             </div>
             <div class="shwo-stock-metrics">
               <label class="shwo-stock-col">
                 <span>ယူတာ</span>
-                <input type="number" step="any" inputmode="decimal" class="shwo-stock-input" data-stock-field="rubyTaken" value="${esc(stock.rubyTaken)}" placeholder="0">
+                <input type="number" step="any" inputmode="decimal" class="shwo-stock-input" data-stock-field="rubyTaken" value="${esc(rubyTakenDisplay)}" placeholder="0">
               </label>
               <div class="shwo-stock-col">
                 <span>အရောင်း</span>
@@ -414,7 +487,7 @@
 
         <div class="shwo-stock-footer">
           <span class="shwo-stock-saved-note" id="shwoStockSavedNote">
-            ${stock.lastSavedLabel ? `Saved: ${esc(stock.lastSavedLabel)}` : "ပုံးထည့်ရင် ×50 တွက်သည် · မပြည့်ရင် ယူတာထဲ ရိုက်ပါ"}
+            ${stock.lastSavedLabel ? `Saved: ${esc(stock.lastSavedLabel)}` : "ပုံး/တောင့် ထည့်တွက်နိုင်သည် · မပြည့်ရင် ယူတာထဲ ရိုက်ပါ"}
           </span>
           <div class="shwo-stock-actions">
             <button type="button" class="shwo-btn secondary" data-action="reset-stock-tracker" style="min-height:30px;padding:4px 10px;font-size:11.5px;">Reset</button>
@@ -441,10 +514,12 @@
     snapshot.stockSummary = {
       wayScope: stock.wayScope || "ALL",
       pgBoxes: stock.pgBoxes || "",
+      pgCartons: stock.pgCartons || "",
       pgTaken: m.pgTakenNum,
       pgSold: m.pgSold,
       pgRemaining: m.pgRemNum,
       rubyBoxes: stock.rubyBoxes || "",
+      rubyCartons: stock.rubyCartons || "",
       rubyTaken: m.rubyTakenNum,
       rubySold: m.rubySold,
       rubyRemaining: m.rubyRemNum,
@@ -472,7 +547,7 @@
 
   async function handleResetStockTracker() {
     const ok = await NS.shwoConfirm(
-      "Live Stock Tracker ထဲက ပုံး၊ ယူတာ၊ လဲ/ပေး ဂဏန်းတွေကို Reset ရှင်းမှာ သေချာပါသလား?\n(ဆိုင်ထဲက ရောင်းထားတဲ့ စာရင်းတွေ မပျက်ပါ)",
+      "Live Stock Tracker ထဲက ပုံး၊ တောင့်၊ ယူတာ၊ လဲ/ပေး ဂဏန်းတွေကို Reset ရှင်းမှာ သေချာပါသလား?\n(ဆိုင်ထဲက ရောင်းထားတဲ့ စာရင်းတွေ မပျက်ပါ)",
       "Stock Tracker Reset",
       "Reset"
     );
@@ -509,24 +584,60 @@
     }
   }
 
+  function getSnapshotDayKey(item) {
+    if (item && item.savedAtTs) {
+      const d = new Date(item.savedAtTs);
+      if (!Number.isNaN(d.getTime())) {
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const dd = String(d.getDate()).padStart(2, "0");
+        return `${yyyy}-${mm}-${dd}`;
+      }
+    }
+    const lbl = String(item?.savedAtLabel || "");
+    const match = lbl.match(/(\d{1,2}\/\d{1,2}\/\d{4})/);
+    return match ? match[1] : "Other Date";
+  }
+
   function renderHistoryListHtml(list) {
     if (!Array.isArray(list) || !list.length) {
       return `<div class="shwo-empty">History မှတ်တမ်း မရှိသေးပါ။ Way စာမျက်နှာမှာ <strong>Save</strong> နှိပ်ပြီး သိမ်းထားနိုင်ပါတယ်။</div>`;
     }
+
+    // Group snapshots day-by-day
+    const grouped = [];
+    const dayMap = new Map();
+    list.forEach(item => {
+      const dayKey = getSnapshotDayKey(item);
+      if (!dayMap.has(dayKey)) {
+        const bucket = { dayKey, items: [] };
+        dayMap.set(dayKey, bucket);
+        grouped.push(bucket);
+      }
+      dayMap.get(dayKey).items.push(item);
+    });
+
     return `
-      <div style="display:flex;flex-direction:column;gap:8px;">
-        ${list.map(item => `
-          <div class="shwo-location-card" style="cursor:pointer;align-items:center;" data-view-snap="${esc(item.id)}">
-            <div class="shwo-location-main">
-              <strong style="color:#ffd84d;">${esc(item.savedAtLabel || formatReadableDateTime(item.savedAtTs))}</strong>
-              <small style="display:block;margin-top:3px;">
-                ${esc(item.waysLabel || "O1–O4, A1–A4")} · ${esc(item.totalOutlets ?? 0)} Outlets · <span class="shwo-pg-yellow">PG: ${esc(item.totalPg ?? 0)}</span> · <span class="shwo-ruby-red">Ruby: ${esc(item.totalRuby ?? 0)}</span>
-              </small>
+      <div>
+        ${grouped.map(grp => `
+          <div class="shwo-hist-day-group">
+            <div class="shwo-hist-day-title">📅 ${esc(grp.dayKey)} (${grp.items.length})</div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${grp.items.map(item => `
+                <div class="shwo-location-card" style="cursor:pointer;align-items:center;" data-view-snap="${esc(item.id)}">
+                  <div class="shwo-location-main">
+                    <strong style="color:#ffd84d;">${esc(item.savedAtLabel || formatReadableDateTime(item.savedAtTs))}</strong>
+                    <small style="display:block;margin-top:3px;">
+                      ${esc(item.waysLabel || "O1–O4, A1–A4")} · ${esc(item.totalOutlets ?? 0)} Outlets · <span class="shwo-pg-yellow">PG: ${esc(item.totalPg ?? 0)}</span> · <span class="shwo-ruby-red">Ruby: ${esc(item.totalRuby ?? 0)}</span>
+                    </small>
+                  </div>
+                  <span class="shwo-actions">
+                    <button type="button" class="shwo-btn secondary" style="padding:5px 10px;font-size:12px;" data-view-snap="${esc(item.id)}">View</button>
+                    <button type="button" class="shwo-icon-btn" title="Delete Snapshot" data-del-snap="${esc(item.id)}" style="color:#ff8a8a;font-weight:900;">✕</button>
+                  </span>
+                </div>
+              `).join("")}
             </div>
-            <span class="shwo-actions">
-              <button type="button" class="shwo-btn secondary" style="padding:5px 10px;font-size:12px;" data-view-snap="${esc(item.id)}">View</button>
-              <button type="button" class="shwo-icon-btn" title="Delete Snapshot" data-del-snap="${esc(item.id)}" style="color:#ff8a8a;font-weight:900;">✕</button>
-            </span>
           </div>
         `).join("")}
       </div>
