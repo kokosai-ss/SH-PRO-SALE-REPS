@@ -75,12 +75,12 @@
     ].some(v => String(v ?? "").trim() !== "");
   }
 
-  function isRedempExpanded(stock) {
-    return Boolean(launcherOpenState.redemp || hasAnyRedempValue(stock));
+  function isRedempExpanded() {
+    return Boolean(launcherOpenState.redemp);
   }
 
-  function isFocExpanded(stock) {
-    return Boolean(launcherOpenState.foc || hasAnyFocValue(stock));
+  function isFocExpanded() {
+    return Boolean(launcherOpenState.foc);
   }
 
   function navigateBackSafe(backdropEl) {
@@ -1171,9 +1171,8 @@
       // Toggle Pack Redemption Collapsible Card (preserves all values)
       const toggleRedemp = ev.target.closest("[data-toggle-launcher='redemp']");
       if (toggleRedemp) {
+        launcherOpenState.redemp = !launcherOpenState.redemp;
         const stock = loadStockState();
-        const currentlyOpen = isRedempExpanded(stock);
-        launcherOpenState.redemp = !currentlyOpen;
         const m = computeStockMetrics(ensureStructure(loadData()), stock);
         rerenderRedempSection(panel, stock, m);
         refreshLiveStockCardDOM();
@@ -1183,9 +1182,8 @@
       // Toggle FOC Collapsible Card (preserves all values)
       const toggleFoc = ev.target.closest("[data-toggle-launcher='foc']");
       if (toggleFoc) {
+        launcherOpenState.foc = !launcherOpenState.foc;
         const stock = loadStockState();
-        const currentlyOpen = isFocExpanded(stock);
-        launcherOpenState.foc = !currentlyOpen;
         const m = computeStockMetrics(ensureStructure(loadData()), stock);
         rerenderFocSection(panel, stock, m);
         refreshLiveStockCardDOM();
@@ -1449,7 +1447,7 @@
   }
 
   function renderRedempSectionHtml(stock, m) {
-    const expanded = isRedempExpanded(stock);
+    const expanded = isRedempExpanded();
     const hasData = hasAnyRedempValue(stock);
     const pgRemStr = formatCleanNumber(m.redempPgRemNum);
     const rubyRemStr = formatCleanNumber(m.redempRubyRemNum);
@@ -1526,7 +1524,7 @@
   }
 
   function renderFocSectionHtml(stock, m) {
-    const expanded = isFocExpanded(stock);
+    const expanded = isFocExpanded();
     const hasData = hasAnyFocValue(stock);
     const pgRemStr = formatCleanNumber(m.focPgRemNum);
     const rubyRemStr = formatCleanNumber(m.focRubyRemNum);
