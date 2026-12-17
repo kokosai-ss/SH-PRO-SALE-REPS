@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet Stock & History (v3.7 Modular + 3D Embossed Neon UI) */
+/* SH Sales Rep Pro — Way & Outlet Stock & History (v3.8 Modular + 3D Embossed Neon UI) */
 (function () {
   "use strict";
 
@@ -108,7 +108,9 @@
   }
 
   function ensureStockResultBoxStyles() {
-    if (document.getElementById("shwoStockResultBoxStyle")) return;
+    const oldStyle = document.getElementById("shwoStockResultBoxStyle");
+    if (oldStyle) oldStyle.remove();
+
     const style = document.createElement("style");
     style.id = "shwoStockResultBoxStyle";
     style.textContent = `
@@ -361,7 +363,8 @@
         border-radius: 16px;
         text-align: left;
         cursor: pointer;
-        transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+        touch-action: manipulation;
+        transition: transform 0.12s ease, box-shadow 0.14s ease, border-color 0.14s ease;
       }
       #shWayOutletView .shwo-launcher-card:active {
         transform: translateY(1px) scale(0.988);
@@ -500,7 +503,7 @@
       #shWayOutletView .shwo-launcher-chevron {
         font-size: 16px;
         line-height: 1;
-        transition: transform 0.16s ease;
+        transition: transform 0.14s ease;
       }
       #shWayOutletView .shwo-launcher-chevron.is-open {
         transform: rotate(90deg);
@@ -537,7 +540,8 @@
         font-weight: 900;
         cursor: pointer;
         letter-spacing: 0.45px;
-        transition: all 0.15s ease;
+        touch-action: manipulation;
+        transition: all 0.12s ease;
       }
       #shWayOutletView .shwo-subcard-tab.is-active[data-redemp-tab="pg"],
       #shWayOutletView .shwo-subcard-tab.is-active[data-foc-tab="pg"] {
@@ -560,7 +564,61 @@
           inset 0 1.5px 1px rgba(255, 255, 255, 0.32);
       }
 
-      /* Pack Redemption 3D Pane & Full-Width Right-Aligned 3D Pack (+ ဘူး) Button */
+      /* Centered Labels Over Columns & Action Rows */
+      #shWayOutletView .shwo-centered-col-lbl {
+        display: block;
+        width: 100%;
+        font-size: 11px;
+        font-weight: 800;
+        text-align: center;
+        margin-bottom: 6px;
+        white-space: nowrap;
+      }
+      #shWayOutletView .shwo-centered-lbl-slot {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        min-height: 24px;
+        margin-bottom: 6px;
+      }
+      #shWayOutletView .shwo-centered-lbl-slot .shwo-centered-col-lbl {
+        margin-bottom: 0;
+      }
+      #shWayOutletView .shwo-inline-corner-btn {
+        position: absolute;
+        right: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 6px;
+        border: 1px solid rgba(248, 113, 113, 0.65);
+        background: linear-gradient(180deg, rgba(239, 68, 68, 0.34) 0%, rgba(153, 27, 27, 0.45) 100%);
+        color: #fecaca;
+        font-size: 12px;
+        font-weight: 900;
+        line-height: 1;
+        cursor: pointer;
+        touch-action: manipulation;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      }
+      #shWayOutletView .shwo-inline-corner-btn:active {
+        transform: translateY(-50%) scale(0.95);
+      }
+      #shWayOutletView .shwo-centered-action-lbl {
+        display: block;
+        width: 100%;
+        font-size: 11.5px;
+        font-weight: 800;
+        text-align: center;
+        margin-bottom: 6px;
+      }
+
+      /* Pack Redemption 3D Pane */
       #shWayOutletView .shwo-redemp-pane {
         margin-top: 10px;
         padding: 10px;
@@ -568,6 +626,10 @@
         background: linear-gradient(180deg, rgba(17, 7, 34, 0.78) 0%, rgba(10, 4, 22, 0.9) 100%);
         border: 1.5px solid rgba(192, 132, 252, 0.45);
         box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
+      }
+      #shWayOutletView .shwo-redemp-pane .shwo-centered-col-lbl,
+      #shWayOutletView .shwo-redemp-pane .shwo-centered-action-lbl {
+        color: #e9d5ff;
       }
       #shWayOutletView .shwo-redemp-top-row {
         display: grid;
@@ -579,28 +641,13 @@
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 8px;
       }
-      #shWayOutletView .shwo-redemp-lbl-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 6px;
-        margin-bottom: 6px;
-      }
-      #shWayOutletView .shwo-redemp-col-lbl {
-        display: block;
-        font-size: 11px;
-        font-weight: 800;
-        color: #e9d5ff;
-        text-align: center;
-        margin-bottom: 6px;
-        white-space: nowrap;
-      }
-      #shWayOutletView .shwo-pack-chip-btn {
+      #shWayOutletView .shwo-pack-full-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        width: 100%;
         height: 26px;
-        padding: 0 12px;
+        margin-top: 6px;
         border-radius: 8px;
         border: 1.5px solid rgba(216, 180, 254, 0.85);
         background: linear-gradient(180deg, rgba(192, 132, 252, 0.44) 0%, rgba(107, 33, 168, 0.58) 100%);
@@ -611,29 +658,14 @@
         cursor: pointer;
         white-space: nowrap;
         line-height: 1;
+        touch-action: manipulation;
         box-shadow:
           0 3px 6px rgba(0, 0, 0, 0.44),
           inset 0 1.5px 1px rgba(255, 255, 255, 0.36),
           inset 0 -2px 2px rgba(0, 0, 0, 0.35);
       }
-      #shWayOutletView .shwo-pack-chip-btn:active {
-        transform: translateY(1px) scale(0.97);
-      }
-      #shWayOutletView .shwo-pack-hide-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 21px;
-        height: 21px;
-        border-radius: 6px;
-        border: 1px solid rgba(248, 113, 113, 0.65);
-        background: linear-gradient(180deg, rgba(239, 68, 68, 0.34) 0%, rgba(153, 27, 27, 0.45) 100%);
-        color: #fecaca;
-        font-size: 12px;
-        font-weight: 900;
-        line-height: 1;
-        cursor: pointer;
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      #shWayOutletView .shwo-pack-full-btn:active {
+        transform: translateY(1px) scale(0.98);
       }
       #shWayOutletView .shwo-redemp-in {
         width: 100% !important;
@@ -653,6 +685,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
+        width: 100%;
         height: 40px;
         border-radius: 9px;
         background: linear-gradient(180deg, rgba(24, 10, 48, 0.92) 0%, rgba(6, 3, 16, 0.98) 100%);
@@ -684,14 +717,17 @@
         cursor: pointer;
         user-select: none;
         -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        touch-action: manipulation;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         box-shadow: 0 4px 8px rgba(0, 0, 0, 0.45), inset 0 1.5px 1px rgba(255, 255, 255, 0.36);
       }
-      #shWayOutletView .shwo-step-btn:active {
-        transform: translateY(1px) scale(0.96);
-        background: rgba(168, 85, 247, 0.52);
+      #shWayOutletView .shwo-step-btn:active,
+      #shWayOutletView .shwo-step-btn.is-tapped {
+        transform: translateY(1px) scale(0.95);
+        background: rgba(168, 85, 247, 0.62);
       }
       #shWayOutletView .shwo-redemp-rem-wrap {
         margin-top: 10px;
@@ -716,7 +752,7 @@
         color: #fda4af !important;
       }
 
-      /* FOC 3D Pane & Full-Width Right-Aligned 3D Pack (+ ဘူး) Button */
+      /* FOC 3D Pane & Centered 3D Total Taken Box */
       #shWayOutletView .shwo-foc-pane {
         margin-top: 10px;
         padding: 10px;
@@ -724,6 +760,10 @@
         background: linear-gradient(180deg, rgba(5, 32, 25, 0.78) 0%, rgba(3, 18, 15, 0.9) 100%);
         border: 1.5px solid rgba(52, 211, 153, 0.45);
         box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
+      }
+      #shWayOutletView .shwo-foc-pane .shwo-centered-col-lbl,
+      #shWayOutletView .shwo-foc-pane .shwo-centered-action-lbl {
+        color: #a7f3d0;
       }
       #shWayOutletView .shwo-foc-taken-grid {
         display: grid;
@@ -734,28 +774,13 @@
       #shWayOutletView .shwo-foc-taken-grid.has-pack {
         grid-template-columns: repeat(3, minmax(0, 1fr));
       }
-      #shWayOutletView .shwo-foc-col-lbl {
-        display: block;
-        font-size: 11px;
-        font-weight: 800;
-        color: #a7f3d0;
-        text-align: center;
-        margin-bottom: 6px;
-        white-space: nowrap;
-      }
-      #shWayOutletView .shwo-foc-lbl-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 6px;
-        margin-bottom: 6px;
-      }
-      #shWayOutletView .shwo-foc-pack-chip {
+      #shWayOutletView .shwo-foc-pack-full-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        width: 100%;
         height: 26px;
-        padding: 0 11px;
+        margin-top: 6px;
         border-radius: 8px;
         border: 1.5px solid rgba(110, 231, 183, 0.85);
         background: linear-gradient(180deg, rgba(52, 211, 153, 0.42) 0%, rgba(4, 120, 87, 0.56) 100%);
@@ -766,29 +791,14 @@
         cursor: pointer;
         white-space: nowrap;
         line-height: 1;
+        touch-action: manipulation;
         box-shadow:
           0 3px 6px rgba(0, 0, 0, 0.44),
           inset 0 1.5px 1px rgba(255, 255, 255, 0.36),
           inset 0 -2px 2px rgba(0, 0, 0, 0.35);
       }
-      #shWayOutletView .shwo-foc-pack-chip:active {
-        transform: translateY(1px) scale(0.97);
-      }
-      #shWayOutletView .shwo-foc-pack-hide {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 21px;
-        height: 21px;
-        border-radius: 6px;
-        border: 1px solid rgba(248, 113, 113, 0.65);
-        background: linear-gradient(180deg, rgba(239, 68, 68, 0.34) 0%, rgba(153, 27, 27, 0.45) 100%);
-        color: #fecaca;
-        font-size: 12px;
-        font-weight: 900;
-        line-height: 1;
-        cursor: pointer;
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      #shWayOutletView .shwo-foc-pack-full-btn:active {
+        transform: translateY(1px) scale(0.98);
       }
       #shWayOutletView .shwo-foc-in {
         width: 100% !important;
@@ -804,20 +814,28 @@
         color: #ffffff !important;
         box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.68), 0 1px 0 rgba(255, 255, 255, 0.12) !important;
       }
-      #shWayOutletView .shwo-foc-total-row {
+      #shWayOutletView .shwo-foc-total-box-wrap {
+        margin-top: 10px;
+      }
+      #shWayOutletView .shwo-foc-total-3d-box {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        margin-top: 9px;
-        padding: 7px 10px;
-        border-radius: 9px;
-        background: linear-gradient(180deg, rgba(6, 78, 59, 0.42) 0%, rgba(2, 14, 12, 0.88) 100%);
-        border: 1px solid rgba(52, 211, 153, 0.36);
-        font-size: 11.5px;
-        font-weight: 800;
-        color: #a7f3d0;
-        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+        justify-content: center;
+        width: 100%;
+        min-height: 40px;
+        padding: 6px 12px;
+        border-radius: 10px;
+        background: linear-gradient(180deg, rgba(6, 95, 70, 0.54) 0%, rgba(3, 30, 24, 0.95) 100%);
+        border: 1.5px solid rgba(110, 231, 183, 0.78);
+        color: #6ee7b7;
+        font-size: 15.5px;
+        font-weight: 900;
+        text-align: center;
+        box-shadow:
+          0 0 12px rgba(16, 185, 129, 0.2),
+          0 3px 6px rgba(0, 0, 0, 0.4),
+          inset 0 1.5px 1px rgba(255, 255, 255, 0.26),
+          inset 0 -2px 3px rgba(0, 0, 0, 0.45);
       }
       #shWayOutletView .shwo-foc-given-section {
         margin-top: 10px;
@@ -841,14 +859,17 @@
         cursor: pointer;
         user-select: none;
         -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        touch-action: manipulation;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         box-shadow: 0 4px 8px rgba(0, 0, 0, 0.45), inset 0 1.5px 1px rgba(255, 255, 255, 0.36);
       }
-      #shWayOutletView .shwo-foc-step-btn:active {
-        transform: translateY(1px) scale(0.96);
-        background: rgba(16, 185, 129, 0.48);
+      #shWayOutletView .shwo-foc-step-btn:active,
+      #shWayOutletView .shwo-foc-step-btn.is-tapped {
+        transform: translateY(1px) scale(0.95);
+        background: rgba(16, 185, 129, 0.58);
       }
       #shWayOutletView .shwo-foc-rem-wrap {
         margin-top: 10px;
@@ -873,7 +894,7 @@
         color: #fda4af !important;
       }
 
-      /* Shared 3D Summary Pill Strips with Framed PG Gold & Ruby Gem Badges */
+      /* Shared 3D Summary Pill Strips with Uniform Framed PG Gold & Ruby Gem Badges */
       #shWayOutletView .shwo-summary-strip {
         margin-top: 10px;
         padding: 8px 9px;
@@ -902,12 +923,16 @@
       #shWayOutletView .shwo-sum-brand-frame {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
-        padding: 3px 8px;
+        justify-content: space-between;
+        gap: 6px;
+        min-width: 72px;
+        height: 25px;
+        padding: 2px 8px;
         border-radius: 8px;
         font-size: 11.5px;
         font-weight: 900;
         letter-spacing: 0.3px;
+        box-sizing: border-box;
       }
       #shWayOutletView .shwo-sum-brand-frame.is-pg {
         background: linear-gradient(180deg, rgba(253, 224, 71, 0.24) 0%, rgba(161, 98, 7, 0.32) 100%);
@@ -974,7 +999,16 @@
         color: #fda4af !important;
       }
 
-      /* 3D Embossed Bottom Footer Reset & Save Buttons */
+      /* Plain Unboxed Saved Timestamp + 3D Embossed Reset & Save Buttons */
+      #shWayOutletView .shwo-stock-saved-note {
+        background: none !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        font-size: 11px;
+        font-weight: 700;
+        color: #cbd5e1;
+      }
       #shWayOutletView .shwo-stock-footer .shwo-btn.secondary {
         border-radius: 10px !important;
         border: 1.5px solid rgba(125, 211, 252, 0.55) !important;
@@ -1517,6 +1551,82 @@
     if (!panel || panel.dataset.brandBoxCartonBound === "1") return;
     panel.dataset.brandBoxCartonBound = "1";
 
+    /* Cached in-memory state + debounced storage write for zero-lag rapid tapping */
+    let cachedData = ensureStructure(loadData());
+    let cachedStock = loadStockState();
+    let persistTimer = null;
+    let lastTouchStepAt = 0;
+
+    const flushStockPersistence = () => {
+      if (persistTimer) {
+        clearTimeout(persistTimer);
+        persistTimer = null;
+      }
+      saveStockState(cachedStock);
+    };
+
+    const scheduleStockPersistence = () => {
+      if (persistTimer) clearTimeout(persistTimer);
+      persistTimer = setTimeout(() => {
+        persistTimer = null;
+        saveStockState(cachedStock);
+      }, 60);
+    };
+
+    const refreshCachedDataAndDom = () => {
+      cachedData = ensureStructure(loadData());
+      cachedStock = loadStockState();
+      refreshLiveStockCardDOM();
+    };
+
+    window.addEventListener("shwo:stock-refresh", refreshCachedDataAndDom);
+    window.addEventListener("storage", refreshCachedDataAndDom);
+
+    const flashTapFeedback = btn => {
+      btn.classList.remove("is-tapped");
+      void btn.offsetWidth;
+      btn.classList.add("is-tapped");
+      setTimeout(() => btn.classList.remove("is-tapped"), 75);
+    };
+
+    const applyStepperDelta = (kind, sideLower, delta) => {
+      const sideTitle = sideLower === "ruby" ? "Ruby" : "Pg";
+      const fieldKey = kind === "foc" ? `foc${sideTitle}Given` : `redemp${sideTitle}Exchange`;
+      const curr = Math.max(0, parseNumericQty(cachedStock[fieldKey]));
+      const nextVal = Math.max(0, curr + delta);
+      const nextStr = formatCleanNumber(nextVal);
+      cachedStock[fieldKey] = nextStr;
+
+      const inputEl = panel.querySelector(`[data-${kind}-field="${fieldKey}"]`);
+      if (inputEl && inputEl.value !== nextStr) {
+        inputEl.value = nextStr;
+      }
+
+      const m = computeStockMetrics(cachedData, cachedStock);
+      syncDerivedTotalsIntoStock(cachedStock, m);
+      scheduleStockPersistence();
+
+      if (kind === "redemp") {
+        const setOut = (k, v, neg) => {
+          panel.querySelectorAll(`[data-stock-out="${k}"]`).forEach(el => {
+            el.textContent = formatCleanNumber(v);
+            el.classList.toggle("is-negative", Boolean(neg));
+          });
+        };
+        setOut(`redemp-${sideLower}-exchange`, m[`redemp${sideTitle}ExchangeNum`], false);
+        setOut(`redemp-${sideLower}-rem`, m[`redemp${sideTitle}RemNum`], m[`redemp${sideTitle}RemNum`] < 0);
+      } else {
+        const setOut = (k, v, neg) => {
+          panel.querySelectorAll(`[data-stock-out="${k}"]`).forEach(el => {
+            el.textContent = formatCleanNumber(v);
+            el.classList.toggle("is-negative", Boolean(neg));
+          });
+        };
+        setOut(`foc-${sideLower}-given`, m[`foc${sideTitle}GivenNum`], false);
+        setOut(`foc-${sideLower}-rem`, m[`foc${sideTitle}RemNum`], m[`foc${sideTitle}RemNum`] < 0);
+      }
+    };
+
     const syncFromInput = ev => {
       const target = ev.target;
       if (!target || !target.matches) return;
@@ -1526,30 +1636,69 @@
       const focField = target.dataset.focField;
       if (!boxBrand && !cartonBrand && !redempField && !focField) return;
 
-      const stock = loadStockState();
-      if (boxBrand === "pg") stock.pgBoxes = target.value;
-      if (boxBrand === "ruby") stock.rubyBoxes = target.value;
-      if (cartonBrand === "pg") stock.pgCartons = target.value;
-      if (cartonBrand === "ruby") stock.rubyCartons = target.value;
-      if (redempField) stock[redempField] = target.value;
-      if (focField) stock[focField] = target.value;
+      cachedData = ensureStructure(loadData());
+      if (boxBrand === "pg") cachedStock.pgBoxes = target.value;
+      if (boxBrand === "ruby") cachedStock.rubyBoxes = target.value;
+      if (cartonBrand === "pg") cachedStock.pgCartons = target.value;
+      if (cartonBrand === "ruby") cachedStock.rubyCartons = target.value;
+      if (redempField) cachedStock[redempField] = target.value;
+      if (focField) cachedStock[focField] = target.value;
 
-      const m = computeStockMetrics(ensureStructure(loadData()), stock);
-      syncDerivedTotalsIntoStock(stock, m);
-      saveStockState(stock);
+      const m = computeStockMetrics(cachedData, cachedStock);
+      syncDerivedTotalsIntoStock(cachedStock, m);
+      scheduleStockPersistence();
       refreshLiveStockCardDOM();
     };
 
     panel.addEventListener("input", syncFromInput);
     panel.addEventListener("change", syncFromInput);
 
+    /* Instant response on rapid multi-taps without waiting for delayed click synthesis */
+    panel.addEventListener("pointerdown", ev => {
+      const stepBtn = ev.target.closest("[data-redemp-step], [data-foc-step]");
+      if (!stepBtn) return;
+      if (ev.pointerType === "mouse" && ev.button !== 0) return;
+      ev.preventDefault();
+      lastTouchStepAt = Date.now();
+      flashTapFeedback(stepBtn);
+
+      if (stepBtn.hasAttribute("data-redemp-step")) {
+        const sideLower = stepBtn.dataset.redempSide === "ruby" ? "ruby" : "pg";
+        const delta = Number(stepBtn.dataset.redempStep || 0);
+        applyStepperDelta("redemp", sideLower, delta);
+      } else {
+        const sideLower = stepBtn.dataset.focSide === "ruby" ? "ruby" : "pg";
+        const delta = Number(stepBtn.dataset.focStep || 0);
+        applyStepperDelta("foc", sideLower, delta);
+      }
+    });
+
     panel.addEventListener("click", ev => {
+      const stepBtn = ev.target.closest("[data-redemp-step], [data-foc-step]");
+      if (stepBtn) {
+        if (Date.now() - lastTouchStepAt < 450) {
+          return;
+        }
+        flashTapFeedback(stepBtn);
+        if (stepBtn.hasAttribute("data-redemp-step")) {
+          const sideLower = stepBtn.dataset.redempSide === "ruby" ? "ruby" : "pg";
+          const delta = Number(stepBtn.dataset.redempStep || 0);
+          applyStepperDelta("redemp", sideLower, delta);
+        } else {
+          const sideLower = stepBtn.dataset.focSide === "ruby" ? "ruby" : "pg";
+          const delta = Number(stepBtn.dataset.focStep || 0);
+          applyStepperDelta("foc", sideLower, delta);
+        }
+        return;
+      }
+
       const toggleRedemp = ev.target.closest("[data-toggle-launcher='redemp']");
       if (toggleRedemp) {
         launcherOpenState.redemp = !launcherOpenState.redemp;
-        const stock = loadStockState();
-        const m = computeStockMetrics(ensureStructure(loadData()), stock);
-        rerenderRedempSection(panel, stock, m);
+        cachedData = ensureStructure(loadData());
+        cachedStock = loadStockState();
+        const m = computeStockMetrics(cachedData, cachedStock);
+        rerenderRedempSection(panel, cachedStock, m);
         refreshLiveStockCardDOM();
         return;
       }
@@ -1557,31 +1706,32 @@
       const toggleFoc = ev.target.closest("[data-toggle-launcher='foc']");
       if (toggleFoc) {
         launcherOpenState.foc = !launcherOpenState.foc;
-        const stock = loadStockState();
-        const m = computeStockMetrics(ensureStructure(loadData()), stock);
-        rerenderFocSection(panel, stock, m);
+        cachedData = ensureStructure(loadData());
+        cachedStock = loadStockState();
+        const m = computeStockMetrics(cachedData, cachedStock);
+        rerenderFocSection(panel, cachedStock, m);
         refreshLiveStockCardDOM();
         return;
       }
 
       const rTabBtn = ev.target.closest("[data-redemp-tab]");
       if (rTabBtn) {
-        const nextTab = rTabBtn.dataset.redempTab === "ruby" ? "ruby" : "pg";
-        activeRedempTab = nextTab;
-        const stock = loadStockState();
-        const m = computeStockMetrics(ensureStructure(loadData()), stock);
-        rerenderRedempSection(panel, stock, m);
+        activeRedempTab = rTabBtn.dataset.redempTab === "ruby" ? "ruby" : "pg";
+        cachedData = ensureStructure(loadData());
+        cachedStock = loadStockState();
+        const m = computeStockMetrics(cachedData, cachedStock);
+        rerenderRedempSection(panel, cachedStock, m);
         refreshLiveStockCardDOM();
         return;
       }
 
       const fTabBtn = ev.target.closest("[data-foc-tab]");
       if (fTabBtn) {
-        const nextTab = fTabBtn.dataset.focTab === "ruby" ? "ruby" : "pg";
-        activeFocTab = nextTab;
-        const stock = loadStockState();
-        const m = computeStockMetrics(ensureStructure(loadData()), stock);
-        rerenderFocSection(panel, stock, m);
+        activeFocTab = fTabBtn.dataset.focTab === "ruby" ? "ruby" : "pg";
+        cachedData = ensureStructure(loadData());
+        cachedStock = loadStockState();
+        const m = computeStockMetrics(cachedData, cachedStock);
+        rerenderFocSection(panel, cachedStock, m);
         refreshLiveStockCardDOM();
         return;
       }
@@ -1590,9 +1740,10 @@
       if (rShowPackBtn) {
         const sideLower = rShowPackBtn.dataset.redempShowPack === "ruby" ? "ruby" : "pg";
         redempPackOpenState[sideLower] = true;
-        const stock = loadStockState();
-        const m = computeStockMetrics(ensureStructure(loadData()), stock);
-        rerenderRedempSection(panel, stock, m);
+        cachedData = ensureStructure(loadData());
+        cachedStock = loadStockState();
+        const m = computeStockMetrics(cachedData, cachedStock);
+        rerenderRedempSection(panel, cachedStock, m);
         refreshLiveStockCardDOM();
         return;
       }
@@ -1600,17 +1751,18 @@
       const rHidePackBtn = ev.target.closest("[data-redemp-hide-pack]");
       if (rHidePackBtn) {
         const sideLower = rHidePackBtn.dataset.redempHidePack === "ruby" ? "ruby" : "pg";
-        const stock = loadStockState();
+        cachedStock = loadStockState();
         if (sideLower === "ruby") {
-          stock.redempRubyPacks = "";
+          cachedStock.redempRubyPacks = "";
         } else {
-          stock.redempPgPacks = "";
+          cachedStock.redempPgPacks = "";
         }
         redempPackOpenState[sideLower] = false;
-        const m = computeStockMetrics(ensureStructure(loadData()), stock);
-        syncDerivedTotalsIntoStock(stock, m);
-        saveStockState(stock);
-        rerenderRedempSection(panel, stock, m);
+        cachedData = ensureStructure(loadData());
+        const m = computeStockMetrics(cachedData, cachedStock);
+        syncDerivedTotalsIntoStock(cachedStock, m);
+        flushStockPersistence();
+        rerenderRedempSection(panel, cachedStock, m);
         refreshLiveStockCardDOM();
         return;
       }
@@ -1619,9 +1771,10 @@
       if (fShowPackBtn) {
         const sideLower = fShowPackBtn.dataset.focShowPack === "ruby" ? "ruby" : "pg";
         focPackOpenState[sideLower] = true;
-        const stock = loadStockState();
-        const m = computeStockMetrics(ensureStructure(loadData()), stock);
-        rerenderFocSection(panel, stock, m);
+        cachedData = ensureStructure(loadData());
+        cachedStock = loadStockState();
+        const m = computeStockMetrics(cachedData, cachedStock);
+        rerenderFocSection(panel, cachedStock, m);
         refreshLiveStockCardDOM();
         return;
       }
@@ -1629,62 +1782,24 @@
       const fHidePackBtn = ev.target.closest("[data-foc-hide-pack]");
       if (fHidePackBtn) {
         const sideLower = fHidePackBtn.dataset.focHidePack === "ruby" ? "ruby" : "pg";
-        const stock = loadStockState();
+        cachedStock = loadStockState();
         if (sideLower === "ruby") {
-          stock.focRubyPacks = "";
+          cachedStock.focRubyPacks = "";
         } else {
-          stock.focPgPacks = "";
+          cachedStock.focPgPacks = "";
         }
         focPackOpenState[sideLower] = false;
-        const m = computeStockMetrics(ensureStructure(loadData()), stock);
-        syncDerivedTotalsIntoStock(stock, m);
-        saveStockState(stock);
-        rerenderFocSection(panel, stock, m);
-        refreshLiveStockCardDOM();
-        return;
-      }
-
-      const rStepBtn = ev.target.closest("[data-redemp-step]");
-      if (rStepBtn) {
-        const side = rStepBtn.dataset.redempSide === "ruby" ? "Ruby" : "Pg";
-        const delta = Number(rStepBtn.dataset.redempStep || 0);
-        const fieldKey = `redemp${side}Exchange`;
-        const stock = loadStockState();
-        const curr = Math.max(0, parseNumericQty(stock[fieldKey]));
-        const nextVal = Math.max(0, curr + delta);
-        stock[fieldKey] = formatCleanNumber(nextVal);
-
-        const inputEl = panel.querySelector(`[data-redemp-field="${fieldKey}"]`);
-        if (inputEl) inputEl.value = stock[fieldKey];
-
-        const m = computeStockMetrics(ensureStructure(loadData()), stock);
-        syncDerivedTotalsIntoStock(stock, m);
-        saveStockState(stock);
-        refreshLiveStockCardDOM();
-        return;
-      }
-
-      const fStepBtn = ev.target.closest("[data-foc-step]");
-      if (fStepBtn) {
-        const side = fStepBtn.dataset.focSide === "ruby" ? "Ruby" : "Pg";
-        const delta = Number(fStepBtn.dataset.focStep || 0);
-        const fieldKey = `foc${side}Given`;
-        const stock = loadStockState();
-        const curr = Math.max(0, parseNumericQty(stock[fieldKey]));
-        const nextVal = Math.max(0, curr + delta);
-        stock[fieldKey] = formatCleanNumber(nextVal);
-
-        const inputEl = panel.querySelector(`[data-foc-field="${fieldKey}"]`);
-        if (inputEl) inputEl.value = stock[fieldKey];
-
-        const m = computeStockMetrics(ensureStructure(loadData()), stock);
-        syncDerivedTotalsIntoStock(stock, m);
-        saveStockState(stock);
+        cachedData = ensureStructure(loadData());
+        const m = computeStockMetrics(cachedData, cachedStock);
+        syncDerivedTotalsIntoStock(cachedStock, m);
+        flushStockPersistence();
+        rerenderFocSection(panel, cachedStock, m);
         refreshLiveStockCardDOM();
         return;
       }
 
       if (ev.target.closest("#shwoStockSavedBtn")) {
+        flushStockPersistence();
         openStockSavedModal();
       }
     });
@@ -1719,31 +1834,29 @@
       <div class="shwo-redemp-pane" data-redemp-pane="${lower}" style="${isHidden ? "display:none;" : ""}">
         <div class="shwo-redemp-top-row ${showPackInput ? "has-pack" : ""}">
           <div>
-            <div class="shwo-redemp-lbl-bar">
-              <span class="shwo-redemp-col-lbl" style="margin-bottom:0;">ယူ (Ctn)</span>
-              ${!showPackInput ? `<button type="button" class="shwo-pack-chip-btn" data-redemp-show-pack="${lower}">+ Pack</button>` : ""}
-            </div>
+            <span class="shwo-centered-col-lbl">ယူ (Ctn)</span>
             <input type="number" step="any" inputmode="decimal" class="shwo-redemp-in" data-redemp-field="redemp${sideKey}Cartons" value="${esc(cartonsVal)}" placeholder="0" aria-label="${esc(labelText)} Redemption Cartons">
+            ${!showPackInput ? `<button type="button" class="shwo-pack-full-btn" data-redemp-show-pack="${lower}">+ Pack</button>` : ""}
           </div>
 
           ${showPackInput ? `
             <div>
-              <div class="shwo-redemp-lbl-bar">
-                <span class="shwo-redemp-col-lbl" style="margin-bottom:0;">ဘူး (Pack)</span>
-                <button type="button" class="shwo-pack-hide-btn" data-redemp-hide-pack="${lower}" title="Hide Pack" aria-label="Hide Pack">×</button>
+              <div class="shwo-centered-lbl-slot">
+                <span class="shwo-centered-col-lbl">ဘူး (Pack)</span>
+                <button type="button" class="shwo-inline-corner-btn" data-redemp-hide-pack="${lower}" title="Hide Pack" aria-label="Hide Pack">×</button>
               </div>
               <input type="number" step="any" inputmode="decimal" class="shwo-redemp-in" data-redemp-field="redemp${sideKey}Packs" value="${esc(packsVal)}" placeholder="0" aria-label="${esc(labelText)} Redemption Packs">
             </div>
           ` : ""}
 
           <div>
-            <span class="shwo-redemp-col-lbl">Total</span>
+            <span class="shwo-centered-col-lbl">Total</span>
             <div class="shwo-redemp-val-box" data-stock-out="redemp-${lower}-total">${esc(formatCleanNumber(totalVal))}</div>
           </div>
         </div>
 
         <div class="shwo-redemp-mid-section">
-          <span class="shwo-redemp-col-lbl" style="text-align:left;padding-left:2px;">လဲ</span>
+          <span class="shwo-centered-action-lbl">လဲ</span>
           <div class="shwo-redemp-stepper-row">
             <input type="number" step="any" inputmode="decimal" class="shwo-redemp-in" data-redemp-field="redemp${sideKey}Exchange" value="${esc(exchangeVal)}" placeholder="0" aria-label="${esc(labelText)} Redemption Exchange">
             <button type="button" class="shwo-step-btn" data-redemp-side="${lower}" data-redemp-step="-1" aria-label="Subtract 1">−</button>
@@ -1752,7 +1865,7 @@
         </div>
 
         <div class="shwo-redemp-rem-wrap">
-          <span class="shwo-redemp-col-lbl" style="text-align:left;padding-left:2px;">ကျန်</span>
+          <span class="shwo-centered-action-lbl">ကျန်</span>
           <div class="shwo-redemp-rem-box ${remVal < 0 ? "is-negative" : ""}" data-stock-out="redemp-${lower}-rem">${esc(formatCleanNumber(remVal))}</div>
         </div>
       </div>
@@ -1769,36 +1882,34 @@
       <div class="shwo-foc-pane" data-foc-pane="${lower}" style="${isHidden ? "display:none;" : ""}">
         <div class="shwo-foc-taken-grid ${showPackInput ? "has-pack" : ""}">
           <div>
-            <span class="shwo-foc-col-lbl">ယူ ပုံး</span>
+            <span class="shwo-centered-col-lbl">ယူ ပုံး</span>
             <input type="number" step="any" inputmode="decimal" class="shwo-foc-in" data-foc-field="foc${sideKey}Boxes" value="${esc(boxesVal)}" placeholder="0" aria-label="${esc(labelText)} FOC Boxes">
           </div>
 
           <div>
-            <div class="shwo-foc-lbl-bar">
-              <span class="shwo-foc-col-lbl" style="margin-bottom:0;">ယူ တောင့်</span>
-              ${!showPackInput ? `<button type="button" class="shwo-foc-pack-chip" data-foc-show-pack="${lower}">+ Pack</button>` : ""}
-            </div>
+            <span class="shwo-centered-col-lbl">ယူ တောင့်</span>
             <input type="number" step="any" inputmode="decimal" class="shwo-foc-in" data-foc-field="foc${sideKey}Cartons" value="${esc(cartonsVal)}" placeholder="0" aria-label="${esc(labelText)} FOC Cartons">
+            ${!showPackInput ? `<button type="button" class="shwo-foc-pack-full-btn" data-foc-show-pack="${lower}">+ Pack</button>` : ""}
           </div>
 
           ${showPackInput ? `
             <div>
-              <div class="shwo-foc-lbl-bar">
-                <span class="shwo-foc-col-lbl" style="margin-bottom:0;">ယူ ဘူး</span>
-                <button type="button" class="shwo-foc-pack-hide" data-foc-hide-pack="${lower}" title="Hide Pack" aria-label="Hide Pack">×</button>
+              <div class="shwo-centered-lbl-slot">
+                <span class="shwo-centered-col-lbl">ယူ ဘူး</span>
+                <button type="button" class="shwo-inline-corner-btn" data-foc-hide-pack="${lower}" title="Hide Pack" aria-label="Hide Pack">×</button>
               </div>
               <input type="number" step="any" inputmode="decimal" class="shwo-foc-in" data-foc-field="foc${sideKey}Packs" value="${esc(packsVal)}" placeholder="0" aria-label="${esc(labelText)} FOC Packs">
             </div>
           ` : ""}
         </div>
 
-        <div class="shwo-foc-total-row">
-          <span>Total Taken (Ctn)</span>
-          <strong style="color:#6ee7b7;font-size:13px;" data-stock-out="foc-${lower}-taken">${esc(formatCleanNumber(totalTakenVal))}</strong>
+        <div class="shwo-foc-total-box-wrap">
+          <span class="shwo-centered-action-lbl">Total Taken (Ctn)</span>
+          <div class="shwo-foc-total-3d-box" data-stock-out="foc-${lower}-taken">${esc(formatCleanNumber(totalTakenVal))}</div>
         </div>
 
         <div class="shwo-foc-given-section">
-          <span class="shwo-foc-col-lbl" style="text-align:left;padding-left:2px;">ပေး</span>
+          <span class="shwo-centered-action-lbl">ပေး</span>
           <div class="shwo-foc-stepper-row">
             <input type="number" step="any" inputmode="decimal" class="shwo-foc-in" data-foc-field="foc${sideKey}Given" value="${esc(givenVal)}" placeholder="0" aria-label="${esc(labelText)} FOC Given">
             <button type="button" class="shwo-foc-step-btn" data-foc-side="${lower}" data-foc-step="-1" aria-label="Subtract 1">−</button>
@@ -1807,7 +1918,7 @@
         </div>
 
         <div class="shwo-foc-rem-wrap">
-          <span class="shwo-foc-col-lbl" style="text-align:left;padding-left:2px;">ကျန်</span>
+          <span class="shwo-centered-action-lbl">ကျန်</span>
           <div class="shwo-foc-rem-box ${remVal < 0 ? "is-negative" : ""}" data-stock-out="foc-${lower}-rem">${esc(formatCleanNumber(remVal))}</div>
         </div>
       </div>
