@@ -5,7 +5,6 @@
   const NS = (window.SHWayOutlet = window.SHWayOutlet || {});
   const {
     STOCK_STORAGE_KEY,
-    UNITS_PER_BOX,
     AREAS,
     ALL_WAY_NAMES
   } = NS.const;
@@ -26,16 +25,9 @@
     buildAllWaysSnapshot
   } = NS;
 
-  const REDEMP_PACKS_PER_STICK = 10;
+  const BOX_UNITS = 50;
+  const CARTON_UNITS = 1;
   let activeScopeMenuEl = null;
-
-  function getBoxUnitSize(brand) {
-    if (UNITS_PER_BOX && typeof UNITS_PER_BOX === "object") {
-      const u = Number(UNITS_PER_BOX[brand] ?? UNITS_PER_BOX[brand.toUpperCase()]);
-      if (Number.isFinite(u) && u > 0) return u;
-    }
-    return brand === "ruby" ? 100 : 50;
-  }
 
   function ensureStockResultBoxStyles() {
     if (document.getElementById("shwoStockResultBoxStyle")) return;
@@ -76,20 +68,61 @@
         display: inline-flex;
         align-items: center;
         gap: 4px;
+        flex-wrap: nowrap;
       }
       #shWayOutletView .shwo-box-input {
-        width: 46px;
+        width: 44px !important;
+        min-width: 0 !important;
+        padding: 2px 4px !important;
+        text-align: center !important;
       }
-      #shWayOutletView .shwo-taken-locked {
-        opacity: 0.9;
-        cursor: not-allowed;
-        background: rgba(15, 23, 42, 0.65) !important;
+      #shWayOutletView .shwo-taken-banner {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 44px;
+        padding: 6px 10px;
+        border-radius: 10px;
+        background: rgba(2, 12, 26, 0.72);
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        user-select: none;
+        -webkit-user-select: none;
+        pointer-events: none;
       }
-      .shwo-hist-day-group {
-        margin-bottom: 12px;
+      #shWayOutletView .shwo-taken-banner-lbl {
+        font-size: 11px;
+        opacity: 0.82;
+        margin-bottom: 2px;
       }
-      .shwo-hist-day-title {
-        font-size: 12px;
+      #shWayOutletView .shwo-taken-banner-val {
+        font-size: 16px;
+        font-weight: 900;
+        text-align: center;
+        line-height: 1.15;
+      }
+      #shWayOutletView .shwo-stock-history-wrap {
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(148, 163, 184, 0.22);
+      }
+      #shWayOutletView .shwo-stock-history-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+        font-size: 12.5px;
+        font-weight: 800;
+        color: #ffd84d;
+      }
+      #shWayOutletView .shwo-hist-day-group {
+        margin-bottom: 10px;
+      }
+      #shWayOutletView .shwo-hist-day-title {
+        font-size: 11.5px;
         font-weight: 800;
         color: #7dd3fc;
         padding: 4px 8px;
@@ -98,85 +131,27 @@
         background: rgba(255, 216, 77, 0.06);
         border-radius: 0 6px 6px 0;
       }
-      .shwo-redemp-split {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+      #shWayOutletView .shwo-stock-hist-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
         gap: 8px;
-        margin-top: 8px;
-      }
-      .shwo-redemp-col {
-        border: 1px solid rgba(192, 132, 252, 0.28);
+        padding: 8px 10px;
         border-radius: 10px;
-        padding: 8px;
-        background: rgba(255, 255, 255, 0.025);
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        background: rgba(2, 12, 26, 0.55);
+        margin-bottom: 6px;
       }
-      .shwo-redemp-col-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        font-size: 12px;
-        font-weight: 800;
-      }
-      .shwo-redemp-pair {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 5px;
-      }
-      .shwo-redemp-mini {
-        width: 100%;
-        min-width: 0;
-        height: 30px;
-        padding: 2px 6px;
-        border-radius: 7px;
-        font-size: 12.5px;
-        text-align: center;
-        background: rgba(2, 12, 26, 0.65);
-        border: 1px solid rgba(148, 163, 184, 0.35);
-        color: #f8fafc;
-      }
-      .shwo-redemp-total-line {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        font-size: 11px;
-        color: #cbd5e1;
-      }
-      .shwo-redemp-step-row {
-        display: grid;
-        grid-template-columns: 1fr auto auto;
-        gap: 4px;
-        align-items: center;
-      }
-      .shwo-redemp-step-btn {
-        width: 28px;
-        height: 30px;
-        border-radius: 7px;
-        border: 1px solid rgba(192, 132, 252, 0.5);
-        background: rgba(147, 51, 234, 0.22);
-        color: #f3e8ff;
-        font-weight: 900;
-        font-size: 14px;
-        line-height: 1;
-        cursor: pointer;
-      }
-      .shwo-redemp-rem-box {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 5px 8px;
+      #shWayOutletView .shwo-stock-hist-del {
+        border: 1px solid rgba(244, 63, 94, 0.45);
+        background: rgba(76, 10, 28, 0.45);
+        color: #ff8a8a;
         border-radius: 8px;
-        background: rgba(34, 14, 52, 0.78);
-        border: 1px solid rgba(192, 132, 252, 0.52);
-        font-size: 12px;
-        font-weight: 800;
-      }
-      .shwo-redemp-rem-box.is-negative {
-        border-color: rgba(244, 63, 94, 0.75);
-        background: rgba(76, 10, 28, 0.72);
-        color: #f43f5e;
+        width: 28px;
+        height: 28px;
+        font-weight: 900;
+        cursor: pointer;
+        flex-shrink: 0;
       }
     `;
     document.head.appendChild(style);
@@ -290,14 +265,10 @@
       rubyBoxes: "",
       rubyCartons: "",
       rubyTaken: "",
-      redempPgSticks: "",
-      redempPgPacks: "",
+      redempPgTaken: "",
       redempPgGiven: "",
-      redempPgDelta: "",
-      redempRubySticks: "",
-      redempRubyPacks: "",
+      redempRubyTaken: "",
       redempRubyGiven: "",
-      redempRubyDelta: "",
       focPgTaken: "",
       focPgGiven: "",
       focRubyTaken: "",
@@ -345,33 +316,33 @@
     return { pgSold, rubySold };
   }
 
-  function computeBrandTaken(boxesVal, cartonsVal, brand) {
-    const b = parseNumericQty(boxesVal);
-    const c = parseNumericQty(cartonsVal);
-    return b * getBoxUnitSize(brand) + c;
-  }
-
-  function computeRedempTaken(sticksVal, packsVal) {
-    const st = parseNumericQty(sticksVal);
-    const pk = parseNumericQty(packsVal);
-    return st * REDEMP_PACKS_PER_STICK + pk;
+  // 1 Box = 50 units, 1 Carton = 1 unit for both PG and Ruby
+  function computeBrandTaken(boxesVal, cartonsVal, fallbackTakenVal) {
+    const hasBoxes = String(boxesVal ?? "").trim() !== "";
+    const hasCartons = String(cartonsVal ?? "").trim() !== "";
+    if (hasBoxes || hasCartons) {
+      const b = parseNumericQty(boxesVal);
+      const c = parseNumericQty(cartonsVal);
+      return b * BOX_UNITS + c * CARTON_UNITS;
+    }
+    return parseNumericQty(fallbackTakenVal);
   }
 
   function computeStockMetrics(data, stock) {
     const s = stock || loadStockState();
     const { pgSold, rubySold } = getSoldTotalsForScope(data, s.wayScope);
 
-    const pgTakenNum = computeBrandTaken(s.pgBoxes, s.pgCartons, "pg");
+    const pgTakenNum = computeBrandTaken(s.pgBoxes, s.pgCartons, s.pgTaken);
     const pgRemNum = pgTakenNum - pgSold;
 
-    const rubyTakenNum = computeBrandTaken(s.rubyBoxes, s.rubyCartons, "ruby");
+    const rubyTakenNum = computeBrandTaken(s.rubyBoxes, s.rubyCartons, s.rubyTaken);
     const rubyRemNum = rubyTakenNum - rubySold;
 
-    const redempPgTakenNum = computeRedempTaken(s.redempPgSticks, s.redempPgPacks);
+    const redempPgTakenNum = parseNumericQty(s.redempPgTaken);
     const redempPgGivenNum = parseNumericQty(s.redempPgGiven);
     const redempPgRemNum = redempPgTakenNum - redempPgGivenNum;
 
-    const redempRubyTakenNum = computeRedempTaken(s.redempRubySticks, s.redempRubyPacks);
+    const redempRubyTakenNum = parseNumericQty(s.redempRubyTaken);
     const redempRubyGivenNum = parseNumericQty(s.redempRubyGiven);
     const redempRubyRemNum = redempRubyTakenNum - redempRubyGivenNum;
 
@@ -390,41 +361,11 @@
       rubyTakenNum,
       rubySold,
       rubyRemNum,
-      redempPgTakenNum,
-      redempPgGivenNum,
       redempPgRemNum,
-      redempRubyTakenNum,
-      redempRubyGivenNum,
       redempRubyRemNum,
       focPgRemNum,
       focRubyRemNum
     };
-  }
-
-  function applyRedempDelta(brandKey, sign) {
-    const isPg = brandKey === "pg";
-    const givenField = isPg ? "redempPgGiven" : "redempRubyGiven";
-    const deltaField = isPg ? "redempPgDelta" : "redempRubyDelta";
-
-    const stock = loadStockState();
-    const rawDelta = String(stock[deltaField] ?? "").trim();
-    const step = rawDelta === "" ? 1 : Math.abs(parseNumericQty(rawDelta));
-    const currentGiven = parseNumericQty(stock[givenField]);
-    const nextGiven = Math.max(0, currentGiven + sign * step);
-
-    stock[givenField] = formatCleanNumber(nextGiven);
-    stock[deltaField] = "";
-    saveStockState(stock);
-
-    const root = getRoot();
-    if (root) {
-      const givenEl = root.querySelector(`[data-stock-field="${givenField}"]`);
-      if (givenEl) givenEl.value = stock[givenField];
-      const deltaEl = root.querySelector(`[data-stock-field="${deltaField}"]`);
-      if (deltaEl) deltaEl.value = "";
-    }
-
-    refreshLiveStockCardDOM();
   }
 
   function refreshLiveStockCardDOM() {
@@ -446,16 +387,6 @@
       if (lbl) lbl.textContent = getScopeLabel(cleanScope);
     }
 
-    const pgTakenInput = panel.querySelector('[data-stock-field="pgTaken"]');
-    if (pgTakenInput) {
-      pgTakenInput.value = formatCleanNumber(m.pgTakenNum);
-    }
-
-    const rubyTakenInput = panel.querySelector('[data-stock-field="rubyTaken"]');
-    if (rubyTakenInput) {
-      rubyTakenInput.value = formatCleanNumber(m.rubyTakenNum);
-    }
-
     const setTxt = (key, val, isNeg) => {
       const el = panel.querySelector(`[data-stock-out="${key}"]`);
       if (!el) return;
@@ -463,28 +394,117 @@
       el.classList.toggle("is-negative", Boolean(isNeg));
     };
 
-    const setBoxNeg = (key, isNeg) => {
-      const el = panel.querySelector(`[data-stock-box-neg="${key}"]`);
-      if (!el) return;
-      el.classList.toggle("is-negative", Boolean(isNeg));
-    };
-
+    setTxt("pg-taken", m.pgTakenNum, false);
     setTxt("pg-sold", m.pgSold, false);
     setTxt("pg-rem", m.pgRemNum, m.pgRemNum < 0);
 
+    setTxt("ruby-taken", m.rubyTakenNum, false);
     setTxt("ruby-sold", m.rubySold, false);
     setTxt("ruby-rem", m.rubyRemNum, m.rubyRemNum < 0);
 
-    setTxt("redemp-pg-taken", m.redempPgTakenNum, false);
     setTxt("redemp-pg-rem", m.redempPgRemNum, m.redempPgRemNum < 0);
-    setBoxNeg("redemp-pg-rem", m.redempPgRemNum < 0);
-
-    setTxt("redemp-ruby-taken", m.redempRubyTakenNum, false);
     setTxt("redemp-ruby-rem", m.redempRubyRemNum, m.redempRubyRemNum < 0);
-    setBoxNeg("redemp-ruby-rem", m.redempRubyRemNum < 0);
 
     setTxt("foc-pg-rem", m.focPgRemNum, m.focPgRemNum < 0);
     setTxt("foc-ruby-rem", m.focRubyRemNum, m.focRubyRemNum < 0);
+  }
+
+  function getSnapshotDayKey(item) {
+    if (item && item.savedAtTs) {
+      const d = new Date(item.savedAtTs);
+      if (!Number.isNaN(d.getTime())) {
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const dd = String(d.getDate()).padStart(2, "0");
+        return `${yyyy}-${mm}-${dd}`;
+      }
+    }
+    const lbl = String(item?.savedAtLabel || "");
+    const match = lbl.match(/(\d{1,2}\/\d{1,2}\/\d{4})/);
+    return match ? match[1] : "Other Date";
+  }
+
+  function renderStockTabHistoryHtml(list) {
+    if (!Array.isArray(list) || !list.length) {
+      return `<div class="shwo-empty">သိမ်းထားတဲ့ မှတ်တမ်း မရှိသေးပါ။ <strong>Save</strong> နှိပ်ပြီး မှတ်တမ်းသိမ်းနိုင်ပါတယ်။</div>`;
+    }
+
+    const grouped = [];
+    const dayMap = new Map();
+    list.forEach(item => {
+      const dayKey = getSnapshotDayKey(item);
+      if (!dayMap.has(dayKey)) {
+        const bucket = { dayKey, items: [] };
+        dayMap.set(dayKey, bucket);
+        grouped.push(bucket);
+      }
+      dayMap.get(dayKey).items.push(item);
+    });
+
+    return grouped.map(grp => `
+      <div class="shwo-hist-day-group">
+        <div class="shwo-hist-day-title">📅 ${esc(grp.dayKey)}</div>
+        ${grp.items.map(item => {
+          const ss = item.stockSummary || {};
+          const pgLine = ss.pgRemaining !== undefined
+            ? `PG ကျန်: ${esc(ss.pgRemaining)} (ယူ ${esc(ss.pgTaken ?? 0)} / ရောင်း ${esc(ss.pgSold ?? 0)})`
+            : `PG: ${esc(item.totalPg ?? 0)}`;
+          const rubyLine = ss.rubyRemaining !== undefined
+            ? `Ruby ကျန်: ${esc(ss.rubyRemaining)} (ယူ ${esc(ss.rubyTaken ?? 0)} / ရောင်း ${esc(ss.rubySold ?? 0)})`
+            : `Ruby: ${esc(item.totalRuby ?? 0)}`;
+
+          return `
+            <div class="shwo-stock-hist-item">
+              <div style="min-width:0;flex:1;">
+                <strong style="font-size:12px;color:#ffd84d;">${esc(item.savedAtLabel || formatReadableDateTime(item.savedAtTs))}</strong>
+                <small style="display:block;font-size:11.5px;margin-top:2px;color:#cbd5e1;">
+                  <span class="shwo-pg-yellow">${pgLine}</span> · <span class="shwo-ruby-red">${rubyLine}</span>
+                </small>
+              </div>
+              <button type="button" class="shwo-stock-hist-del" title="Delete" data-stock-hist-del="${esc(item.id)}">✕</button>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `).join("");
+  }
+
+  async function refreshStockTabHistoryList() {
+    const root = getRoot();
+    if (!root) return;
+    const wrap = root.querySelector("#shwoStockTabHistoryList");
+    if (!wrap) return;
+    try {
+      const list = await getAllHistorySnapshots();
+      wrap.innerHTML = renderStockTabHistoryHtml(list);
+    } catch (err) {
+      console.error("Load stock tab history failed:", err);
+    }
+  }
+
+  function bindStockTabHistoryEvents(panel) {
+    if (!panel || panel.dataset.stockHistBound === "1") return;
+    panel.dataset.stockHistBound = "1";
+
+    panel.addEventListener("click", async ev => {
+      const delBtn = ev.target.closest("[data-stock-hist-del]");
+      if (!delBtn) return;
+      ev.stopPropagation();
+      const snapId = delBtn.dataset.stockHistDel;
+      if (!snapId) return;
+      const ok = await NS.shwoConfirm(
+        "ဒီမှတ်တမ်းကို ဖျက်မှာ သေချာပါသလား?",
+        "မှတ်တမ်း ဖျက်ရန်",
+        "Delete"
+      );
+      if (!ok) return;
+      await deleteHistorySnapshot(snapId);
+      await refreshStockTabHistoryList();
+    });
+
+    setTimeout(() => {
+      refreshStockTabHistoryList();
+    }, 0);
   }
 
   function renderLiveStockTrackerHtml(data) {
@@ -492,6 +512,11 @@
     const stock = loadStockState();
     const m = computeStockMetrics(data, stock);
     const activeScope = String(stock.wayScope || "ALL").trim().toUpperCase();
+
+    setTimeout(() => {
+      const panel = document.getElementById("shwoLiveStockTracker");
+      if (panel) bindStockTabHistoryEvents(panel);
+    }, 0);
 
     return `
       <section class="shwo-stock-box" id="shwoLiveStockTracker">
@@ -519,10 +544,10 @@
               </span>
             </div>
             <div class="shwo-stock-metrics">
-              <label class="shwo-stock-col">
-                <span>ယူတာ</span>
-                <input type="number" step="any" inputmode="decimal" class="shwo-stock-input shwo-taken-locked" data-stock-field="pgTaken" value="${esc(formatCleanNumber(m.pgTakenNum))}" readonly aria-readonly="true" placeholder="0">
-              </label>
+              <div class="shwo-taken-banner">
+                <span class="shwo-taken-banner-lbl">ယူတာ</span>
+                <strong class="shwo-taken-banner-val" data-stock-out="pg-taken">${esc(formatCleanNumber(m.pgTakenNum))}</strong>
+              </div>
               <div class="shwo-stock-col">
                 <span>အရောင်း</span>
                 <strong class="shwo-stock-val val-pg" data-stock-out="pg-sold">${esc(formatCleanNumber(m.pgSold))}</strong>
@@ -546,10 +571,10 @@
               </span>
             </div>
             <div class="shwo-stock-metrics">
-              <label class="shwo-stock-col">
-                <span>ယူတာ</span>
-                <input type="number" step="any" inputmode="decimal" class="shwo-stock-input shwo-taken-locked" data-stock-field="rubyTaken" value="${esc(formatCleanNumber(m.rubyTakenNum))}" readonly aria-readonly="true" placeholder="0">
-              </label>
+              <div class="shwo-taken-banner">
+                <span class="shwo-taken-banner-lbl">ယူတာ</span>
+                <strong class="shwo-taken-banner-val" data-stock-out="ruby-taken">${esc(formatCleanNumber(m.rubyTakenNum))}</strong>
+              </div>
               <div class="shwo-stock-col">
                 <span>အရောင်း</span>
                 <strong class="shwo-stock-val val-ruby" data-stock-out="ruby-sold">${esc(formatCleanNumber(m.rubySold))}</strong>
@@ -561,61 +586,22 @@
             </div>
           </div>
 
-          <!-- Pack Redemption Card (Purple, Split PG / Ruby with Sticks×10 + Packs & +/- Stepper) -->
+          <!-- Pack Redemption Card (Purple, Dual-Row PG / Ruby) -->
           <div class="shwo-stock-card tone-redemp">
             <div class="shwo-stock-top-bar">
               <span class="shwo-stock-badge badge-redemp">PACK REDEMPTION</span>
             </div>
-            <div class="shwo-redemp-split">
-              <!-- PG Redemption Column -->
-              <div class="shwo-redemp-col">
-                <div class="shwo-redemp-col-head">
-                  <span class="shwo-sub-tag tag-pg">PG</span>
-                  <span style="color:#e9d5ff;">ယူ: <strong data-stock-out="redemp-pg-taken">${esc(formatCleanNumber(m.redempPgTakenNum))}</strong></span>
-                </div>
-                <div class="shwo-redemp-pair">
-                  <input type="number" step="any" inputmode="decimal" class="shwo-redemp-mini" data-stock-field="redempPgSticks" value="${esc(stock.redempPgSticks)}" placeholder="တောင့်" aria-label="Redemption PG Sticks">
-                  <input type="number" step="any" inputmode="decimal" class="shwo-redemp-mini" data-stock-field="redempPgPacks" value="${esc(stock.redempPgPacks)}" placeholder="ဘူး" aria-label="Redemption PG Packs">
-                </div>
-                <div class="shwo-redemp-total-line">
-                  <span>လဲပြီး:</span>
-                  <input type="number" step="any" inputmode="decimal" class="shwo-redemp-mini" data-stock-field="redempPgGiven" value="${esc(stock.redempPgGiven)}" placeholder="0" aria-label="Redemption PG Given" style="width:64px;height:26px;">
-                </div>
-                <div class="shwo-redemp-step-row">
-                  <input type="number" step="any" inputmode="decimal" class="shwo-redemp-mini" data-stock-field="redempPgDelta" value="${esc(stock.redempPgDelta)}" placeholder="+/- ဘူး" aria-label="Redemption PG Adjust">
-                  <button type="button" class="shwo-redemp-step-btn" data-redemp-step="pg:1" title="ပေါင်း">+</button>
-                  <button type="button" class="shwo-redemp-step-btn" data-redemp-step="pg:-1" title="နှုတ်">−</button>
-                </div>
-                <div class="shwo-redemp-rem-box ${m.redempPgRemNum < 0 ? "is-negative" : ""}" data-stock-box-neg="redemp-pg-rem">
-                  <span>ကျန်</span>
-                  <strong data-stock-out="redemp-pg-rem">${esc(formatCleanNumber(m.redempPgRemNum))}</strong>
-                </div>
-              </div>
-
-              <!-- Ruby Redemption Column -->
-              <div class="shwo-redemp-col">
-                <div class="shwo-redemp-col-head">
-                  <span class="shwo-sub-tag tag-ruby">Ruby</span>
-                  <span style="color:#e9d5ff;">ယူ: <strong data-stock-out="redemp-ruby-taken">${esc(formatCleanNumber(m.redempRubyTakenNum))}</strong></span>
-                </div>
-                <div class="shwo-redemp-pair">
-                  <input type="number" step="any" inputmode="decimal" class="shwo-redemp-mini" data-stock-field="redempRubySticks" value="${esc(stock.redempRubySticks)}" placeholder="တောင့်" aria-label="Redemption Ruby Sticks">
-                  <input type="number" step="any" inputmode="decimal" class="shwo-redemp-mini" data-stock-field="redempRubyPacks" value="${esc(stock.redempRubyPacks)}" placeholder="ဘူး" aria-label="Redemption Ruby Packs">
-                </div>
-                <div class="shwo-redemp-total-line">
-                  <span>လဲပြီး:</span>
-                  <input type="number" step="any" inputmode="decimal" class="shwo-redemp-mini" data-stock-field="redempRubyGiven" value="${esc(stock.redempRubyGiven)}" placeholder="0" aria-label="Redemption Ruby Given" style="width:64px;height:26px;">
-                </div>
-                <div class="shwo-redemp-step-row">
-                  <input type="number" step="any" inputmode="decimal" class="shwo-redemp-mini" data-stock-field="redempRubyDelta" value="${esc(stock.redempRubyDelta)}" placeholder="+/- ဘူး" aria-label="Redemption Ruby Adjust">
-                  <button type="button" class="shwo-redemp-step-btn" data-redemp-step="ruby:1" title="ပေါင်း">+</button>
-                  <button type="button" class="shwo-redemp-step-btn" data-redemp-step="ruby:-1" title="နှုတ်">−</button>
-                </div>
-                <div class="shwo-redemp-rem-box ${m.redempRubyRemNum < 0 ? "is-negative" : ""}" data-stock-box-neg="redemp-ruby-rem">
-                  <span>ကျန်</span>
-                  <strong data-stock-out="redemp-ruby-rem">${esc(formatCleanNumber(m.redempRubyRemNum))}</strong>
-                </div>
-              </div>
+            <div class="shwo-dual-row">
+              <span class="shwo-sub-tag tag-pg">PG</span>
+              <input type="number" step="any" inputmode="decimal" class="shwo-mini-input" data-stock-field="redempPgTaken" value="${esc(stock.redempPgTaken)}" placeholder="ယူ" aria-label="Redemption PG Taken">
+              <input type="number" step="any" inputmode="decimal" class="shwo-mini-input" data-stock-field="redempPgGiven" value="${esc(stock.redempPgGiven)}" placeholder="လဲ" aria-label="Redemption PG Given">
+              <span class="shwo-mini-rem val-redemp ${m.redempPgRemNum < 0 ? "is-negative" : ""}" data-stock-out="redemp-pg-rem">${esc(formatCleanNumber(m.redempPgRemNum))}</span>
+            </div>
+            <div class="shwo-dual-row">
+              <span class="shwo-sub-tag tag-ruby">Ruby</span>
+              <input type="number" step="any" inputmode="decimal" class="shwo-mini-input" data-stock-field="redempRubyTaken" value="${esc(stock.redempRubyTaken)}" placeholder="ယူ" aria-label="Redemption Ruby Taken">
+              <input type="number" step="any" inputmode="decimal" class="shwo-mini-input" data-stock-field="redempRubyGiven" value="${esc(stock.redempRubyGiven)}" placeholder="လဲ" aria-label="Redemption Ruby Given">
+              <span class="shwo-mini-rem val-redemp ${m.redempRubyRemNum < 0 ? "is-negative" : ""}" data-stock-out="redemp-ruby-rem">${esc(formatCleanNumber(m.redempRubyRemNum))}</span>
             </div>
           </div>
 
@@ -641,11 +627,20 @@
 
         <div class="shwo-stock-footer">
           <span class="shwo-stock-saved-note" id="shwoStockSavedNote">
-            ${stock.lastSavedLabel ? `Saved: ${esc(stock.lastSavedLabel)}` : "ပုံး/တောင့် ထည့်တွက်နိုင်သည် · ယူတာကို အော်တိုတွက်ပေးသည်"}
+            ${stock.lastSavedLabel ? `Saved: ${esc(stock.lastSavedLabel)}` : "1 ပုံး = 50 · 1 တောင့် = 1"}
           </span>
           <div class="shwo-stock-actions">
             <button type="button" class="shwo-btn secondary" data-action="reset-stock-tracker" style="min-height:30px;padding:4px 10px;font-size:11.5px;">Reset</button>
             <button type="button" class="shwo-btn" data-action="save-stock-tracker" style="min-height:30px;padding:4px 12px;font-size:11.5px;">Save</button>
+          </div>
+        </div>
+
+        <div class="shwo-stock-history-wrap">
+          <div class="shwo-stock-history-head">
+            <span>🕒 မှတ်တမ်း (တစ်ရက်စာ တစ်ရက်)</span>
+          </div>
+          <div id="shwoStockTabHistoryList">
+            <div class="shwo-empty">မှတ်တမ်း ဖတ်နေသည်...</div>
           </div>
         </div>
       </section>
@@ -679,11 +674,7 @@
       rubyTaken: m.rubyTakenNum,
       rubySold: m.rubySold,
       rubyRemaining: m.rubyRemNum,
-      redempPgTaken: m.redempPgTakenNum,
-      redempPgGiven: m.redempPgGivenNum,
       redempPgRemaining: m.redempPgRemNum,
-      redempRubyTaken: m.redempRubyTakenNum,
-      redempRubyGiven: m.redempRubyGivenNum,
       redempRubyRemaining: m.redempRubyRemNum,
       focPgRemaining: m.focPgRemNum,
       focRubyRemaining: m.focRubyRemNum
@@ -691,6 +682,7 @@
 
     try {
       await putHistorySnapshot(snapshot);
+      await refreshStockTabHistoryList();
       NS.showNeonCard(
         "Stock & Route စာရင်း သိမ်းပြီးပါပြီ",
         `PG ကျန်: ${formatCleanNumber(m.pgRemNum)} · Ruby ကျန်: ${formatCleanNumber(m.rubyRemNum)}`,
@@ -742,21 +734,6 @@
       console.error("Save snapshot error:", err);
       await NS.shwoAlert("History ထဲ သိမ်းဆည်းရာတွင် အခက်အခဲရှိနေပါသည်။", "History သိမ်းမရပါ");
     }
-  }
-
-  function getSnapshotDayKey(item) {
-    if (item && item.savedAtTs) {
-      const d = new Date(item.savedAtTs);
-      if (!Number.isNaN(d.getTime())) {
-        const yyyy = d.getFullYear();
-        const mm = String(d.getMonth() + 1).padStart(2, "0");
-        const dd = String(d.getDate()).padStart(2, "0");
-        return `${yyyy}-${mm}-${dd}`;
-      }
-    }
-    const lbl = String(item?.savedAtLabel || "");
-    const match = lbl.match(/(\d{1,2}\/\d{1,2}\/\d{4})/);
-    return match ? match[1] : "Other Date";
   }
 
   function renderHistoryListHtml(list) {
@@ -974,7 +951,6 @@
     saveStockState,
     getSoldTotalsForScope,
     computeStockMetrics,
-    applyRedempDelta,
     refreshLiveStockCardDOM,
     renderLiveStockTrackerHtml,
     handleSaveStockTracker,
