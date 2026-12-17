@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet Stock & History (v3.5 Modular) */
+/* SH Sales Rep Pro — Way & Outlet Stock & History (v3.6 Modular) */
 (function () {
   "use strict";
 
@@ -30,6 +30,10 @@
   const REDEMP_CARTON_PACKS = 10;
   let activeScopeMenuEl = null;
   let activeRedempTab = "pg";
+  const redempPackOpenState = {
+    pg: false,
+    ruby: false
+  };
 
   function ensureStockResultBoxStyles() {
     if (document.getElementById("shwoStockResultBoxStyle")) return;
@@ -145,7 +149,7 @@
         color: #f43f5e !important;
       }
 
-      /* Pack Redemption: Choose Tabs + Full-Width Layout + Stepper + Quick Summary */
+      /* Pack Redemption: Choose Tabs + Optional Pack Toggle + Aligned Stepper + Full-Width Remaining + Pill Summary */
       #shWayOutletView .shwo-redemp-tabs {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -187,11 +191,22 @@
         background: rgba(15, 7, 28, 0.52);
         border: 1px solid rgba(192, 132, 252, 0.32);
       }
-      #shWayOutletView .shwo-redemp-grid-3 {
+      #shWayOutletView .shwo-redemp-top-row {
         display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        align-items: end;
+      }
+      #shWayOutletView .shwo-redemp-top-row.has-pack {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 8px;
-        align-items: end;
+      }
+      #shWayOutletView .shwo-redemp-lbl-bar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        margin-bottom: 4px;
       }
       #shWayOutletView .shwo-redemp-col-lbl {
         display: block;
@@ -202,10 +217,46 @@
         margin-bottom: 4px;
         white-space: nowrap;
       }
+      #shWayOutletView .shwo-pack-chip-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 20px;
+        padding: 0 7px;
+        border-radius: 999px;
+        border: 1px solid rgba(192, 132, 252, 0.48);
+        background: rgba(168, 85, 247, 0.16);
+        color: #f3e8ff;
+        font-size: 10px;
+        font-weight: 800;
+        cursor: pointer;
+        white-space: nowrap;
+        line-height: 1;
+      }
+      #shWayOutletView .shwo-pack-chip-btn:active {
+        transform: scale(0.95);
+      }
+      #shWayOutletView .shwo-pack-hide-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 17px;
+        height: 17px;
+        border-radius: 50%;
+        border: 1px solid rgba(248, 113, 113, 0.45);
+        background: rgba(239, 68, 68, 0.16);
+        color: #fca5a5;
+        font-size: 10px;
+        font-weight: 900;
+        line-height: 1;
+        cursor: pointer;
+        vertical-align: middle;
+        margin-left: 3px;
+      }
       #shWayOutletView .shwo-redemp-in {
         width: 100% !important;
         min-width: 0 !important;
-        height: 38px !important;
+        height: 40px !important;
         padding: 4px 6px !important;
         font-size: 15px !important;
         font-weight: 900 !important;
@@ -216,7 +267,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        height: 38px;
+        height: 40px;
         border-radius: 9px;
         background: rgba(2, 12, 26, 0.8);
         border: 1px solid rgba(192, 132, 252, 0.52);
@@ -224,14 +275,17 @@
         font-size: 15px;
         font-weight: 900;
       }
-      #shWayOutletView .shwo-redemp-stepper-row {
-        display: grid;
-        grid-template-columns: 48px minmax(0, 1fr) 48px;
-        gap: 8px;
-        align-items: center;
+      #shWayOutletView .shwo-redemp-mid-section {
         margin-top: 10px;
       }
+      #shWayOutletView .shwo-redemp-stepper-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 44px 44px;
+        gap: 8px;
+        align-items: center;
+      }
       #shWayOutletView .shwo-step-btn {
+        width: 44px;
         height: 40px;
         border-radius: 10px;
         border: 1px solid rgba(192, 132, 252, 0.65);
@@ -243,22 +297,23 @@
         cursor: pointer;
         user-select: none;
         -webkit-user-select: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
       }
       #shWayOutletView .shwo-step-btn:active {
         transform: scale(0.95);
         background: rgba(168, 85, 247, 0.42);
       }
-      #shWayOutletView .shwo-redemp-result-row {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
+      #shWayOutletView .shwo-redemp-rem-wrap {
         margin-top: 10px;
       }
       #shWayOutletView .shwo-redemp-rem-box {
         display: flex;
         align-items: center;
         justify-content: center;
-        height: 38px;
+        width: 100%;
+        height: 40px;
         border-radius: 9px;
         border: 1px solid rgba(192, 132, 252, 0.72);
         background: rgba(88, 28, 135, 0.38);
@@ -279,22 +334,45 @@
         border: 1px solid rgba(192, 132, 252, 0.28);
         display: flex;
         flex-direction: column;
-        gap: 5px;
+        gap: 6px;
       }
       #shWayOutletView .shwo-redemp-sum-line {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 8px;
+        flex-wrap: wrap;
         font-size: 11.5px;
-        font-weight: 700;
+        font-weight: 800;
       }
-      #shWayOutletView .shwo-redemp-sum-nums {
+      #shWayOutletView .shwo-redemp-pills {
         display: inline-flex;
         align-items: center;
-        gap: 10px;
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+      #shWayOutletView .shwo-sum-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 7px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 800;
         font-variant-numeric: tabular-nums;
-        color: #f1f5f9;
+        background: rgba(30, 41, 59, 0.85);
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        color: #e2e8f0;
+      }
+      #shWayOutletView .shwo-sum-pill.is-rem {
+        background: rgba(88, 28, 135, 0.45);
+        border-color: rgba(192, 132, 252, 0.52);
+        color: #f3e8ff;
+      }
+      #shWayOutletView .shwo-sum-pill.is-negative {
+        background: rgba(76, 10, 28, 0.72);
+        border-color: rgba(244, 63, 94, 0.72);
+        color: #fda4af;
       }
 
       /* Stock Saved Drawer / Modal (Sales-style) */
@@ -678,6 +756,28 @@
     setTxt("foc-ruby-rem", m.focRubyRemNum, m.focRubyRemNum < 0);
   }
 
+  function rerenderRedempPane(panel, sideLower, stock, metrics) {
+    const pane = panel.querySelector(`[data-redemp-pane="${sideLower}"]`);
+    if (!pane) return;
+    const sideKey = sideLower === "ruby" ? "Ruby" : "Pg";
+    const labelText = sideLower === "ruby" ? "Ruby" : "PG";
+    const cartonsVal = sideLower === "ruby" ? stock.redempRubyCartons : stock.redempPgCartons;
+    const packsVal = sideLower === "ruby" ? stock.redempRubyPacks : stock.redempPgPacks;
+    const exchangeVal = sideLower === "ruby" ? stock.redempRubyExchange : stock.redempPgExchange;
+    const totalVal = sideLower === "ruby" ? metrics.redempRubyTotal : metrics.redempPgTotal;
+    const remVal = sideLower === "ruby" ? metrics.redempRubyRemNum : metrics.redempPgRemNum;
+
+    pane.outerHTML = renderRedempTabPaneHtml(
+      sideKey,
+      labelText,
+      cartonsVal,
+      packsVal,
+      exchangeVal,
+      totalVal,
+      remVal
+    );
+  }
+
   function bindBrandBoxCartonLiveSync(panel) {
     if (!panel || panel.dataset.brandBoxCartonBound === "1") return;
     panel.dataset.brandBoxCartonBound = "1";
@@ -722,6 +822,35 @@
         panel.querySelectorAll("[data-redemp-pane]").forEach(p => {
           p.style.display = p.dataset.redempPane === nextTab ? "" : "none";
         });
+        return;
+      }
+
+      const showPackBtn = ev.target.closest("[data-redemp-show-pack]");
+      if (showPackBtn) {
+        const sideLower = showPackBtn.dataset.redempShowPack === "ruby" ? "ruby" : "pg";
+        redempPackOpenState[sideLower] = true;
+        const stock = loadStockState();
+        const m = computeStockMetrics(ensureStructure(loadData()), stock);
+        rerenderRedempPane(panel, sideLower, stock, m);
+        return;
+      }
+
+      const hidePackBtn = ev.target.closest("[data-redemp-hide-pack]");
+      if (hidePackBtn) {
+        const sideLower = hidePackBtn.dataset.redempHidePack === "ruby" ? "ruby" : "pg";
+        const stock = loadStockState();
+        if (sideLower === "ruby") {
+          stock.redempRubyPacks = "";
+        } else {
+          stock.redempPgPacks = "";
+        }
+        redempPackOpenState[sideLower] = false;
+        const m = computeStockMetrics(ensureStructure(loadData()), stock);
+        stock.redempPgTaken = formatCleanNumber(m.redempPgTotal);
+        stock.redempRubyTaken = formatCleanNumber(m.redempRubyTotal);
+        saveStockState(stock);
+        rerenderRedempPane(panel, sideLower, stock, m);
+        refreshLiveStockCardDOM();
         return;
       }
 
@@ -774,41 +903,48 @@
   function renderRedempTabPaneHtml(sideKey, labelText, cartonsVal, packsVal, exchangeVal, totalVal, remVal) {
     const lower = sideKey.toLowerCase();
     const isHidden = activeRedempTab !== lower;
+    const hasPackVal = String(packsVal ?? "").trim() !== "";
+    const showPackInput = Boolean(redempPackOpenState[lower] || hasPackVal);
+
     return `
       <div class="shwo-redemp-pane" data-redemp-pane="${lower}" style="${isHidden ? "display:none;" : ""}">
-        <div class="shwo-redemp-grid-3">
+        <div class="shwo-redemp-top-row ${showPackInput ? "has-pack" : ""}">
           <div>
-            <span class="shwo-redemp-col-lbl">ယူ (Ctn)</span>
+            <div class="shwo-redemp-lbl-bar">
+              <span class="shwo-redemp-col-lbl" style="margin-bottom:0;">ယူ (Ctn)</span>
+              ${!showPackInput ? `<button type="button" class="shwo-pack-chip-btn" data-redemp-show-pack="${lower}">+ ဘူး</button>` : ""}
+            </div>
             <input type="number" step="any" inputmode="decimal" class="shwo-redemp-in" data-redemp-field="redemp${sideKey}Cartons" value="${esc(cartonsVal)}" placeholder="0" aria-label="${esc(labelText)} Redemption Cartons">
           </div>
-          <div>
-            <span class="shwo-redemp-col-lbl">ဘူး (Pack)</span>
-            <input type="number" step="any" inputmode="decimal" class="shwo-redemp-in" data-redemp-field="redemp${sideKey}Packs" value="${esc(packsVal)}" placeholder="0" aria-label="${esc(labelText)} Redemption Packs">
-          </div>
+
+          ${showPackInput ? `
+            <div>
+              <div class="shwo-redemp-lbl-bar">
+                <span class="shwo-redemp-col-lbl" style="margin-bottom:0;">ဘူး (Pack)</span>
+                <button type="button" class="shwo-pack-hide-btn" data-redemp-hide-pack="${lower}" title="Hide Pack" aria-label="Hide Pack">×</button>
+              </div>
+              <input type="number" step="any" inputmode="decimal" class="shwo-redemp-in" data-redemp-field="redemp${sideKey}Packs" value="${esc(packsVal)}" placeholder="0" aria-label="${esc(labelText)} Redemption Packs">
+            </div>
+          ` : ""}
+
           <div>
             <span class="shwo-redemp-col-lbl">Total</span>
             <div class="shwo-redemp-val-box" data-stock-out="redemp-${lower}-total">${esc(formatCleanNumber(totalVal))}</div>
           </div>
         </div>
 
-        <div class="shwo-redemp-stepper-row">
-          <button type="button" class="shwo-step-btn" data-redemp-side="${lower}" data-redemp-step="1" aria-label="Add 1">+</button>
-          <div>
-            <span class="shwo-redemp-col-lbl" style="margin-bottom:2px;">လဲ (Direct / ±)</span>
+        <div class="shwo-redemp-mid-section">
+          <span class="shwo-redemp-col-lbl" style="text-align:left;padding-left:2px;">လဲ</span>
+          <div class="shwo-redemp-stepper-row">
             <input type="number" step="any" inputmode="decimal" class="shwo-redemp-in" data-redemp-field="redemp${sideKey}Exchange" value="${esc(exchangeVal)}" placeholder="0" aria-label="${esc(labelText)} Redemption Exchange">
+            <button type="button" class="shwo-step-btn" data-redemp-side="${lower}" data-redemp-step="-1" aria-label="Subtract 1">−</button>
+            <button type="button" class="shwo-step-btn" data-redemp-side="${lower}" data-redemp-step="1" aria-label="Add 1">+</button>
           </div>
-          <button type="button" class="shwo-step-btn" data-redemp-side="${lower}" data-redemp-step="-1" aria-label="Subtract 1">−</button>
         </div>
 
-        <div class="shwo-redemp-result-row">
-          <div>
-            <span class="shwo-redemp-col-lbl">ကျန်</span>
-            <div class="shwo-redemp-rem-box ${remVal < 0 ? "is-negative" : ""}" data-stock-out="redemp-${lower}-rem">${esc(formatCleanNumber(remVal))}</div>
-          </div>
-          <div>
-            <span class="shwo-redemp-col-lbl">Total</span>
-            <div class="shwo-redemp-val-box ${remVal < 0 ? "is-negative" : ""}" data-stock-out="redemp-${lower}-rem">${esc(formatCleanNumber(remVal))}</div>
-          </div>
+        <div class="shwo-redemp-rem-wrap">
+          <span class="shwo-redemp-col-lbl" style="text-align:left;padding-left:2px;">ကျန်</span>
+          <div class="shwo-redemp-rem-box ${remVal < 0 ? "is-negative" : ""}" data-stock-out="redemp-${lower}-rem">${esc(formatCleanNumber(remVal))}</div>
         </div>
       </div>
     `;
@@ -890,7 +1026,7 @@
             </div>
           </div>
 
-          <!-- Pack Redemption Card (Purple, Choose PG / Ruby + Quick Summary) -->
+          <!-- Pack Redemption Card (Purple, Choose PG / Ruby + Pill Summary) -->
           <div class="shwo-stock-card tone-redemp">
             <div class="shwo-stock-top-bar">
               <span class="shwo-stock-badge badge-redemp">PACK REDEMPTION</span>
@@ -924,18 +1060,18 @@
             <div class="shwo-redemp-summary-strip" aria-label="Pack Redemption Quick Summary">
               <div class="shwo-redemp-sum-line">
                 <span class="shwo-pg-yellow">PG</span>
-                <span class="shwo-redemp-sum-nums">
-                  <span>ယူ <strong data-stock-out="redemp-pg-total">${esc(formatCleanNumber(m.redempPgTotal))}</strong></span>
-                  <span>လဲ <strong data-stock-out="redemp-pg-exchange">${esc(formatCleanNumber(m.redempPgExchangeNum))}</strong></span>
-                  <span>ကျန် <strong data-stock-out="redemp-pg-rem" class="${m.redempPgRemNum < 0 ? "is-negative" : ""}">${esc(formatCleanNumber(m.redempPgRemNum))}</strong></span>
+                <span class="shwo-redemp-pills">
+                  <span class="shwo-sum-pill">ယူ <strong data-stock-out="redemp-pg-total">${esc(formatCleanNumber(m.redempPgTotal))}</strong></span>
+                  <span class="shwo-sum-pill">လဲ <strong data-stock-out="redemp-pg-exchange">${esc(formatCleanNumber(m.redempPgExchangeNum))}</strong></span>
+                  <span class="shwo-sum-pill is-rem ${m.redempPgRemNum < 0 ? "is-negative" : ""}">ကျန် <strong data-stock-out="redemp-pg-rem" class="${m.redempPgRemNum < 0 ? "is-negative" : ""}">${esc(formatCleanNumber(m.redempPgRemNum))}</strong></span>
                 </span>
               </div>
               <div class="shwo-redemp-sum-line">
                 <span class="shwo-ruby-red">Ruby</span>
-                <span class="shwo-redemp-sum-nums">
-                  <span>ယူ <strong data-stock-out="redemp-ruby-total">${esc(formatCleanNumber(m.redempRubyTotal))}</strong></span>
-                  <span>လဲ <strong data-stock-out="redemp-ruby-exchange">${esc(formatCleanNumber(m.redempRubyExchangeNum))}</strong></span>
-                  <span>ကျန် <strong data-stock-out="redemp-ruby-rem" class="${m.redempRubyRemNum < 0 ? "is-negative" : ""}">${esc(formatCleanNumber(m.redempRubyRemNum))}</strong></span>
+                <span class="shwo-redemp-pills">
+                  <span class="shwo-sum-pill">ယူ <strong data-stock-out="redemp-ruby-total">${esc(formatCleanNumber(m.redempRubyTotal))}</strong></span>
+                  <span class="shwo-sum-pill">လဲ <strong data-stock-out="redemp-ruby-exchange">${esc(formatCleanNumber(m.redempRubyExchangeNum))}</strong></span>
+                  <span class="shwo-sum-pill is-rem ${m.redempRubyRemNum < 0 ? "is-negative" : ""}">ကျန် <strong data-stock-out="redemp-ruby-rem" class="${m.redempRubyRemNum < 0 ? "is-negative" : ""}">${esc(formatCleanNumber(m.redempRubyRemNum))}</strong></span>
                 </span>
               </div>
             </div>
@@ -1002,6 +1138,8 @@
       focRubyGiven: ss.focRubyGiven !== undefined ? formatCleanNumber(ss.focRubyGiven) : "",
       lastSavedLabel: snap.savedAtLabel || ""
     };
+    redempPackOpenState.pg = String(next.redempPgPacks ?? "").trim() !== "";
+    redempPackOpenState.ruby = String(next.redempRubyPacks ?? "").trim() !== "";
     saveStockState(next);
     return true;
   }
@@ -1204,6 +1342,8 @@
       ...defaultStockState(),
       wayScope: current.wayScope || "ALL"
     };
+    redempPackOpenState.pg = false;
+    redempPackOpenState.ruby = false;
     saveStockState(fresh);
     if (NS.state && NS.state.viewStack && NS.state.viewStack[NS.state.viewStack.length - 1]?.type === "stock" && typeof NS.renderStockView === "function") {
       NS.renderStockView(false);
