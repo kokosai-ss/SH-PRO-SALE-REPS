@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet Stock & History (v3.8 Modular + 3D Embossed Neon UI) */
+/* SH Sales Rep Pro — Way & Outlet Stock & History (v3.9 Row-Based 3D Embossed UI) */
 (function () {
   "use strict";
 
@@ -31,8 +31,6 @@
   const REDEMP_CARTON_PACKS = 10;
 
   let activeScopeMenuEl = null;
-  let activeRedempTab = "pg";
-  let activeFocTab = "pg";
 
   const launcherOpenState = {
     redemp: false,
@@ -509,209 +507,192 @@
         transform: rotate(90deg);
       }
 
-      /* 3D Embossed PG / Ruby Tabs with Gold & Ruby Icons */
-      #shWayOutletView .shwo-subcard-tabs {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
-        margin-top: 9px;
-        padding: 4px;
-        border-radius: 11px;
-        background: linear-gradient(180deg, rgba(2, 9, 20, 0.9) 0%, rgba(6, 17, 36, 0.85) 100%);
-        box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.65);
-      }
-      #shWayOutletView .shwo-subcard-tabs.tone-redemp-tabs {
-        border: 1.5px solid rgba(192, 132, 252, 0.42);
-      }
-      #shWayOutletView .shwo-subcard-tabs.tone-foc-tabs {
-        border: 1.5px solid rgba(52, 211, 153, 0.42);
-      }
-      #shWayOutletView .shwo-subcard-tab {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        height: 36px;
-        border-radius: 8px;
-        border: 1px solid transparent;
-        background: transparent;
-        color: #cbd5e1;
-        font-size: 12.5px;
-        font-weight: 900;
-        cursor: pointer;
-        letter-spacing: 0.45px;
-        touch-action: manipulation;
-        transition: all 0.12s ease;
-      }
-      #shWayOutletView .shwo-subcard-tab.is-active[data-redemp-tab="pg"],
-      #shWayOutletView .shwo-subcard-tab.is-active[data-foc-tab="pg"] {
-        background: linear-gradient(180deg, rgba(253, 224, 71, 0.34) 0%, rgba(161, 98, 7, 0.38) 100%);
-        border: 1.5px solid rgba(253, 224, 71, 0.85);
-        color: #fef08a;
-        box-shadow:
-          0 0 12px rgba(250, 204, 21, 0.25),
-          0 3px 6px rgba(0, 0, 0, 0.38),
-          inset 0 1.5px 1px rgba(255, 255, 255, 0.32);
-      }
-      #shWayOutletView .shwo-subcard-tab.is-active[data-redemp-tab="ruby"],
-      #shWayOutletView .shwo-subcard-tab.is-active[data-foc-tab="ruby"] {
-        background: linear-gradient(180deg, rgba(251, 113, 133, 0.34) 0%, rgba(159, 18, 57, 0.42) 100%);
-        border: 1.5px solid rgba(253, 164, 175, 0.85);
-        color: #fecdd3;
-        box-shadow:
-          0 0 12px rgba(244, 63, 94, 0.26),
-          0 3px 6px rgba(0, 0, 0, 0.38),
-          inset 0 1.5px 1px rgba(255, 255, 255, 0.32);
-      }
-
-      /* Centered Labels Over Columns & Action Rows */
-      #shWayOutletView .shwo-centered-col-lbl {
-        display: block;
-        width: 100%;
-        font-size: 11px;
-        font-weight: 800;
-        text-align: center;
-        margin-bottom: 6px;
-        white-space: nowrap;
-      }
-      #shWayOutletView .shwo-centered-lbl-slot {
+      /* Non-Tabbed Sequential PG & Ruby Blocks Inside Expanded Cards */
+      #shWayOutletView .shwo-sequential-blocks {
         display: flex;
-        align-items: center;
-        justify-content: center;
-        position: relative;
-        min-height: 24px;
-        margin-bottom: 6px;
-      }
-      #shWayOutletView .shwo-centered-lbl-slot .shwo-centered-col-lbl {
-        margin-bottom: 0;
-      }
-      #shWayOutletView .shwo-inline-corner-btn {
-        position: absolute;
-        right: 0;
-        top: 50%;
-        transform: translateY(-50%);
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 20px;
-        height: 20px;
-        border-radius: 6px;
-        border: 1px solid rgba(248, 113, 113, 0.65);
-        background: linear-gradient(180deg, rgba(239, 68, 68, 0.34) 0%, rgba(153, 27, 27, 0.45) 100%);
-        color: #fecaca;
-        font-size: 12px;
-        font-weight: 900;
-        line-height: 1;
-        cursor: pointer;
-        touch-action: manipulation;
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-      }
-      #shWayOutletView .shwo-inline-corner-btn:active {
-        transform: translateY(-50%) scale(0.95);
-      }
-      #shWayOutletView .shwo-centered-action-lbl {
-        display: block;
-        width: 100%;
-        font-size: 11.5px;
-        font-weight: 800;
-        text-align: center;
-        margin-bottom: 6px;
+        flex-direction: column;
+        gap: 11px;
+        margin-top: 10px;
       }
 
-      /* Pack Redemption 3D Pane */
-      #shWayOutletView .shwo-redemp-pane {
-        margin-top: 10px;
+      /* Pack Redemption Row-by-Row Block */
+      #shWayOutletView .shwo-redemp-block {
         padding: 10px;
-        border-radius: 12px;
-        background: linear-gradient(180deg, rgba(17, 7, 34, 0.78) 0%, rgba(10, 4, 22, 0.9) 100%);
+        border-radius: 13px;
+        background: linear-gradient(180deg, rgba(17, 7, 34, 0.82) 0%, rgba(9, 4, 20, 0.94) 100%);
         border: 1.5px solid rgba(192, 132, 252, 0.45);
         box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
       }
-      #shWayOutletView .shwo-redemp-pane .shwo-centered-col-lbl,
-      #shWayOutletView .shwo-redemp-pane .shwo-centered-action-lbl {
-        color: #e9d5ff;
-      }
-      #shWayOutletView .shwo-redemp-top-row {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
-        align-items: end;
-      }
-      #shWayOutletView .shwo-redemp-top-row.has-pack {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+      #shWayOutletView .shwo-block-head-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
         gap: 8px;
+        padding: 5px 8px;
+        margin-bottom: 8px;
+        border-radius: 10px;
       }
-      #shWayOutletView .shwo-pack-full-btn {
+      #shWayOutletView .shwo-block-head-bar.is-pg {
+        background: linear-gradient(180deg, rgba(253, 224, 71, 0.22) 0%, rgba(161, 98, 7, 0.24) 100%);
+        border: 1.5px solid rgba(253, 224, 71, 0.65);
+      }
+      #shWayOutletView .shwo-block-head-bar.is-ruby {
+        background: linear-gradient(180deg, rgba(251, 113, 133, 0.22) 0%, rgba(159, 18, 57, 0.26) 100%);
+        border: 1.5px solid rgba(251, 113, 133, 0.68);
+      }
+      #shWayOutletView .shwo-block-brand-left {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 900;
+        letter-spacing: 0.4px;
+      }
+      #shWayOutletView .shwo-block-head-bar.is-pg .shwo-block-brand-left {
+        color: #fef08a;
+      }
+      #shWayOutletView .shwo-block-head-bar.is-ruby .shwo-block-brand-left {
+        color: #fecdd3;
+      }
+
+      #shWayOutletView .shwo-row-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 7px;
+        padding: 4px 6px;
+        border-radius: 10px;
+        background: rgba(2, 11, 24, 0.56);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+      }
+      #shWayOutletView .shwo-row-lbl-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        flex: 1;
+      }
+      #shWayOutletView .shwo-row-lbl {
+        font-size: 12.5px;
+        font-weight: 800;
+        color: #e2e8f0;
+        white-space: nowrap;
+      }
+      #shWayOutletView .shwo-row-pack-toggle {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 100%;
-        height: 26px;
-        margin-top: 6px;
-        border-radius: 8px;
-        border: 1.5px solid rgba(216, 180, 254, 0.85);
-        background: linear-gradient(180deg, rgba(192, 132, 252, 0.44) 0%, rgba(107, 33, 168, 0.58) 100%);
-        color: #faf5ff;
-        font-size: 11px;
+        height: 24px;
+        padding: 0 8px;
+        border-radius: 7px;
+        font-size: 10.5px;
         font-weight: 900;
-        letter-spacing: 0.3px;
+        letter-spacing: 0.25px;
         cursor: pointer;
         white-space: nowrap;
-        line-height: 1;
         touch-action: manipulation;
-        box-shadow:
-          0 3px 6px rgba(0, 0, 0, 0.44),
-          inset 0 1.5px 1px rgba(255, 255, 255, 0.36),
-          inset 0 -2px 2px rgba(0, 0, 0, 0.35);
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.3);
       }
-      #shWayOutletView .shwo-pack-full-btn:active {
-        transform: translateY(1px) scale(0.98);
+      #shWayOutletView .shwo-row-pack-toggle:active {
+        transform: translateY(1px) scale(0.96);
       }
-      #shWayOutletView .shwo-redemp-in {
-        width: 100% !important;
+      #shWayOutletView .shwo-row-pack-toggle.is-redemp {
+        border: 1.5px solid rgba(216, 180, 254, 0.85);
+        background: linear-gradient(180deg, rgba(192, 132, 252, 0.42) 0%, rgba(107, 33, 168, 0.56) 100%);
+        color: #faf5ff;
+      }
+      #shWayOutletView .shwo-row-pack-toggle.is-foc {
+        border: 1.5px solid rgba(110, 231, 183, 0.85);
+        background: linear-gradient(180deg, rgba(52, 211, 153, 0.42) 0%, rgba(4, 120, 87, 0.56) 100%);
+        color: #ecfdf5;
+      }
+      #shWayOutletView .shwo-row-pack-toggle.is-remove {
+        border: 1.5px solid rgba(251, 113, 133, 0.78);
+        background: linear-gradient(180deg, rgba(225, 29, 72, 0.36) 0%, rgba(136, 19, 55, 0.52) 100%);
+        color: #fecdd3;
+      }
+
+      #shWayOutletView .shwo-row-right-controls {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      #shWayOutletView .shwo-row-in {
+        width: 88px !important;
         min-width: 0 !important;
-        height: 40px !important;
-        padding: 4px 6px !important;
-        font-size: 15px !important;
+        height: 36px !important;
+        padding: 3px 6px !important;
+        font-size: 14px !important;
         font-weight: 900 !important;
         text-align: center !important;
         border-radius: 9px !important;
-        background: linear-gradient(180deg, rgba(2, 9, 20, 0.96) 0%, rgba(10, 16, 34, 0.92) 100%) !important;
-        border: 1.5px solid rgba(192, 132, 252, 0.52) !important;
+        background: linear-gradient(180deg, rgba(2, 9, 20, 0.96) 0%, rgba(8, 16, 34, 0.92) 100%) !important;
         color: #ffffff !important;
         box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.68), 0 1px 0 rgba(255, 255, 255, 0.12) !important;
       }
-      #shWayOutletView .shwo-redemp-val-box {
-        display: flex;
+      #shWayOutletView .tone-redemp .shwo-row-in {
+        border: 1.5px solid rgba(192, 132, 252, 0.55) !important;
+      }
+      #shWayOutletView .tone-foc .shwo-row-in {
+        border: 1.5px solid rgba(52, 211, 153, 0.55) !important;
+      }
+
+      #shWayOutletView .shwo-row-val-box {
+        display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 100%;
-        height: 40px;
+        min-width: 96px;
+        height: 36px;
+        padding: 3px 10px;
         border-radius: 9px;
-        background: linear-gradient(180deg, rgba(24, 10, 48, 0.92) 0%, rgba(6, 3, 16, 0.98) 100%);
-        border: 1.5px solid rgba(192, 132, 252, 0.65);
-        color: #f3e8ff;
-        font-size: 15px;
+        font-size: 14.5px;
         font-weight: 900;
+        text-align: center;
         box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.14);
       }
-      #shWayOutletView .shwo-redemp-mid-section {
-        margin-top: 10px;
+      #shWayOutletView .tone-redemp .shwo-row-val-box {
+        background: linear-gradient(180deg, rgba(24, 10, 48, 0.92) 0%, rgba(6, 3, 16, 0.98) 100%);
+        border: 1.5px solid rgba(192, 132, 252, 0.68);
+        color: #f3e8ff;
       }
-      #shWayOutletView .shwo-redemp-stepper-row {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) 44px 44px;
-        gap: 8px;
-        align-items: center;
-      }
-      #shWayOutletView .shwo-step-btn {
-        width: 44px;
-        height: 40px;
-        border-radius: 10px;
-        border: 1.5px solid rgba(216, 180, 254, 0.82);
-        background: linear-gradient(180deg, rgba(192, 132, 252, 0.4) 0%, rgba(107, 33, 168, 0.54) 100%);
+      #shWayOutletView .tone-redemp .shwo-row-val-box.is-rem {
+        background: linear-gradient(180deg, rgba(126, 34, 206, 0.56) 0%, rgba(59, 7, 100, 0.92) 100%);
+        border-color: rgba(216, 180, 254, 0.85);
         color: #faf5ff;
-        font-size: 20px;
+      }
+      #shWayOutletView .tone-foc .shwo-row-val-box {
+        background: linear-gradient(180deg, rgba(6, 78, 59, 0.62) 0%, rgba(3, 24, 19, 0.98) 100%);
+        border: 1.5px solid rgba(110, 231, 183, 0.68);
+        color: #6ee7b7;
+      }
+      #shWayOutletView .tone-foc .shwo-row-val-box.is-rem {
+        background: linear-gradient(180deg, rgba(5, 150, 105, 0.58) 0%, rgba(6, 78, 59, 0.92) 100%);
+        border-color: rgba(110, 231, 183, 0.85);
+        color: #ecfdf5;
+      }
+      #shWayOutletView .shwo-row-val-box.is-negative {
+        border-color: rgba(244, 63, 94, 0.88) !important;
+        background: linear-gradient(180deg, rgba(159, 18, 57, 0.72) 0%, rgba(56, 6, 20, 0.96) 100%) !important;
+        color: #fda4af !important;
+      }
+
+      /* FOC Row-by-Row Block */
+      #shWayOutletView .shwo-foc-block {
+        padding: 10px;
+        border-radius: 13px;
+        background: linear-gradient(180deg, rgba(5, 32, 25, 0.82) 0%, rgba(3, 18, 15, 0.94) 100%);
+        border: 1.5px solid rgba(52, 211, 153, 0.45);
+        box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
+      }
+
+      /* Stepper Buttons in Row */
+      #shWayOutletView .shwo-step-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 9px;
+        font-size: 19px;
         font-weight: 900;
         line-height: 1;
         cursor: pointer;
@@ -722,176 +703,23 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.45), inset 0 1.5px 1px rgba(255, 255, 255, 0.36);
+        flex-shrink: 0;
+      }
+      #shWayOutletView .tone-redemp .shwo-step-btn {
+        border: 1.5px solid rgba(216, 180, 254, 0.82);
+        background: linear-gradient(180deg, rgba(192, 132, 252, 0.4) 0%, rgba(107, 33, 168, 0.54) 100%);
+        color: #faf5ff;
+        box-shadow: 0 3px 6px rgba(0, 0, 0, 0.42), inset 0 1.5px 1px rgba(255, 255, 255, 0.34);
+      }
+      #shWayOutletView .tone-foc .shwo-step-btn {
+        border: 1.5px solid rgba(110, 231, 183, 0.82);
+        background: linear-gradient(180deg, rgba(52, 211, 153, 0.38) 0%, rgba(4, 120, 87, 0.54) 100%);
+        color: #ecfdf5;
+        box-shadow: 0 3px 6px rgba(0, 0, 0, 0.42), inset 0 1.5px 1px rgba(255, 255, 255, 0.34);
       }
       #shWayOutletView .shwo-step-btn:active,
       #shWayOutletView .shwo-step-btn.is-tapped {
         transform: translateY(1px) scale(0.95);
-        background: rgba(168, 85, 247, 0.62);
-      }
-      #shWayOutletView .shwo-redemp-rem-wrap {
-        margin-top: 10px;
-      }
-      #shWayOutletView .shwo-redemp-rem-box {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 100%;
-        height: 42px;
-        border-radius: 10px;
-        border: 1.5px solid rgba(216, 180, 254, 0.85);
-        background: linear-gradient(180deg, rgba(126, 34, 206, 0.58) 0%, rgba(59, 7, 100, 0.9) 100%);
-        color: #faf5ff;
-        font-size: 16.5px;
-        font-weight: 900;
-        box-shadow: 0 0 14px rgba(168, 85, 247, 0.25), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.28);
-      }
-      #shWayOutletView .shwo-redemp-rem-box.is-negative {
-        border-color: rgba(244, 63, 94, 0.85) !important;
-        background: linear-gradient(180deg, rgba(159, 18, 57, 0.72) 0%, rgba(56, 6, 20, 0.96) 100%) !important;
-        color: #fda4af !important;
-      }
-
-      /* FOC 3D Pane & Centered 3D Total Taken Box */
-      #shWayOutletView .shwo-foc-pane {
-        margin-top: 10px;
-        padding: 10px;
-        border-radius: 12px;
-        background: linear-gradient(180deg, rgba(5, 32, 25, 0.78) 0%, rgba(3, 18, 15, 0.9) 100%);
-        border: 1.5px solid rgba(52, 211, 153, 0.45);
-        box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
-      }
-      #shWayOutletView .shwo-foc-pane .shwo-centered-col-lbl,
-      #shWayOutletView .shwo-foc-pane .shwo-centered-action-lbl {
-        color: #a7f3d0;
-      }
-      #shWayOutletView .shwo-foc-taken-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
-        align-items: end;
-      }
-      #shWayOutletView .shwo-foc-taken-grid.has-pack {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-      }
-      #shWayOutletView .shwo-foc-pack-full-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 100%;
-        height: 26px;
-        margin-top: 6px;
-        border-radius: 8px;
-        border: 1.5px solid rgba(110, 231, 183, 0.85);
-        background: linear-gradient(180deg, rgba(52, 211, 153, 0.42) 0%, rgba(4, 120, 87, 0.56) 100%);
-        color: #ecfdf5;
-        font-size: 11px;
-        font-weight: 900;
-        letter-spacing: 0.3px;
-        cursor: pointer;
-        white-space: nowrap;
-        line-height: 1;
-        touch-action: manipulation;
-        box-shadow:
-          0 3px 6px rgba(0, 0, 0, 0.44),
-          inset 0 1.5px 1px rgba(255, 255, 255, 0.36),
-          inset 0 -2px 2px rgba(0, 0, 0, 0.35);
-      }
-      #shWayOutletView .shwo-foc-pack-full-btn:active {
-        transform: translateY(1px) scale(0.98);
-      }
-      #shWayOutletView .shwo-foc-in {
-        width: 100% !important;
-        min-width: 0 !important;
-        height: 38px !important;
-        padding: 4px 6px !important;
-        font-size: 14.5px !important;
-        font-weight: 900 !important;
-        text-align: center !important;
-        border-radius: 9px !important;
-        background: linear-gradient(180deg, rgba(2, 9, 20, 0.96) 0%, rgba(5, 24, 20, 0.92) 100%) !important;
-        border: 1.5px solid rgba(52, 211, 153, 0.52) !important;
-        color: #ffffff !important;
-        box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.68), 0 1px 0 rgba(255, 255, 255, 0.12) !important;
-      }
-      #shWayOutletView .shwo-foc-total-box-wrap {
-        margin-top: 10px;
-      }
-      #shWayOutletView .shwo-foc-total-3d-box {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 100%;
-        min-height: 40px;
-        padding: 6px 12px;
-        border-radius: 10px;
-        background: linear-gradient(180deg, rgba(6, 95, 70, 0.54) 0%, rgba(3, 30, 24, 0.95) 100%);
-        border: 1.5px solid rgba(110, 231, 183, 0.78);
-        color: #6ee7b7;
-        font-size: 15.5px;
-        font-weight: 900;
-        text-align: center;
-        box-shadow:
-          0 0 12px rgba(16, 185, 129, 0.2),
-          0 3px 6px rgba(0, 0, 0, 0.4),
-          inset 0 1.5px 1px rgba(255, 255, 255, 0.26),
-          inset 0 -2px 3px rgba(0, 0, 0, 0.45);
-      }
-      #shWayOutletView .shwo-foc-given-section {
-        margin-top: 10px;
-      }
-      #shWayOutletView .shwo-foc-stepper-row {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) 44px 44px;
-        gap: 8px;
-        align-items: center;
-      }
-      #shWayOutletView .shwo-foc-step-btn {
-        width: 44px;
-        height: 38px;
-        border-radius: 10px;
-        border: 1.5px solid rgba(110, 231, 183, 0.82);
-        background: linear-gradient(180deg, rgba(52, 211, 153, 0.38) 0%, rgba(4, 120, 87, 0.54) 100%);
-        color: #ecfdf5;
-        font-size: 20px;
-        font-weight: 900;
-        line-height: 1;
-        cursor: pointer;
-        user-select: none;
-        -webkit-user-select: none;
-        -webkit-touch-callout: none;
-        touch-action: manipulation;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.45), inset 0 1.5px 1px rgba(255, 255, 255, 0.36);
-      }
-      #shWayOutletView .shwo-foc-step-btn:active,
-      #shWayOutletView .shwo-foc-step-btn.is-tapped {
-        transform: translateY(1px) scale(0.95);
-        background: rgba(16, 185, 129, 0.58);
-      }
-      #shWayOutletView .shwo-foc-rem-wrap {
-        margin-top: 10px;
-      }
-      #shWayOutletView .shwo-foc-rem-box {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 100%;
-        height: 42px;
-        border-radius: 10px;
-        border: 1.5px solid rgba(110, 231, 183, 0.85);
-        background: linear-gradient(180deg, rgba(5, 150, 105, 0.58) 0%, rgba(6, 78, 59, 0.9) 100%);
-        color: #ecfdf5;
-        font-size: 16.5px;
-        font-weight: 900;
-        box-shadow: 0 0 14px rgba(16, 185, 129, 0.25), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.28);
-      }
-      #shWayOutletView .shwo-foc-rem-box.is-negative {
-        border-color: rgba(244, 63, 94, 0.85) !important;
-        background: linear-gradient(180deg, rgba(159, 18, 57, 0.72) 0%, rgba(56, 6, 20, 0.96) 100%) !important;
-        color: #fda4af !important;
       }
 
       /* Shared 3D Summary Pill Strips with Uniform Framed PG Gold & Ruby Gem Badges */
@@ -963,31 +791,26 @@
         font-variant-numeric: tabular-nums;
         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.32), inset 0 1px 1px rgba(255, 255, 255, 0.18);
       }
-      /* ယူ = Sky Blue / Cyan */
       #shWayOutletView .shwo-sum-pill.is-taken {
         background: rgba(14, 165, 233, 0.22);
         border: 1px solid rgba(56, 189, 248, 0.56);
         color: #bae6fd;
       }
-      /* PG လဲ / ပေး = Amber / Gold */
       #shWayOutletView .shwo-sum-pill.is-action-pg {
         background: rgba(245, 158, 11, 0.24);
         border: 1px solid rgba(251, 191, 36, 0.62);
         color: #fde68a;
       }
-      /* Ruby လဲ / ပေး = Red / Rose */
       #shWayOutletView .shwo-sum-pill.is-action-ruby {
         background: rgba(225, 29, 72, 0.28);
         border: 1px solid rgba(251, 113, 133, 0.72);
         color: #fecdd3;
       }
-      /* Redemption ကျန် = Purple */
       #shWayOutletView .shwo-sum-pill.is-rem-redemp {
         background: rgba(126, 34, 206, 0.4);
         border: 1px solid rgba(216, 180, 254, 0.66);
         color: #f3e8ff;
       }
-      /* FOC ကျန် = Emerald Green */
       #shWayOutletView .shwo-sum-pill.is-rem-foc {
         background: rgba(5, 150, 105, 0.36);
         border: 1px solid rgba(110, 231, 183, 0.68);
@@ -1130,6 +953,12 @@
           min-width: 78px;
           font-size: 13px;
           padding: 4px 7px;
+        }
+        #shWayOutletView .shwo-row-in {
+          width: 76px !important;
+        }
+        #shWayOutletView .shwo-row-val-box {
+          min-width: 82px;
         }
       }
     `;
@@ -1344,7 +1173,6 @@
     return { pgSold, rubySold };
   }
 
-  /* Direct live calculation from active inputs; clearing an input immediately drops it to 0 */
   function computeBrandTaken(boxesVal, cartonsVal) {
     const b = parseNumericQty(boxesVal);
     const c = parseNumericQty(cartonsVal);
@@ -1551,7 +1379,6 @@
     if (!panel || panel.dataset.brandBoxCartonBound === "1") return;
     panel.dataset.brandBoxCartonBound = "1";
 
-    /* Cached in-memory state + debounced storage write for zero-lag rapid tapping */
     let cachedData = ensureStructure(loadData());
     let cachedStock = loadStockState();
     let persistTimer = null;
@@ -1653,7 +1480,6 @@
     panel.addEventListener("input", syncFromInput);
     panel.addEventListener("change", syncFromInput);
 
-    /* Instant response on rapid multi-taps without waiting for delayed click synthesis */
     panel.addEventListener("pointerdown", ev => {
       const stepBtn = ev.target.closest("[data-redemp-step], [data-foc-step]");
       if (!stepBtn) return;
@@ -1706,28 +1532,6 @@
       const toggleFoc = ev.target.closest("[data-toggle-launcher='foc']");
       if (toggleFoc) {
         launcherOpenState.foc = !launcherOpenState.foc;
-        cachedData = ensureStructure(loadData());
-        cachedStock = loadStockState();
-        const m = computeStockMetrics(cachedData, cachedStock);
-        rerenderFocSection(panel, cachedStock, m);
-        refreshLiveStockCardDOM();
-        return;
-      }
-
-      const rTabBtn = ev.target.closest("[data-redemp-tab]");
-      if (rTabBtn) {
-        activeRedempTab = rTabBtn.dataset.redempTab === "ruby" ? "ruby" : "pg";
-        cachedData = ensureStructure(loadData());
-        cachedStock = loadStockState();
-        const m = computeStockMetrics(cachedData, cachedStock);
-        rerenderRedempSection(panel, cachedStock, m);
-        refreshLiveStockCardDOM();
-        return;
-      }
-
-      const fTabBtn = ev.target.closest("[data-foc-tab]");
-      if (fTabBtn) {
-        activeFocTab = fTabBtn.dataset.focTab === "ruby" ? "ruby" : "pg";
         cachedData = ensureStructure(loadData());
         cachedStock = loadStockState();
         const m = computeStockMetrics(cachedData, cachedStock);
@@ -1824,102 +1628,126 @@
     return match ? match[1] : "Other Date";
   }
 
-  function renderRedempTabPaneHtml(sideKey, labelText, cartonsVal, packsVal, exchangeVal, totalVal, remVal) {
+  function renderRedempBrandBlockHtml(sideKey, labelText, cartonsVal, packsVal, exchangeVal, totalVal, remVal) {
     const lower = sideKey.toLowerCase();
-    const isHidden = activeRedempTab !== lower;
+    const isPg = lower === "pg";
     const hasPackVal = String(packsVal ?? "").trim() !== "";
-    const showPackInput = Boolean(redempPackOpenState[lower] || hasPackVal);
+    const showPackRow = Boolean(redempPackOpenState[lower] || hasPackVal);
 
     return `
-      <div class="shwo-redemp-pane" data-redemp-pane="${lower}" style="${isHidden ? "display:none;" : ""}">
-        <div class="shwo-redemp-top-row ${showPackInput ? "has-pack" : ""}">
-          <div>
-            <span class="shwo-centered-col-lbl">ယူ (Ctn)</span>
-            <input type="number" step="any" inputmode="decimal" class="shwo-redemp-in" data-redemp-field="redemp${sideKey}Cartons" value="${esc(cartonsVal)}" placeholder="0" aria-label="${esc(labelText)} Redemption Cartons">
-            ${!showPackInput ? `<button type="button" class="shwo-pack-full-btn" data-redemp-show-pack="${lower}">+ Pack</button>` : ""}
-          </div>
-
-          ${showPackInput ? `
-            <div>
-              <div class="shwo-centered-lbl-slot">
-                <span class="shwo-centered-col-lbl">ဘူး (Pack)</span>
-                <button type="button" class="shwo-inline-corner-btn" data-redemp-hide-pack="${lower}" title="Hide Pack" aria-label="Hide Pack">×</button>
-              </div>
-              <input type="number" step="any" inputmode="decimal" class="shwo-redemp-in" data-redemp-field="redemp${sideKey}Packs" value="${esc(packsVal)}" placeholder="0" aria-label="${esc(labelText)} Redemption Packs">
-            </div>
-          ` : ""}
-
-          <div>
-            <span class="shwo-centered-col-lbl">Total</span>
-            <div class="shwo-redemp-val-box" data-stock-out="redemp-${lower}-total">${esc(formatCleanNumber(totalVal))}</div>
-          </div>
+      <div class="shwo-redemp-block" data-redemp-block="${lower}">
+        <div class="shwo-block-head-bar ${isPg ? "is-pg" : "is-ruby"}">
+          <span class="shwo-block-brand-left">
+            <span>${esc(labelText)}</span>
+            ${isPg ? renderGoldBarSvg("sm") : renderRubyGemSvg("sm")}
+          </span>
         </div>
 
-        <div class="shwo-redemp-mid-section">
-          <span class="shwo-centered-action-lbl">လဲ</span>
-          <div class="shwo-redemp-stepper-row">
-            <input type="number" step="any" inputmode="decimal" class="shwo-redemp-in" data-redemp-field="redemp${sideKey}Exchange" value="${esc(exchangeVal)}" placeholder="0" aria-label="${esc(labelText)} Redemption Exchange">
+        <div class="shwo-row-item">
+          <span class="shwo-row-lbl-group">
+            <span class="shwo-row-lbl">ယူ (Ctn)</span>
+            ${!showPackRow ? `<button type="button" class="shwo-row-pack-toggle is-redemp" data-redemp-show-pack="${lower}">+ Pack</button>` : ""}
+          </span>
+          <span class="shwo-row-right-controls">
+            <input type="number" step="any" inputmode="decimal" class="shwo-row-in" data-redemp-field="redemp${sideKey}Cartons" value="${esc(cartonsVal)}" placeholder="0" aria-label="${esc(labelText)} Redemption Cartons">
+          </span>
+        </div>
+
+        ${showPackRow ? `
+          <div class="shwo-row-item">
+            <span class="shwo-row-lbl-group">
+              <span class="shwo-row-lbl">ဘူး (Pack)</span>
+              <button type="button" class="shwo-row-pack-toggle is-remove" data-redemp-hide-pack="${lower}">× Pack</button>
+            </span>
+            <span class="shwo-row-right-controls">
+              <input type="number" step="any" inputmode="decimal" class="shwo-row-in" data-redemp-field="redemp${sideKey}Packs" value="${esc(packsVal)}" placeholder="0" aria-label="${esc(labelText)} Redemption Packs">
+            </span>
+          </div>
+        ` : ""}
+
+        <div class="shwo-row-item">
+          <span class="shwo-row-lbl">Total</span>
+          <span class="shwo-row-val-box" data-stock-out="redemp-${lower}-total">${esc(formatCleanNumber(totalVal))}</span>
+        </div>
+
+        <div class="shwo-row-item">
+          <span class="shwo-row-lbl">လဲ</span>
+          <span class="shwo-row-right-controls">
+            <input type="number" step="any" inputmode="decimal" class="shwo-row-in" data-redemp-field="redemp${sideKey}Exchange" value="${esc(exchangeVal)}" placeholder="0" aria-label="${esc(labelText)} Redemption Exchange">
             <button type="button" class="shwo-step-btn" data-redemp-side="${lower}" data-redemp-step="-1" aria-label="Subtract 1">−</button>
             <button type="button" class="shwo-step-btn" data-redemp-side="${lower}" data-redemp-step="1" aria-label="Add 1">+</button>
-          </div>
+          </span>
         </div>
 
-        <div class="shwo-redemp-rem-wrap">
-          <span class="shwo-centered-action-lbl">ကျန်</span>
-          <div class="shwo-redemp-rem-box ${remVal < 0 ? "is-negative" : ""}" data-stock-out="redemp-${lower}-rem">${esc(formatCleanNumber(remVal))}</div>
+        <div class="shwo-row-item">
+          <span class="shwo-row-lbl">ကျန်</span>
+          <span class="shwo-row-val-box is-rem ${remVal < 0 ? "is-negative" : ""}" data-stock-out="redemp-${lower}-rem">${esc(formatCleanNumber(remVal))}</span>
         </div>
       </div>
     `;
   }
 
-  function renderFocTabPaneHtml(sideKey, labelText, boxesVal, cartonsVal, packsVal, givenVal, totalTakenVal, remVal) {
+  function renderFocBrandBlockHtml(sideKey, labelText, boxesVal, cartonsVal, packsVal, givenVal, totalTakenVal, remVal) {
     const lower = sideKey.toLowerCase();
-    const isHidden = activeFocTab !== lower;
+    const isPg = lower === "pg";
     const hasPackVal = String(packsVal ?? "").trim() !== "";
-    const showPackInput = Boolean(focPackOpenState[lower] || hasPackVal);
+    const showPackRow = Boolean(focPackOpenState[lower] || hasPackVal);
 
     return `
-      <div class="shwo-foc-pane" data-foc-pane="${lower}" style="${isHidden ? "display:none;" : ""}">
-        <div class="shwo-foc-taken-grid ${showPackInput ? "has-pack" : ""}">
-          <div>
-            <span class="shwo-centered-col-lbl">ယူ ပုံး</span>
-            <input type="number" step="any" inputmode="decimal" class="shwo-foc-in" data-foc-field="foc${sideKey}Boxes" value="${esc(boxesVal)}" placeholder="0" aria-label="${esc(labelText)} FOC Boxes">
-          </div>
-
-          <div>
-            <span class="shwo-centered-col-lbl">ယူ တောင့်</span>
-            <input type="number" step="any" inputmode="decimal" class="shwo-foc-in" data-foc-field="foc${sideKey}Cartons" value="${esc(cartonsVal)}" placeholder="0" aria-label="${esc(labelText)} FOC Cartons">
-            ${!showPackInput ? `<button type="button" class="shwo-foc-pack-full-btn" data-foc-show-pack="${lower}">+ Pack</button>` : ""}
-          </div>
-
-          ${showPackInput ? `
-            <div>
-              <div class="shwo-centered-lbl-slot">
-                <span class="shwo-centered-col-lbl">ယူ ဘူး</span>
-                <button type="button" class="shwo-inline-corner-btn" data-foc-hide-pack="${lower}" title="Hide Pack" aria-label="Hide Pack">×</button>
-              </div>
-              <input type="number" step="any" inputmode="decimal" class="shwo-foc-in" data-foc-field="foc${sideKey}Packs" value="${esc(packsVal)}" placeholder="0" aria-label="${esc(labelText)} FOC Packs">
-            </div>
-          ` : ""}
+      <div class="shwo-foc-block" data-foc-block="${lower}">
+        <div class="shwo-block-head-bar ${isPg ? "is-pg" : "is-ruby"}">
+          <span class="shwo-block-brand-left">
+            <span>${esc(labelText)}</span>
+            ${isPg ? renderGoldBarSvg("sm") : renderRubyGemSvg("sm")}
+          </span>
         </div>
 
-        <div class="shwo-foc-total-box-wrap">
-          <span class="shwo-centered-action-lbl">Total Taken (Ctn)</span>
-          <div class="shwo-foc-total-3d-box" data-stock-out="foc-${lower}-taken">${esc(formatCleanNumber(totalTakenVal))}</div>
+        <div class="shwo-row-item">
+          <span class="shwo-row-lbl">ယူ ပုံး</span>
+          <span class="shwo-row-right-controls">
+            <input type="number" step="any" inputmode="decimal" class="shwo-row-in" data-foc-field="foc${sideKey}Boxes" value="${esc(boxesVal)}" placeholder="0" aria-label="${esc(labelText)} FOC Boxes">
+          </span>
         </div>
 
-        <div class="shwo-foc-given-section">
-          <span class="shwo-centered-action-lbl">ပေး</span>
-          <div class="shwo-foc-stepper-row">
-            <input type="number" step="any" inputmode="decimal" class="shwo-foc-in" data-foc-field="foc${sideKey}Given" value="${esc(givenVal)}" placeholder="0" aria-label="${esc(labelText)} FOC Given">
-            <button type="button" class="shwo-foc-step-btn" data-foc-side="${lower}" data-foc-step="-1" aria-label="Subtract 1">−</button>
-            <button type="button" class="shwo-foc-step-btn" data-foc-side="${lower}" data-foc-step="1" aria-label="Add 1">+</button>
+        <div class="shwo-row-item">
+          <span class="shwo-row-lbl-group">
+            <span class="shwo-row-lbl">ယူ တောင့်</span>
+            ${!showPackRow ? `<button type="button" class="shwo-row-pack-toggle is-foc" data-foc-show-pack="${lower}">+ Pack</button>` : ""}
+          </span>
+          <span class="shwo-row-right-controls">
+            <input type="number" step="any" inputmode="decimal" class="shwo-row-in" data-foc-field="foc${sideKey}Cartons" value="${esc(cartonsVal)}" placeholder="0" aria-label="${esc(labelText)} FOC Cartons">
+          </span>
+        </div>
+
+        ${showPackRow ? `
+          <div class="shwo-row-item">
+            <span class="shwo-row-lbl-group">
+              <span class="shwo-row-lbl">ယူ ဘူး</span>
+              <button type="button" class="shwo-row-pack-toggle is-remove" data-foc-hide-pack="${lower}">× Pack</button>
+            </span>
+            <span class="shwo-row-right-controls">
+              <input type="number" step="any" inputmode="decimal" class="shwo-row-in" data-foc-field="foc${sideKey}Packs" value="${esc(packsVal)}" placeholder="0" aria-label="${esc(labelText)} FOC Packs">
+            </span>
           </div>
+        ` : ""}
+
+        <div class="shwo-row-item">
+          <span class="shwo-row-lbl">Total</span>
+          <span class="shwo-row-val-box" data-stock-out="foc-${lower}-taken">${esc(formatCleanNumber(totalTakenVal))}</span>
         </div>
 
-        <div class="shwo-foc-rem-wrap">
-          <span class="shwo-centered-action-lbl">ကျန်</span>
-          <div class="shwo-foc-rem-box ${remVal < 0 ? "is-negative" : ""}" data-stock-out="foc-${lower}-rem">${esc(formatCleanNumber(remVal))}</div>
+        <div class="shwo-row-item">
+          <span class="shwo-row-lbl">ပေး</span>
+          <span class="shwo-row-right-controls">
+            <input type="number" step="any" inputmode="decimal" class="shwo-row-in" data-foc-field="foc${sideKey}Given" value="${esc(givenVal)}" placeholder="0" aria-label="${esc(labelText)} FOC Given">
+            <button type="button" class="shwo-step-btn" data-foc-side="${lower}" data-foc-step="-1" aria-label="Subtract 1">−</button>
+            <button type="button" class="shwo-step-btn" data-foc-side="${lower}" data-foc-step="1" aria-label="Add 1">+</button>
+          </span>
+        </div>
+
+        <div class="shwo-row-item">
+          <span class="shwo-row-lbl">ကျန်</span>
+          <span class="shwo-row-val-box is-rem ${remVal < 0 ? "is-negative" : ""}" data-stock-out="foc-${lower}-rem">${esc(formatCleanNumber(remVal))}</span>
         </div>
       </div>
     `;
@@ -1968,35 +1796,26 @@
             </span>
           </button>
 
-          <div class="shwo-subcard-tabs tone-redemp-tabs" role="tablist" aria-label="Pack Redemption Brand">
-            <button type="button" class="shwo-subcard-tab ${activeRedempTab === "pg" ? "is-active" : ""}" data-redemp-tab="pg" role="tab">
-              <span>PG</span>
-              ${renderGoldBarSvg("sm")}
-            </button>
-            <button type="button" class="shwo-subcard-tab ${activeRedempTab === "ruby" ? "is-active" : ""}" data-redemp-tab="ruby" role="tab">
-              <span>Ruby</span>
-              ${renderRubyGemSvg("sm")}
-            </button>
+          <div class="shwo-sequential-blocks">
+            ${renderRedempBrandBlockHtml(
+              "Pg",
+              "PG",
+              stock.redempPgCartons,
+              stock.redempPgPacks,
+              stock.redempPgExchange,
+              m.redempPgTotal,
+              m.redempPgRemNum
+            )}
+            ${renderRedempBrandBlockHtml(
+              "Ruby",
+              "Ruby",
+              stock.redempRubyCartons,
+              stock.redempRubyPacks,
+              stock.redempRubyExchange,
+              m.redempRubyTotal,
+              m.redempRubyRemNum
+            )}
           </div>
-
-          ${renderRedempTabPaneHtml(
-            "Pg",
-            "PG",
-            stock.redempPgCartons,
-            stock.redempPgPacks,
-            stock.redempPgExchange,
-            m.redempPgTotal,
-            m.redempPgRemNum
-          )}
-          ${renderRedempTabPaneHtml(
-            "Ruby",
-            "Ruby",
-            stock.redempRubyCartons,
-            stock.redempRubyPacks,
-            stock.redempRubyExchange,
-            m.redempRubyTotal,
-            m.redempRubyRemNum
-          )}
 
           <div class="shwo-summary-strip tone-redemp-strip" aria-label="Pack Redemption Quick Summary">
             <div class="shwo-summary-line">
@@ -2070,37 +1889,28 @@
             </span>
           </button>
 
-          <div class="shwo-subcard-tabs tone-foc-tabs" role="tablist" aria-label="FOC Brand">
-            <button type="button" class="shwo-subcard-tab ${activeFocTab === "pg" ? "is-active" : ""}" data-foc-tab="pg" role="tab">
-              <span>PG</span>
-              ${renderGoldBarSvg("sm")}
-            </button>
-            <button type="button" class="shwo-subcard-tab ${activeFocTab === "ruby" ? "is-active" : ""}" data-foc-tab="ruby" role="tab">
-              <span>Ruby</span>
-              ${renderRubyGemSvg("sm")}
-            </button>
+          <div class="shwo-sequential-blocks">
+            ${renderFocBrandBlockHtml(
+              "Pg",
+              "PG",
+              stock.focPgBoxes,
+              stock.focPgCartons,
+              stock.focPgPacks,
+              stock.focPgGiven,
+              m.focPgTakenNum,
+              m.focPgRemNum
+            )}
+            ${renderFocBrandBlockHtml(
+              "Ruby",
+              "Ruby",
+              stock.focRubyBoxes,
+              stock.focRubyCartons,
+              stock.focRubyPacks,
+              stock.focRubyGiven,
+              m.focRubyTakenNum,
+              m.focRubyRemNum
+            )}
           </div>
-
-          ${renderFocTabPaneHtml(
-            "Pg",
-            "PG",
-            stock.focPgBoxes,
-            stock.focPgCartons,
-            stock.focPgPacks,
-            stock.focPgGiven,
-            m.focPgTakenNum,
-            m.focPgRemNum
-          )}
-          ${renderFocTabPaneHtml(
-            "Ruby",
-            "Ruby",
-            stock.focRubyBoxes,
-            stock.focRubyCartons,
-            stock.focRubyPacks,
-            stock.focRubyGiven,
-            m.focRubyTakenNum,
-            m.focRubyRemNum
-          )}
 
           <div class="shwo-summary-strip tone-foc-strip" aria-label="FOC Quick Summary">
             <div class="shwo-summary-line">
