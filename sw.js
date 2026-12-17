@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sh-sale-rep-offline-v17';
+const CACHE_NAME = 'sh-sale-rep-offline-v18';
 const BASE_URL = new URL('./', self.location.href);
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const HOME_URL = BASE_URL.href;
