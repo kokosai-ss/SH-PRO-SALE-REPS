@@ -434,93 +434,66 @@ header p{
 }
 .products{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 
-/* Showcase Gold & Ruby Cards (Concept-inspired Frame + Gold Coin Totals) */
+/* Clean Gold & Ruby Showcase Cards (No Extra Unit Clutter) */
 .card{
  position:relative;
- background:linear-gradient(165deg, rgba(34, 24, 6, 0.96) 0%, rgba(12, 16, 28, 0.98) 42%, rgba(5, 13, 27, 0.99) 100%);
+ background:linear-gradient(165deg, rgba(32, 23, 6, 0.96) 0%, rgba(11, 16, 28, 0.98) 45%, rgba(5, 13, 27, 0.99) 100%);
  border:2px solid rgba(250, 204, 21, 0.72);
- border-radius:18px;
- padding:11px;
+ border-radius:17px;
+ padding:12px;
  min-width:0;
  box-shadow:
-  0 0 16px rgba(250, 204, 21, 0.24),
-  inset 0 1px 0 rgba(255, 240, 165, 0.35),
-  0 7px 18px rgba(0, 0, 0, 0.45);
+  0 0 15px rgba(250, 204, 21, 0.22),
+  inset 0 1px 0 rgba(255, 240, 165, 0.3),
+  0 6px 16px rgba(0, 0, 0, 0.42);
 }
-.card-hero-banner{
+.card-title-row{
  display:flex;
  align-items:center;
- justify-content:center;
  gap:7px;
- padding:6px 8px;
- margin-bottom:8px;
- border-radius:12px;
- background:linear-gradient(90deg, rgba(250, 204, 21, 0.22), rgba(245, 158, 11, 0.34), rgba(250, 204, 21, 0.22));
- border:1px solid rgba(253, 224, 71, 0.58);
- box-shadow:0 0 12px rgba(250, 204, 21, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+ margin-bottom:10px;
 }
-.card-hero-icon{
- width:26px;
- height:20px;
+.card-title-icon{
+ width:24px;
+ height:18px;
  flex:0 0 auto;
  display:inline-flex;
  align-items:center;
  justify-content:center;
- filter:drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
+ filter:drop-shadow(0 2px 3px rgba(0, 0, 0, 0.65));
 }
 .card h2{
  font-size:16px;
  font-weight:900;
- letter-spacing:0.6px;
+ letter-spacing:0.5px;
  margin:0;
  color:#fde047;
- text-shadow:0 0 10px rgba(250, 204, 21, 0.38), 0 1px 2px rgba(0, 0, 0, 0.8);
+ text-shadow:0 0 9px rgba(250, 204, 21, 0.34);
 }
 
 .card.ruby{
- background:linear-gradient(165deg, rgba(54, 10, 32, 0.96) 0%, rgba(16, 13, 28, 0.98) 42%, rgba(5, 13, 27, 0.99) 100%);
- border-color:rgba(251, 113, 133, 0.78);
+ background:linear-gradient(165deg, rgba(50, 10, 30, 0.96) 0%, rgba(15, 13, 28, 0.98) 45%, rgba(5, 13, 27, 0.99) 100%);
+ border-color:rgba(251, 113, 133, 0.76);
  box-shadow:
-  0 0 16px rgba(244, 63, 94, 0.26),
-  inset 0 1px 0 rgba(254, 205, 211, 0.32),
-  0 7px 18px rgba(0, 0, 0, 0.45);
-}
-.card.ruby .card-hero-banner{
- background:linear-gradient(90deg, rgba(244, 63, 94, 0.24), rgba(219, 39, 119, 0.34), rgba(244, 63, 94, 0.24));
- border-color:rgba(253, 164, 175, 0.62);
- box-shadow:0 0 12px rgba(244, 63, 94, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  0 0 15px rgba(244, 63, 94, 0.24),
+  inset 0 1px 0 rgba(254, 205, 211, 0.28),
+  0 6px 16px rgba(0, 0, 0, 0.42);
 }
 .card.ruby h2{
  color:#fda4af;
- text-shadow:0 0 10px rgba(251, 113, 133, 0.42), 0 1px 2px rgba(0, 0, 0, 0.8);
+ text-shadow:0 0 9px rgba(251, 113, 133, 0.36);
 }
 
-label{display:block;font-size:11px;color:#cbd5e1;font-weight:700;margin:8px 0 4px}
-.unit-input-wrap{
- display:grid;
- grid-template-columns:minmax(0, 1fr) auto;
- align-items:center;
- gap:5px;
-}
-.unit-tag{
- font-size:10.5px;
- font-weight:800;
- color:#fde68a;
- white-space:nowrap;
- padding-right:1px;
-}
-.card.ruby .unit-tag{
- color:#fecdd3;
-}
+label{display:block;font-size:11px;color:#b8d2e6;margin:9px 0 4px}
 input{
  width:100%;min-width:0;
  background:rgba(3, 13, 27, 0.92);
- border:1px solid rgba(250, 204, 21, 0.36);border-radius:9px;
- color:#ffffff;padding:8px 7px;font-size:14px;font-weight:700;outline:none;
+ border:1px solid rgba(250, 204, 21, 0.34);border-radius:9px;
+ color:#ffffff;padding:9px 8px;font-size:14px;outline:none;
  transition:border-color 0.14s ease, box-shadow 0.14s ease;
 }
 .card.ruby input{
- border-color:rgba(251, 113, 133, 0.38);
+ border-color:rgba(251, 113, 133, 0.36);
 }
 input:focus{
  border-color:#38bdf8;
@@ -529,19 +502,19 @@ input:focus{
 
 .total{
  margin-top:11px;
- padding:8px 7px;
- background:linear-gradient(180deg, rgba(120, 53, 15, 0.42) 0%, rgba(4, 14, 28, 0.95) 100%);
- border:1.5px solid rgba(250, 204, 21, 0.68);
- border-radius:12px;
+ padding:9px 7px;
+ background:linear-gradient(180deg, rgba(120, 53, 15, 0.38) 0%, rgba(4, 14, 28, 0.95) 100%);
+ border:1.5px solid rgba(250, 204, 21, 0.64);
+ border-radius:11px;
  text-align:center;
- box-shadow:0 0 12px rgba(250, 204, 21, 0.16), inset 0 1px 0 rgba(254, 240, 138, 0.25);
+ box-shadow:0 0 10px rgba(250, 204, 21, 0.14), inset 0 1px 0 rgba(254, 240, 138, 0.22);
 }
 .card.ruby .total{
- background:linear-gradient(180deg, rgba(136, 19, 55, 0.44) 0%, rgba(4, 14, 28, 0.95) 100%);
- border-color:rgba(251, 113, 133, 0.72);
- box-shadow:0 0 12px rgba(244, 63, 94, 0.18), inset 0 1px 0 rgba(254, 205, 211, 0.24);
+ background:linear-gradient(180deg, rgba(136, 19, 55, 0.40) 0%, rgba(4, 14, 28, 0.95) 100%);
+ border-color:rgba(251, 113, 133, 0.68);
+ box-shadow:0 0 10px rgba(244, 63, 94, 0.16), inset 0 1px 0 rgba(254, 205, 211, 0.22);
 }
-.total small{display:block;color:#fde68a;font-size:10px;font-weight:800;letter-spacing:0.4px;white-space:nowrap}
+.total small{display:block;color:#fde68a;font-size:10px;font-weight:700;letter-spacing:0.3px;white-space:nowrap}
 .card.ruby .total small{color:#fecdd3}
 .total-coin-row{
  display:flex;
@@ -558,18 +531,20 @@ input:focus{
  filter:drop-shadow(0 1px 3px rgba(0, 0, 0, 0.65));
 }
 .total strong{
- display:block;color:#4ade80;font-size:14px;font-weight:900;white-space:nowrap;
+ display:block;color:#4ade80;font-size:14.5px;font-weight:800;white-space:nowrap;
  overflow:hidden;text-overflow:ellipsis;
- text-shadow:0 0 8px rgba(74, 222, 128, 0.25);
+ text-shadow:0 0 8px rgba(74, 222, 128, 0.24);
 }
 .ruby .total strong{
  color:#fda4af;
- text-shadow:0 0 8px rgba(251, 113, 133, 0.28);
+ text-shadow:0 0 8px rgba(251, 113, 133, 0.26);
 }
 
+/* Lower Sections: Calm Cyan/Dark Tone with Subtle Gold Accent */
 .section{
  background:linear-gradient(145deg, rgba(14, 40, 70, 0.95), rgba(6, 18, 36, 0.98));
- border:1px solid rgba(56, 189, 248, 0.32);
+ border:1px solid rgba(56, 189, 248, 0.34);
+ border-top:2px solid rgba(250, 204, 21, 0.34);
  border-radius:15px;padding:12px;margin-top:12px;
  box-shadow:0 0 12px rgba(56, 189, 248, 0.10), 0 5px 14px rgba(0, 0, 0, 0.22);
 }
@@ -591,12 +566,20 @@ input:focus{
 .grand{
  text-align:center;
  background:rgba(3, 14, 29, 0.92);
- border:1px solid rgba(56, 189, 248, 0.28);
+ border:1px solid rgba(250, 204, 21, 0.36);
  padding:12px;border-radius:11px;margin-top:8px;
+ box-shadow:inset 0 1px 0 rgba(254, 240, 138, 0.12);
 }
-.grand small{color:#a9cde4;font-size:11px;letter-spacing:0.4px}
+.grand small{color:#fde68a;font-size:11px;font-weight:700;letter-spacing:0.4px}
+.grand-value-row{
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:6px;
+ margin-top:4px;
+}
 .grand strong{
- display:block;font-size:20px;color:#3de5b5;margin-top:4px;
+ display:block;font-size:20px;color:#3de5b5;
  text-shadow:0 0 10px rgba(61, 229, 181, 0.24);
 }
 .result{
@@ -620,6 +603,10 @@ button{
  box-shadow:0 0 10px rgba(56, 189, 248, 0.16), 0 3px 10px rgba(0, 0, 0, 0.25);
  text-shadow:none;
  transition:transform 0.14s ease;
+}
+.actions button:first-child{
+ border-color:rgba(253, 224, 71, 0.58);
+ box-shadow:0 0 12px rgba(250, 204, 21, 0.16), 0 3px 10px rgba(0, 0, 0, 0.28);
 }
 button:active{
  transform:scale(0.97);
@@ -851,7 +838,7 @@ footer{
  .products{gap:6px}
  .card{padding:8px;border-radius:15px}
  .card h2{font-size:14px}
- .total strong{font-size:12.5px}
+ .total strong{font-size:13px}
  .cashrow{grid-template-columns:minmax(0,1fr) 55px minmax(0,1fr);gap:4px}
  .cash-amount{font-size:11px}
 }
@@ -1006,9 +993,9 @@ footer{
   <div class="products">
    <!-- PG Showcase Gold Card -->
    <div class="card">
-    <div class="card-hero-banner">
-     <span class="card-hero-icon" aria-hidden="true">
-      <svg viewBox="0 0 36 26" width="26" height="20" fill="none">
+    <div class="card-title-row">
+     <span class="card-title-icon" aria-hidden="true">
+      <svg viewBox="0 0 36 26" width="24" height="18" fill="none">
        <polygon points="6,19 11,8 27,8 32,19" fill="url(#pgBarGrad)" stroke="#5c2b00" stroke-width="1.4" stroke-linejoin="round"/>
        <polygon points="11,8 27,8 25,13 13,13" fill="#fff3a8" opacity="0.75"/>
        <rect x="5" y="19" width="28" height="3.5" rx="1.5" fill="#b45309"/>
@@ -1024,25 +1011,13 @@ footer{
      <h2>PG</h2>
     </div>
     <label>Retail Price</label>
-    <div class="unit-input-wrap">
-     <input id="pgRetailPrice" type="number" min="0" placeholder="ဈေးနှုန်း">
-     <span class="unit-tag">Ks</span>
-    </div>
+    <input id="pgRetailPrice" type="number" min="0" placeholder="ဈေးနှုန်း">
     <label>Retail Qty (တောင့်)</label>
-    <div class="unit-input-wrap">
-     <input id="pgRetailQty" type="number" min="0" placeholder="အရေအတွက်">
-     <span class="unit-tag">တောင့်</span>
-    </div>
+    <input id="pgRetailQty" type="number" min="0" placeholder="အရေအတွက်">
     <label>Wholesale Price (WS)</label>
-    <div class="unit-input-wrap">
-     <input id="pgWsPrice" type="number" min="0" placeholder="ဈေးနှုန်း">
-     <span class="unit-tag">Ks</span>
-    </div>
+    <input id="pgWsPrice" type="number" min="0" placeholder="ဈေးနှုန်း">
     <label>WS Qty (တောင့်)</label>
-    <div class="unit-input-wrap">
-     <input id="pgWsQty" type="number" min="0" placeholder="အရေအတွက်">
-     <span class="unit-tag">တောင့်</span>
-    </div>
+    <input id="pgWsQty" type="number" min="0" placeholder="အရေအတွက်">
     <div class="total">
      <small>PG TOTAL</small>
      <div class="total-coin-row">
@@ -1065,9 +1040,9 @@ footer{
 
    <!-- RUBY Showcase Gem Card -->
    <div class="card ruby">
-    <div class="card-hero-banner">
-     <span class="card-hero-icon" aria-hidden="true">
-      <svg viewBox="0 0 36 28" width="26" height="20" fill="none">
+    <div class="card-title-row">
+     <span class="card-title-icon" aria-hidden="true">
+      <svg viewBox="0 0 36 28" width="24" height="18" fill="none">
        <polygon points="10,5 26,5 33,12 18,25 3,12" fill="url(#rubyGemGrad)" stroke="#ffe4e6" stroke-width="1.4" stroke-linejoin="round"/>
        <polyline points="3,12 33,12" stroke="#fecdd3" stroke-width="1.1" opacity="0.8"/>
        <polygon points="10,5 18,12 10,12" fill="#fda4af" opacity="0.65"/>
@@ -1083,25 +1058,13 @@ footer{
      <h2>RUBY</h2>
     </div>
     <label>Retail Price</label>
-    <div class="unit-input-wrap">
-     <input id="rbRetailPrice" type="number" min="0" placeholder="ဈေးနှုန်း">
-     <span class="unit-tag">Ks</span>
-    </div>
+    <input id="rbRetailPrice" type="number" min="0" placeholder="ဈေးနှုန်း">
     <label>Retail Qty (တောင့်)</label>
-    <div class="unit-input-wrap">
-     <input id="rbRetailQty" type="number" min="0" placeholder="အရေအတွက်">
-     <span class="unit-tag">တောင့်</span>
-    </div>
+    <input id="rbRetailQty" type="number" min="0" placeholder="အရေအတွက်">
     <label>Wholesale Price (WS)</label>
-    <div class="unit-input-wrap">
-     <input id="rbWsPrice" type="number" min="0" placeholder="ဈေးနှုန်း">
-     <span class="unit-tag">Ks</span>
-    </div>
+    <input id="rbWsPrice" type="number" min="0" placeholder="ဈေးနှုန်း">
     <label>WS Qty (တောင့်)</label>
-    <div class="unit-input-wrap">
-     <input id="rbWsQty" type="number" min="0" placeholder="အရေအတွက်">
-     <span class="unit-tag">တောင့်</span>
-    </div>
+    <input id="rbWsQty" type="number" min="0" placeholder="အရေအတွက်">
     <div class="total">
      <small>RUBY TOTAL</small>
      <div class="total-coin-row">
@@ -1128,7 +1091,21 @@ footer{
    <div id="cashInputs"></div>
    <div class="grand">
     <small>CASH TOTAL</small>
-    <strong id="cashTotal">0 Ks</strong>
+    <div class="grand-value-row">
+     <svg class="total-coin-svg" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <ellipse cx="14" cy="18" rx="10" ry="5.5" fill="#b45309" stroke="#fef08a" stroke-width="1.2"/>
+      <ellipse cx="14" cy="14" rx="10" ry="5.5" fill="#eab308" stroke="#fef9c3" stroke-width="1.2"/>
+      <ellipse cx="14" cy="10" rx="10" ry="5.5" fill="url(#cashCoinTop)" stroke="#fffbeb" stroke-width="1.3"/>
+      <defs>
+       <linearGradient id="cashCoinTop" x1="4" y1="5" x2="24" y2="15" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#fef9c3"/>
+        <stop offset="55%" stop-color="#facc15"/>
+        <stop offset="100%" stop-color="#ca8a04"/>
+       </linearGradient>
+      </defs>
+     </svg>
+     <strong id="cashTotal">0 Ks</strong>
+    </div>
    </div>
   </div>
 
@@ -1144,7 +1121,21 @@ footer{
   <div class="section">
    <div class="grand">
     <small>GRAND TOTAL – PG + RUBY</small>
-    <strong id="grandTotal">0 Ks</strong>
+    <div class="grand-value-row">
+     <svg class="total-coin-svg" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <ellipse cx="14" cy="18" rx="10" ry="5.5" fill="#b45309" stroke="#fef08a" stroke-width="1.2"/>
+      <ellipse cx="14" cy="14" rx="10" ry="5.5" fill="#eab308" stroke="#fef9c3" stroke-width="1.2"/>
+      <ellipse cx="14" cy="10" rx="10" ry="5.5" fill="url(#grandCoinTop)" stroke="#fffbeb" stroke-width="1.3"/>
+      <defs>
+       <linearGradient id="grandCoinTop" x1="4" y1="5" x2="24" y2="15" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#fef9c3"/>
+        <stop offset="55%" stop-color="#facc15"/>
+        <stop offset="100%" stop-color="#ca8a04"/>
+       </linearGradient>
+      </defs>
+     </svg>
+     <strong id="grandTotal">0 Ks</strong>
+    </div>
    </div>
   </div>
 
