@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet Stock & History (v3.9.2 Row-Based 3D UI) */
+/* SH Sales Rep Pro — Way & Outlet Stock & History (v3.9.3 Row-Based 3D UI) */
 (function () {
   "use strict";
 
@@ -533,11 +533,12 @@
         box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
       }
 
-      /* Bigger, Clean Compact Brand Badge for Both Pack Redemption & FOC */
+      /* Brand Badge Left + Pack Button Pinned to Right Corner */
       #shWayOutletView .shwo-block-head-row {
         display: flex;
         align-items: center;
-        justify-content: flex-start;
+        justify-content: space-between;
+        gap: 8px;
         margin-bottom: 6px;
       }
       #shWayOutletView .shwo-compact-brand-badge {
@@ -594,33 +595,34 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        height: 24px;
-        padding: 0 8px;
-        border-radius: 7px;
-        font-size: 10.5px;
+        height: 28px;
+        padding: 0 11px;
+        border-radius: 9px;
+        font-size: 11.5px;
         font-weight: 900;
-        letter-spacing: 0.25px;
+        letter-spacing: 0.3px;
         cursor: pointer;
         white-space: nowrap;
+        flex-shrink: 0;
         touch-action: manipulation;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.3);
+        box-shadow: 0 3px 6px rgba(0, 0, 0, 0.42), inset 0 1.5px 1px rgba(255, 255, 255, 0.32);
       }
       #shWayOutletView .shwo-row-pack-toggle:active {
         transform: translateY(1px) scale(0.96);
       }
       #shWayOutletView .shwo-row-pack-toggle.is-redemp {
-        border: 1.5px solid rgba(216, 180, 254, 0.85);
-        background: linear-gradient(180deg, rgba(192, 132, 252, 0.42) 0%, rgba(107, 33, 168, 0.56) 100%);
+        border: 1.5px solid rgba(216, 180, 254, 0.88);
+        background: linear-gradient(180deg, rgba(192, 132, 252, 0.46) 0%, rgba(107, 33, 168, 0.62) 100%);
         color: #faf5ff;
       }
       #shWayOutletView .shwo-row-pack-toggle.is-foc {
-        border: 1.5px solid rgba(110, 231, 183, 0.85);
-        background: linear-gradient(180deg, rgba(52, 211, 153, 0.42) 0%, rgba(4, 120, 87, 0.56) 100%);
+        border: 1.5px solid rgba(110, 231, 183, 0.88);
+        background: linear-gradient(180deg, rgba(52, 211, 153, 0.46) 0%, rgba(4, 120, 87, 0.62) 100%);
         color: #ecfdf5;
       }
       #shWayOutletView .shwo-row-pack-toggle.is-remove {
-        border: 1.5px solid rgba(251, 113, 133, 0.78);
-        background: linear-gradient(180deg, rgba(225, 29, 72, 0.36) 0%, rgba(136, 19, 55, 0.52) 100%);
+        border: 1.5px solid rgba(251, 113, 133, 0.82);
+        background: linear-gradient(180deg, rgba(225, 29, 72, 0.4) 0%, rgba(136, 19, 55, 0.56) 100%);
         color: #fecdd3;
       }
 
@@ -1662,13 +1664,13 @@
             <span>${esc(labelText)}</span>
             ${isPg ? renderGoldBarSvg("sm") : renderRubyGemSvg("sm")}
           </span>
+          ${!showPackRow
+            ? `<button type="button" class="shwo-row-pack-toggle is-redemp" data-redemp-show-pack="${lower}">+ Pack</button>`
+            : `<button type="button" class="shwo-row-pack-toggle is-remove" data-redemp-hide-pack="${lower}">× Pack</button>`}
         </div>
 
         <div class="shwo-row-item">
-          <span class="shwo-row-lbl-group">
-            <span class="shwo-row-lbl">ယူ (Ctn)</span>
-            ${!showPackRow ? `<button type="button" class="shwo-row-pack-toggle is-redemp" data-redemp-show-pack="${lower}">+ Pack</button>` : ""}
-          </span>
+          <span class="shwo-row-lbl">ယူ (Ctn)</span>
           <span class="shwo-row-right-controls">
             <input type="number" step="any" inputmode="decimal" class="shwo-row-in" data-redemp-field="redemp${sideKey}Cartons" value="${esc(cartonsVal)}" placeholder="0" aria-label="${esc(labelText)} Redemption Cartons">
           </span>
@@ -1676,10 +1678,7 @@
 
         ${showPackRow ? `
           <div class="shwo-row-item">
-            <span class="shwo-row-lbl-group">
-              <span class="shwo-row-lbl">ဘူး (Pack)</span>
-              <button type="button" class="shwo-row-pack-toggle is-remove" data-redemp-hide-pack="${lower}">× Pack</button>
-            </span>
+            <span class="shwo-row-lbl">ဘူး (Pack)</span>
             <span class="shwo-row-right-controls">
               <input type="number" step="any" inputmode="decimal" class="shwo-row-in" data-redemp-field="redemp${sideKey}Packs" value="${esc(packsVal)}" placeholder="0" aria-label="${esc(labelText)} Redemption Packs">
             </span>
@@ -1725,6 +1724,9 @@
             <span>${esc(labelText)}</span>
             ${isPg ? renderGoldBarSvg("sm") : renderRubyGemSvg("sm")}
           </span>
+          ${!showPackRow
+            ? `<button type="button" class="shwo-row-pack-toggle is-foc" data-foc-show-pack="${lower}">+ Pack</button>`
+            : `<button type="button" class="shwo-row-pack-toggle is-remove" data-foc-hide-pack="${lower}">× Pack</button>`}
         </div>
 
         <div class="shwo-row-item">
@@ -1735,10 +1737,7 @@
         </div>
 
         <div class="shwo-row-item">
-          <span class="shwo-row-lbl-group">
-            <span class="shwo-row-lbl">ယူ တောင့်</span>
-            ${!showPackRow ? `<button type="button" class="shwo-row-pack-toggle is-foc" data-foc-show-pack="${lower}">+ Pack</button>` : ""}
-          </span>
+          <span class="shwo-row-lbl">ယူ တောင့်</span>
           <span class="shwo-row-right-controls">
             <input type="number" step="any" inputmode="decimal" class="shwo-row-in" data-foc-field="foc${sideKey}Cartons" value="${esc(cartonsVal)}" placeholder="0" aria-label="${esc(labelText)} FOC Cartons">
           </span>
@@ -1746,10 +1745,7 @@
 
         ${showPackRow ? `
           <div class="shwo-row-item">
-            <span class="shwo-row-lbl-group">
-              <span class="shwo-row-lbl">ယူ ဘူး</span>
-              <button type="button" class="shwo-row-pack-toggle is-remove" data-foc-hide-pack="${lower}">× Pack</button>
-            </span>
+            <span class="shwo-row-lbl">ယူ ဘူး</span>
             <span class="shwo-row-right-controls">
               <input type="number" step="any" inputmode="decimal" class="shwo-row-in" data-foc-field="foc${sideKey}Packs" value="${esc(packsVal)}" placeholder="0" aria-label="${esc(labelText)} FOC Packs">
             </span>
