@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet Stock & History (v3.9.3 Row-Based 3D UI) */
+/* SH Sales Rep Pro — Way & Outlet Stock & History (v4.0.0 Full Sub-View + Central Live Stock Control) */
 (function () {
   "use strict";
 
@@ -31,20 +31,12 @@
   const REDEMP_CARTON_PACKS = 10;
 
   let activeScopeMenuEl = null;
+  let activeSubViewKind = null; // null | "redemp" | "foc"
+  let activeSubViewBackdrop = null;
 
-  const launcherOpenState = {
-    redemp: false,
-    foc: false
-  };
-
-  const redempPackOpenState = {
-    pg: false,
-    ruby: false
-  };
-
-  const focPackOpenState = {
-    pg: false,
-    ruby: false
+  const packRowOpenState = {
+    redemp: { pg: false, ruby: false },
+    foc: { pg: false, ruby: false }
   };
 
   function hasAnyRedempValue(stock) {
@@ -73,15 +65,30 @@
     ].some(v => String(v ?? "").trim() !== "");
   }
 
-  function isRedempExpanded() {
-    return Boolean(launcherOpenState.redemp);
-  }
+  function closeStockSubView(shouldRefreshStock) {
+    activeSubViewKind = null;
+    if (activeSubViewBackdrop && activeSubViewBackdrop.parentNode) {
+      activeSubViewBackdrop.remove();
+    }
+    activeSubViewBackdrop = null;
 
-  function isFocExpanded() {
-    return Boolean(launcherOpenState.foc);
+    if (shouldRefreshStock) {
+      refreshLiveStockCardDOM();
+      const panel = document.getElementById("shwoLiveStockTracker");
+      if (panel) {
+        const data = ensureStructure(loadData());
+        const stock = loadStockState();
+        const m = computeStockMetrics(data, stock);
+        rerenderLauncherCardsInPanel(panel, stock, m);
+      }
+    }
   }
 
   function navigateBackSafe(backdropEl) {
+    if (activeSubViewBackdrop && (!backdropEl || backdropEl === activeSubViewBackdrop || backdropEl.contains(activeSubViewBackdrop))) {
+      closeStockSubView(true);
+      return;
+    }
     if (backdropEl && backdropEl.parentNode) {
       backdropEl.remove();
     }
@@ -344,11 +351,11 @@
         color: #fda4af !important;
       }
 
-      /* 3D Embossed Collapsible Launcher Cards & Expanded 3D Cards */
+      /* Full Sub-View Launcher Cards Inside Live Stock */
       #shWayOutletView .shwo-launcher-stack {
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 11px;
         margin-top: 12px;
       }
       #shWayOutletView .shwo-launcher-card {
@@ -385,50 +392,6 @@
           inset 0 2px 2.5px rgba(209, 250, 229, 0.38),
           inset 0 -3px 5px rgba(0, 0, 0, 0.55);
       }
-
-      /* Expanded 3D Card Body */
-      #shWayOutletView .shwo-3d-expanded-card {
-        margin-top: 8px;
-        border-radius: 17px !important;
-        padding: 12px !important;
-      }
-      #shWayOutletView .shwo-3d-expanded-card.tone-redemp {
-        background: linear-gradient(168deg, rgba(76, 29, 149, 0.92) 0%, rgba(22, 10, 52, 0.97) 45%, rgba(8, 4, 20, 0.99) 100%) !important;
-        border: 2px solid rgba(192, 132, 252, 0.86) !important;
-        box-shadow:
-          0 0 20px rgba(168, 85, 247, 0.28),
-          0 10px 20px rgba(0, 0, 0, 0.55),
-          inset 0 2px 3px rgba(243, 232, 255, 0.36),
-          inset 0 -3px 6px rgba(0, 0, 0, 0.58) !important;
-      }
-      #shWayOutletView .shwo-3d-expanded-card.tone-foc {
-        background: linear-gradient(168deg, rgba(6, 95, 70, 0.92) 0%, rgba(5, 38, 30, 0.97) 45%, rgba(3, 15, 13, 0.99) 100%) !important;
-        border: 2px solid rgba(52, 211, 153, 0.86) !important;
-        box-shadow:
-          0 0 20px rgba(16, 185, 129, 0.28),
-          0 10px 20px rgba(0, 0, 0, 0.55),
-          inset 0 2px 3px rgba(209, 250, 229, 0.36),
-          inset 0 -3px 6px rgba(0, 0, 0, 0.58) !important;
-      }
-      #shWayOutletView .shwo-3d-expanded-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        padding: 7px 10px;
-        border-radius: 12px;
-      }
-      #shWayOutletView .tone-redemp .shwo-3d-expanded-head {
-        background: linear-gradient(180deg, rgba(192, 132, 252, 0.24) 0%, rgba(88, 28, 135, 0.28) 100%);
-        border: 1.5px solid rgba(216, 180, 254, 0.52);
-        box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.25), 0 3px 6px rgba(0, 0, 0, 0.32);
-      }
-      #shWayOutletView .tone-foc .shwo-3d-expanded-head {
-        background: linear-gradient(180deg, rgba(52, 211, 153, 0.24) 0%, rgba(6, 95, 70, 0.28) 100%);
-        border: 1.5px solid rgba(110, 231, 183, 0.52);
-        box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.25), 0 3px 6px rgba(0, 0, 0, 0.32);
-      }
-
       #shWayOutletView .shwo-launcher-left {
         display: flex;
         align-items: center;
@@ -448,14 +411,12 @@
         flex-shrink: 0;
         box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.34), 0 4px 8px rgba(0, 0, 0, 0.4);
       }
-      #shWayOutletView .shwo-launcher-card.is-redemp .shwo-launcher-icon,
-      #shWayOutletView .tone-redemp .shwo-launcher-icon {
+      #shWayOutletView .shwo-launcher-card.is-redemp .shwo-launcher-icon {
         background: linear-gradient(180deg, rgba(192, 132, 252, 0.34) 0%, rgba(107, 33, 168, 0.45) 100%);
         border: 1.5px solid rgba(216, 180, 254, 0.65);
         color: #f3e8ff;
       }
-      #shWayOutletView .shwo-launcher-card.is-foc .shwo-launcher-icon,
-      #shWayOutletView .tone-foc .shwo-launcher-icon {
+      #shWayOutletView .shwo-launcher-card.is-foc .shwo-launcher-icon {
         background: linear-gradient(180deg, rgba(52, 211, 153, 0.34) 0%, rgba(4, 120, 87, 0.45) 100%);
         border: 1.5px solid rgba(110, 231, 183, 0.65);
         color: #d1fae5;
@@ -467,12 +428,10 @@
         letter-spacing: 0.45px;
         text-shadow: 0 1.5px 2px rgba(0, 0, 0, 0.8);
       }
-      #shWayOutletView .shwo-launcher-card.is-redemp .shwo-launcher-title,
-      #shWayOutletView .tone-redemp .shwo-launcher-title {
+      #shWayOutletView .shwo-launcher-card.is-redemp .shwo-launcher-title {
         color: #f3e8ff;
       }
-      #shWayOutletView .shwo-launcher-card.is-foc .shwo-launcher-title,
-      #shWayOutletView .tone-foc .shwo-launcher-title {
+      #shWayOutletView .shwo-launcher-card.is-foc .shwo-launcher-title {
         color: #d1fae5;
       }
       #shWayOutletView .shwo-launcher-sub {
@@ -481,12 +440,10 @@
         font-weight: 700;
         margin-top: 2px;
       }
-      #shWayOutletView .shwo-launcher-card.is-redemp .shwo-launcher-sub,
-      #shWayOutletView .tone-redemp .shwo-launcher-sub {
+      #shWayOutletView .shwo-launcher-card.is-redemp .shwo-launcher-sub {
         color: #e9d5ff;
       }
-      #shWayOutletView .shwo-launcher-card.is-foc .shwo-launcher-sub,
-      #shWayOutletView .tone-foc .shwo-launcher-sub {
+      #shWayOutletView .shwo-launcher-card.is-foc .shwo-launcher-sub {
         color: #a7f3d0;
       }
       #shWayOutletView .shwo-launcher-right {
@@ -498,50 +455,128 @@
         font-weight: 800;
         color: #f1f5f9;
       }
-      #shWayOutletView .shwo-launcher-chevron {
-        font-size: 16px;
-        line-height: 1;
-        transition: transform 0.14s ease;
+
+      /* Full Sub-View Overlay Page (Redemption / FOC) */
+      .shwo-full-subview-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 9998;
+        background: linear-gradient(170deg, #071529 0%, #050d1a 55%, #030811 100%);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        color: #f8fafc;
       }
-      #shWayOutletView .shwo-launcher-chevron.is-open {
-        transform: rotate(90deg);
+      .shwo-full-subview-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 14px;
+        flex-shrink: 0;
+        border-bottom: 1.5px solid rgba(125, 211, 252, 0.32);
+        background: linear-gradient(180deg, rgba(16, 44, 82, 0.96) 0%, rgba(7, 19, 38, 0.98) 100%);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+      }
+      .shwo-full-subview-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        min-height: 34px;
+        padding: 4px 12px;
+        border-radius: 10px;
+        border: 1.5px solid rgba(125, 211, 252, 0.72);
+        background: linear-gradient(180deg, rgba(56, 189, 248, 0.34) 0%, rgba(14, 116, 144, 0.44) 100%);
+        color: #f0f9ff;
+        font-size: 12.5px;
+        font-weight: 900;
+        cursor: pointer;
+        flex-shrink: 0;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.32);
+      }
+      .shwo-full-subview-back:active {
+        transform: translateY(1px) scale(0.98);
+      }
+      .shwo-full-subview-head-titles {
+        min-width: 0;
+        flex: 1;
+        text-align: center;
+      }
+      .shwo-full-subview-title {
+        margin: 0;
+        font-size: 14.5px;
+        font-weight: 900;
+        letter-spacing: 0.5px;
+        color: #fff4b8;
+        text-shadow: 0 2px 3px rgba(0, 0, 0, 0.85);
+      }
+      .shwo-full-subview-sub {
+        font-size: 11px;
+        font-weight: 700;
+        color: #bae6fd;
+        margin-top: 1px;
+      }
+      .shwo-full-subview-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 12px 14px 28px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .shwo-full-subview-card {
+        max-width: 600px;
+        margin: 0 auto;
+        border-radius: 18px;
+        padding: 12px;
+      }
+      .shwo-full-subview-card.tone-redemp {
+        background: linear-gradient(168deg, rgba(76, 29, 149, 0.92) 0%, rgba(22, 10, 52, 0.97) 45%, rgba(8, 4, 20, 0.99) 100%);
+        border: 2px solid rgba(192, 132, 252, 0.86);
+        box-shadow:
+          0 0 22px rgba(168, 85, 247, 0.28),
+          0 12px 24px rgba(0, 0, 0, 0.6),
+          inset 0 2px 3px rgba(243, 232, 255, 0.36),
+          inset 0 -3px 6px rgba(0, 0, 0, 0.58);
+      }
+      .shwo-full-subview-card.tone-foc {
+        background: linear-gradient(168deg, rgba(6, 95, 70, 0.92) 0%, rgba(5, 38, 30, 0.97) 45%, rgba(3, 15, 13, 0.99) 100%);
+        border: 2px solid rgba(52, 211, 153, 0.86);
+        box-shadow:
+          0 0 22px rgba(16, 185, 129, 0.28),
+          0 12px 24px rgba(0, 0, 0, 0.6),
+          inset 0 2px 3px rgba(209, 250, 229, 0.36),
+          inset 0 -3px 6px rgba(0, 0, 0, 0.58);
       }
 
-      /* Non-Tabbed Sequential PG & Ruby Blocks Inside Expanded Cards */
-      #shWayOutletView .shwo-sequential-blocks {
+      /* Non-Tabbed Sequential PG & Ruby Blocks Inside Full Sub-View */
+      .shwo-subview-host .shwo-sequential-blocks {
         display: flex;
         flex-direction: column;
         gap: 11px;
-        margin-top: 10px;
       }
-
-      /* Pack Redemption Row-by-Row Block */
-      #shWayOutletView .shwo-redemp-block {
+      .shwo-subview-host .shwo-redemp-block {
         padding: 10px;
         border-radius: 13px;
-        background: linear-gradient(180deg, rgba(17, 7, 34, 0.82) 0%, rgba(9, 4, 20, 0.94) 100%);
+        background: linear-gradient(180deg, rgba(17, 7, 34, 0.84) 0%, rgba(9, 4, 20, 0.95) 100%);
         border: 1.5px solid rgba(192, 132, 252, 0.45);
         box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
       }
-
-      /* FOC Row-by-Row Block */
-      #shWayOutletView .shwo-foc-block {
+      .shwo-subview-host .shwo-foc-block {
         padding: 10px;
         border-radius: 13px;
-        background: linear-gradient(180deg, rgba(5, 32, 25, 0.82) 0%, rgba(3, 18, 15, 0.94) 100%);
+        background: linear-gradient(180deg, rgba(5, 32, 25, 0.84) 0%, rgba(3, 18, 15, 0.95) 100%);
         border: 1.5px solid rgba(52, 211, 153, 0.45);
         box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
       }
 
       /* Brand Badge Left + Pack Button Pinned to Right Corner */
-      #shWayOutletView .shwo-block-head-row {
+      .shwo-subview-host .shwo-block-head-row {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 8px;
         margin-bottom: 6px;
       }
-      #shWayOutletView .shwo-compact-brand-badge {
+      .shwo-subview-host .shwo-compact-brand-badge {
         display: inline-flex;
         align-items: center;
         gap: 7px;
@@ -554,20 +589,20 @@
         letter-spacing: 0.5px;
         box-shadow: 0 3px 7px rgba(0, 0, 0, 0.42), inset 0 1.5px 1px rgba(255, 255, 255, 0.32);
       }
-      #shWayOutletView .shwo-compact-brand-badge.is-pg {
+      .shwo-subview-host .shwo-compact-brand-badge.is-pg {
         background: linear-gradient(180deg, rgba(253, 224, 71, 0.28) 0%, rgba(161, 98, 7, 0.36) 100%);
         border: 1.5px solid rgba(253, 224, 71, 0.84);
         color: #fef08a;
         text-shadow: 0 1.5px 2px rgba(0, 0, 0, 0.85), 0 0 8px rgba(250, 204, 21, 0.3);
       }
-      #shWayOutletView .shwo-compact-brand-badge.is-ruby {
+      .shwo-subview-host .shwo-compact-brand-badge.is-ruby {
         background: linear-gradient(180deg, rgba(251, 113, 133, 0.28) 0%, rgba(159, 18, 57, 0.38) 100%);
         border: 1.5px solid rgba(251, 113, 133, 0.86);
         color: #fecdd3;
         text-shadow: 0 1.5px 2px rgba(0, 0, 0, 0.85), 0 0 8px rgba(251, 113, 133, 0.32);
       }
 
-      #shWayOutletView .shwo-row-item {
+      .shwo-subview-host .shwo-row-item {
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -578,20 +613,13 @@
         background: rgba(2, 11, 24, 0.56);
         border: 1px solid rgba(148, 163, 184, 0.16);
       }
-      #shWayOutletView .shwo-row-lbl-group {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        min-width: 0;
-        flex: 1;
-      }
-      #shWayOutletView .shwo-row-lbl {
+      .shwo-subview-host .shwo-row-lbl {
         font-size: 12.5px;
         font-weight: 800;
         color: #e2e8f0;
         white-space: nowrap;
       }
-      #shWayOutletView .shwo-row-pack-toggle {
+      .shwo-subview-host .shwo-row-pack-toggle {
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -607,32 +635,32 @@
         touch-action: manipulation;
         box-shadow: 0 3px 6px rgba(0, 0, 0, 0.42), inset 0 1.5px 1px rgba(255, 255, 255, 0.32);
       }
-      #shWayOutletView .shwo-row-pack-toggle:active {
+      .shwo-subview-host .shwo-row-pack-toggle:active {
         transform: translateY(1px) scale(0.96);
       }
-      #shWayOutletView .shwo-row-pack-toggle.is-redemp {
+      .shwo-subview-host .shwo-row-pack-toggle.is-redemp {
         border: 1.5px solid rgba(216, 180, 254, 0.88);
         background: linear-gradient(180deg, rgba(192, 132, 252, 0.46) 0%, rgba(107, 33, 168, 0.62) 100%);
         color: #faf5ff;
       }
-      #shWayOutletView .shwo-row-pack-toggle.is-foc {
+      .shwo-subview-host .shwo-row-pack-toggle.is-foc {
         border: 1.5px solid rgba(110, 231, 183, 0.88);
         background: linear-gradient(180deg, rgba(52, 211, 153, 0.46) 0%, rgba(4, 120, 87, 0.62) 100%);
         color: #ecfdf5;
       }
-      #shWayOutletView .shwo-row-pack-toggle.is-remove {
+      .shwo-subview-host .shwo-row-pack-toggle.is-remove {
         border: 1.5px solid rgba(251, 113, 133, 0.82);
         background: linear-gradient(180deg, rgba(225, 29, 72, 0.4) 0%, rgba(136, 19, 55, 0.56) 100%);
         color: #fecdd3;
       }
 
-      #shWayOutletView .shwo-row-right-controls {
+      .shwo-subview-host .shwo-row-right-controls {
         display: inline-flex;
         align-items: center;
         gap: 6px;
         flex-shrink: 0;
       }
-      #shWayOutletView .shwo-row-in {
+      .shwo-subview-host .shwo-row-in {
         width: 112px !important;
         min-width: 0 !important;
         height: 36px !important;
@@ -645,14 +673,14 @@
         color: #ffffff !important;
         box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.68), 0 1px 0 rgba(255, 255, 255, 0.12) !important;
       }
-      #shWayOutletView .tone-redemp .shwo-row-in {
+      .shwo-full-subview-card.tone-redemp .shwo-row-in {
         border: 1.5px solid rgba(192, 132, 252, 0.55) !important;
       }
-      #shWayOutletView .tone-foc .shwo-row-in {
+      .shwo-full-subview-card.tone-foc .shwo-row-in {
         border: 1.5px solid rgba(52, 211, 153, 0.55) !important;
       }
 
-      #shWayOutletView .shwo-row-val-box {
+      .shwo-subview-host .shwo-row-val-box {
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -666,47 +694,47 @@
         box-sizing: border-box;
         box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.14);
       }
-      #shWayOutletView .tone-redemp .shwo-row-val-box {
+      .shwo-full-subview-card.tone-redemp .shwo-row-val-box {
         background: linear-gradient(180deg, rgba(24, 10, 48, 0.92) 0%, rgba(6, 3, 16, 0.98) 100%);
         border: 1.5px solid rgba(192, 132, 252, 0.68);
         color: #f3e8ff;
       }
-      #shWayOutletView .tone-redemp .shwo-row-val-box.is-rem {
+      .shwo-full-subview-card.tone-redemp .shwo-row-val-box.is-rem {
         background: linear-gradient(180deg, rgba(126, 34, 206, 0.56) 0%, rgba(59, 7, 100, 0.92) 100%);
         border-color: rgba(216, 180, 254, 0.85);
         color: #faf5ff;
       }
-      #shWayOutletView .tone-foc .shwo-row-val-box {
+      .shwo-full-subview-card.tone-foc .shwo-row-val-box {
         background: linear-gradient(180deg, rgba(6, 78, 59, 0.62) 0%, rgba(3, 24, 19, 0.98) 100%);
         border: 1.5px solid rgba(110, 231, 183, 0.68);
         color: #6ee7b7;
       }
-      #shWayOutletView .tone-foc .shwo-row-val-box.is-rem {
+      .shwo-full-subview-card.tone-foc .shwo-row-val-box.is-rem {
         background: linear-gradient(180deg, rgba(5, 150, 105, 0.58) 0%, rgba(6, 78, 59, 0.92) 100%);
         border-color: rgba(110, 231, 183, 0.85);
         color: #ecfdf5;
       }
-      #shWayOutletView .shwo-row-val-box.is-negative {
+      .shwo-subview-host .shwo-row-val-box.is-negative {
         border-color: rgba(244, 63, 94, 0.88) !important;
         background: linear-gradient(180deg, rgba(159, 18, 57, 0.72) 0%, rgba(56, 6, 20, 0.96) 100%) !important;
         color: #fda4af !important;
       }
 
       /* Below-Input Stepper Row Aligned With Right Box Column */
-      #shWayOutletView .shwo-stepper-below-row {
+      .shwo-subview-host .shwo-stepper-below-row {
         display: flex;
         align-items: center;
         justify-content: flex-end;
         margin-top: 6px;
         padding: 0 6px;
       }
-      #shWayOutletView .shwo-stepper-below-pair {
+      .shwo-subview-host .shwo-stepper-below-pair {
         display: grid;
         grid-template-columns: repeat(2, 53px);
         gap: 6px;
         width: 112px;
       }
-      #shWayOutletView .shwo-step-btn {
+      .shwo-subview-host .shwo-step-btn {
         width: 100%;
         height: 33px;
         border-radius: 9px;
@@ -723,25 +751,25 @@
         justify-content: center;
         box-sizing: border-box;
       }
-      #shWayOutletView .tone-redemp .shwo-step-btn {
+      .shwo-full-subview-card.tone-redemp .shwo-step-btn {
         border: 1.5px solid rgba(216, 180, 254, 0.82);
         background: linear-gradient(180deg, rgba(192, 132, 252, 0.4) 0%, rgba(107, 33, 168, 0.54) 100%);
         color: #faf5ff;
         box-shadow: 0 3px 6px rgba(0, 0, 0, 0.42), inset 0 1.5px 1px rgba(255, 255, 255, 0.34);
       }
-      #shWayOutletView .tone-foc .shwo-step-btn {
+      .shwo-full-subview-card.tone-foc .shwo-step-btn {
         border: 1.5px solid rgba(110, 231, 183, 0.82);
         background: linear-gradient(180deg, rgba(52, 211, 153, 0.38) 0%, rgba(4, 120, 87, 0.54) 100%);
         color: #ecfdf5;
         box-shadow: 0 3px 6px rgba(0, 0, 0, 0.42), inset 0 1.5px 1px rgba(255, 255, 255, 0.34);
       }
-      #shWayOutletView .shwo-step-btn:active,
-      #shWayOutletView .shwo-step-btn.is-tapped {
+      .shwo-subview-host .shwo-step-btn:active,
+      .shwo-subview-host .shwo-step-btn.is-tapped {
         transform: translateY(1px) scale(0.95);
       }
 
-      /* Shared 3D Summary Pill Strips with Uniform Framed PG Gold & Ruby Gem Badges */
-      #shWayOutletView .shwo-summary-strip {
+      /* Summary Strip Inside Full Sub-View */
+      .shwo-subview-host .shwo-summary-strip {
         margin-top: 10px;
         padding: 8px 9px;
         border-radius: 10px;
@@ -751,13 +779,13 @@
         gap: 7px;
         box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55);
       }
-      #shWayOutletView .shwo-summary-strip.tone-redemp-strip {
+      .shwo-subview-host .shwo-summary-strip.tone-redemp-strip {
         border: 1.5px solid rgba(192, 132, 252, 0.38);
       }
-      #shWayOutletView .shwo-summary-strip.tone-foc-strip {
+      .shwo-subview-host .shwo-summary-strip.tone-foc-strip {
         border: 1.5px solid rgba(52, 211, 153, 0.38);
       }
-      #shWayOutletView .shwo-summary-line {
+      .shwo-subview-host .shwo-summary-line {
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -766,7 +794,7 @@
         font-size: 11.5px;
         font-weight: 900;
       }
-      #shWayOutletView .shwo-sum-brand-frame {
+      .shwo-subview-host .shwo-sum-brand-frame {
         display: inline-flex;
         align-items: center;
         justify-content: space-between;
@@ -780,25 +808,25 @@
         letter-spacing: 0.3px;
         box-sizing: border-box;
       }
-      #shWayOutletView .shwo-sum-brand-frame.is-pg {
+      .shwo-subview-host .shwo-sum-brand-frame.is-pg {
         background: linear-gradient(180deg, rgba(253, 224, 71, 0.24) 0%, rgba(161, 98, 7, 0.32) 100%);
         border: 1.5px solid rgba(253, 224, 71, 0.75);
         color: #fef08a;
         box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.28);
       }
-      #shWayOutletView .shwo-sum-brand-frame.is-ruby {
+      .shwo-subview-host .shwo-sum-brand-frame.is-ruby {
         background: linear-gradient(180deg, rgba(251, 113, 133, 0.25) 0%, rgba(159, 18, 57, 0.34) 100%);
         border: 1.5px solid rgba(251, 113, 133, 0.78);
         color: #fecdd3;
         box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.26);
       }
-      #shWayOutletView .shwo-summary-pills {
+      .shwo-subview-host .shwo-summary-pills {
         display: inline-flex;
         align-items: center;
         gap: 5px;
         flex-wrap: wrap;
       }
-      #shWayOutletView .shwo-sum-pill {
+      .shwo-subview-host .shwo-sum-pill {
         display: inline-flex;
         align-items: center;
         gap: 4px;
@@ -809,32 +837,32 @@
         font-variant-numeric: tabular-nums;
         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.32), inset 0 1px 1px rgba(255, 255, 255, 0.18);
       }
-      #shWayOutletView .shwo-sum-pill.is-taken {
+      .shwo-subview-host .shwo-sum-pill.is-taken {
         background: rgba(14, 165, 233, 0.22);
         border: 1px solid rgba(56, 189, 248, 0.56);
         color: #bae6fd;
       }
-      #shWayOutletView .shwo-sum-pill.is-action-pg {
+      .shwo-subview-host .shwo-sum-pill.is-action-pg {
         background: rgba(245, 158, 11, 0.24);
         border: 1px solid rgba(251, 191, 36, 0.62);
         color: #fde68a;
       }
-      #shWayOutletView .shwo-sum-pill.is-action-ruby {
+      .shwo-subview-host .shwo-sum-pill.is-action-ruby {
         background: rgba(225, 29, 72, 0.28);
         border: 1px solid rgba(251, 113, 133, 0.72);
         color: #fecdd3;
       }
-      #shWayOutletView .shwo-sum-pill.is-rem-redemp {
+      .shwo-subview-host .shwo-sum-pill.is-rem-redemp {
         background: rgba(126, 34, 206, 0.4);
         border: 1px solid rgba(216, 180, 254, 0.66);
         color: #f3e8ff;
       }
-      #shWayOutletView .shwo-sum-pill.is-rem-foc {
+      .shwo-subview-host .shwo-sum-pill.is-rem-foc {
         background: rgba(5, 150, 105, 0.36);
         border: 1px solid rgba(110, 231, 183, 0.68);
         color: #a7f3d0;
       }
-      #shWayOutletView .shwo-sum-pill.is-negative {
+      .shwo-subview-host .shwo-sum-pill.is-negative {
         background: rgba(76, 10, 28, 0.78) !important;
         border-color: rgba(244, 63, 94, 0.78) !important;
         color: #fda4af !important;
@@ -972,13 +1000,13 @@
           font-size: 13px;
           padding: 4px 7px;
         }
-        #shWayOutletView .shwo-row-in {
+        .shwo-subview-host .shwo-row-in {
           width: 96px !important;
         }
-        #shWayOutletView .shwo-row-val-box {
+        .shwo-subview-host .shwo-row-val-box {
           width: 96px;
         }
-        #shWayOutletView .shwo-stepper-below-pair {
+        .shwo-subview-host .shwo-stepper-below-pair {
           grid-template-columns: repeat(2, 45px);
           gap: 6px;
           width: 96px;
@@ -1311,27 +1339,10 @@
     }
   }
 
-  function refreshLiveStockCardDOM() {
-    ensureStockResultBoxStyles();
-    const root = getRoot();
-    if (!root) return;
-    const panel = root.querySelector("#shwoLiveStockTracker");
-    if (!panel) return;
-
-    const data = ensureStructure(loadData());
-    const stock = loadStockState();
-    const m = computeStockMetrics(data, stock);
-
-    const scopeBtn = panel.querySelector("#shwoStockScopeBtn");
-    if (scopeBtn) {
-      const cleanScope = String(stock.wayScope || "ALL").trim().toUpperCase();
-      scopeBtn.dataset.stockScopeValue = cleanScope;
-      const labelEl = scopeBtn.querySelector(".shwo-scope-label");
-      if (labelEl) labelEl.textContent = getScopeLabel(cleanScope);
-    }
-
+  function applyOutputsToContainer(container, m) {
+    if (!container) return;
     const setTxt = (key, val, isNeg) => {
-      panel.querySelectorAll(`[data-stock-out="${key}"]`).forEach(el => {
+      container.querySelectorAll(`[data-stock-out="${key}"]`).forEach(el => {
         el.textContent = formatCleanNumber(val);
         el.classList.toggle("is-negative", Boolean(isNeg));
       });
@@ -1362,6 +1373,32 @@
     setTxt("foc-ruby-rem", m.focRubyRemNum, m.focRubyRemNum < 0);
   }
 
+  function refreshLiveStockCardDOM() {
+    ensureStockResultBoxStyles();
+    const data = ensureStructure(loadData());
+    const stock = loadStockState();
+    const m = computeStockMetrics(data, stock);
+
+    const root = getRoot();
+    if (root) {
+      const panel = root.querySelector("#shwoLiveStockTracker");
+      if (panel) {
+        const scopeBtn = panel.querySelector("#shwoStockScopeBtn");
+        if (scopeBtn) {
+          const cleanScope = String(stock.wayScope || "ALL").trim().toUpperCase();
+          scopeBtn.dataset.stockScopeValue = cleanScope;
+          const labelEl = scopeBtn.querySelector(".shwo-scope-label");
+          if (labelEl) labelEl.textContent = getScopeLabel(cleanScope);
+        }
+        applyOutputsToContainer(panel, m);
+      }
+    }
+
+    if (activeSubViewBackdrop) {
+      applyOutputsToContainer(activeSubViewBackdrop, m);
+    }
+  }
+
   function rerenderStockPanelInPlace() {
     const root = getRoot();
     if (!root) return;
@@ -1378,284 +1415,18 @@
     }
   }
 
-  function rerenderRedempSection(panel, stock, metrics) {
-    const sec = panel.querySelector('[data-section="redemp"]');
-    if (!sec) return;
-    const temp = document.createElement("div");
-    temp.innerHTML = renderRedempSectionHtml(stock, metrics);
-    if (temp.firstElementChild) {
-      sec.replaceWith(temp.firstElementChild);
-    }
-  }
-
-  function rerenderFocSection(panel, stock, metrics) {
-    const sec = panel.querySelector('[data-section="foc"]');
-    if (!sec) return;
-    const temp = document.createElement("div");
-    temp.innerHTML = renderFocSectionHtml(stock, metrics);
-    if (temp.firstElementChild) {
-      sec.replaceWith(temp.firstElementChild);
-    }
-  }
-
-  function bindBrandBoxCartonLiveSync(panel) {
-    if (!panel || panel.dataset.brandBoxCartonBound === "1") return;
-    panel.dataset.brandBoxCartonBound = "1";
-
-    let cachedData = ensureStructure(loadData());
-    let cachedStock = loadStockState();
-    let persistTimer = null;
-    let lastTouchStepAt = 0;
-
-    const flushStockPersistence = () => {
-      if (persistTimer) {
-        clearTimeout(persistTimer);
-        persistTimer = null;
-      }
-      saveStockState(cachedStock);
-    };
-
-    const scheduleStockPersistence = () => {
-      if (persistTimer) clearTimeout(persistTimer);
-      persistTimer = setTimeout(() => {
-        persistTimer = null;
-        saveStockState(cachedStock);
-      }, 60);
-    };
-
-    const refreshCachedDataAndDom = () => {
-      cachedData = ensureStructure(loadData());
-      cachedStock = loadStockState();
-      refreshLiveStockCardDOM();
-    };
-
-    window.addEventListener("shwo:stock-refresh", refreshCachedDataAndDom);
-    window.addEventListener("storage", refreshCachedDataAndDom);
-
-    const flashTapFeedback = btn => {
-      btn.classList.remove("is-tapped");
-      void btn.offsetWidth;
-      btn.classList.add("is-tapped");
-      setTimeout(() => btn.classList.remove("is-tapped"), 75);
-    };
-
-    const applyStepperDelta = (kind, sideLower, delta) => {
-      const sideTitle = sideLower === "ruby" ? "Ruby" : "Pg";
-      const fieldKey = kind === "foc" ? `foc${sideTitle}Given` : `redemp${sideTitle}Exchange`;
-      const curr = Math.max(0, parseNumericQty(cachedStock[fieldKey]));
-      const nextVal = Math.max(0, curr + delta);
-      const nextStr = formatCleanNumber(nextVal);
-      cachedStock[fieldKey] = nextStr;
-
-      const inputEl = panel.querySelector(`[data-${kind}-field="${fieldKey}"]`);
-      if (inputEl && inputEl.value !== nextStr) {
-        inputEl.value = nextStr;
-      }
-
-      const m = computeStockMetrics(cachedData, cachedStock);
-      syncDerivedTotalsIntoStock(cachedStock, m);
-      scheduleStockPersistence();
-
-      if (kind === "redemp") {
-        const setOut = (k, v, neg) => {
-          panel.querySelectorAll(`[data-stock-out="${k}"]`).forEach(el => {
-            el.textContent = formatCleanNumber(v);
-            el.classList.toggle("is-negative", Boolean(neg));
-          });
-        };
-        setOut(`redemp-${sideLower}-exchange`, m[`redemp${sideTitle}ExchangeNum`], false);
-        setOut(`redemp-${sideLower}-rem`, m[`redemp${sideTitle}RemNum`], m[`redemp${sideTitle}RemNum`] < 0);
-      } else {
-        const setOut = (k, v, neg) => {
-          panel.querySelectorAll(`[data-stock-out="${k}"]`).forEach(el => {
-            el.textContent = formatCleanNumber(v);
-            el.classList.toggle("is-negative", Boolean(neg));
-          });
-        };
-        setOut(`foc-${sideLower}-given`, m[`foc${sideTitle}GivenNum`], false);
-        setOut(`foc-${sideLower}-rem`, m[`foc${sideTitle}RemNum`], m[`foc${sideTitle}RemNum`] < 0);
-      }
-    };
-
-    const syncFromInput = ev => {
-      const target = ev.target;
-      if (!target || !target.matches) return;
-      const boxBrand = target.dataset.stockBoxes;
-      const cartonBrand = target.dataset.stockCartons;
-      const redempField = target.dataset.redempField;
-      const focField = target.dataset.focField;
-      if (!boxBrand && !cartonBrand && !redempField && !focField) return;
-
-      cachedData = ensureStructure(loadData());
-      if (boxBrand === "pg") cachedStock.pgBoxes = target.value;
-      if (boxBrand === "ruby") cachedStock.rubyBoxes = target.value;
-      if (cartonBrand === "pg") cachedStock.pgCartons = target.value;
-      if (cartonBrand === "ruby") cachedStock.rubyCartons = target.value;
-      if (redempField) cachedStock[redempField] = target.value;
-      if (focField) cachedStock[focField] = target.value;
-
-      const m = computeStockMetrics(cachedData, cachedStock);
-      syncDerivedTotalsIntoStock(cachedStock, m);
-      scheduleStockPersistence();
-      refreshLiveStockCardDOM();
-    };
-
-    panel.addEventListener("input", syncFromInput);
-    panel.addEventListener("change", syncFromInput);
-
-    panel.addEventListener("pointerdown", ev => {
-      const stepBtn = ev.target.closest("[data-redemp-step], [data-foc-step]");
-      if (!stepBtn) return;
-      if (ev.pointerType === "mouse" && ev.button !== 0) return;
-      ev.preventDefault();
-      lastTouchStepAt = Date.now();
-      flashTapFeedback(stepBtn);
-
-      if (stepBtn.hasAttribute("data-redemp-step")) {
-        const sideLower = stepBtn.dataset.redempSide === "ruby" ? "ruby" : "pg";
-        const delta = Number(stepBtn.dataset.redempStep || 0);
-        applyStepperDelta("redemp", sideLower, delta);
-      } else {
-        const sideLower = stepBtn.dataset.focSide === "ruby" ? "ruby" : "pg";
-        const delta = Number(stepBtn.dataset.focStep || 0);
-        applyStepperDelta("foc", sideLower, delta);
-      }
-    });
-
-    panel.addEventListener("click", ev => {
-      const stepBtn = ev.target.closest("[data-redemp-step], [data-foc-step]");
-      if (stepBtn) {
-        if (Date.now() - lastTouchStepAt < 450) {
-          return;
-        }
-        flashTapFeedback(stepBtn);
-        if (stepBtn.hasAttribute("data-redemp-step")) {
-          const sideLower = stepBtn.dataset.redempSide === "ruby" ? "ruby" : "pg";
-          const delta = Number(stepBtn.dataset.redempStep || 0);
-          applyStepperDelta("redemp", sideLower, delta);
-        } else {
-          const sideLower = stepBtn.dataset.focSide === "ruby" ? "ruby" : "pg";
-          const delta = Number(stepBtn.dataset.focStep || 0);
-          applyStepperDelta("foc", sideLower, delta);
-        }
-        return;
-      }
-
-      const toggleRedemp = ev.target.closest("[data-toggle-launcher='redemp']");
-      if (toggleRedemp) {
-        launcherOpenState.redemp = !launcherOpenState.redemp;
-        cachedData = ensureStructure(loadData());
-        cachedStock = loadStockState();
-        const m = computeStockMetrics(cachedData, cachedStock);
-        rerenderRedempSection(panel, cachedStock, m);
-        refreshLiveStockCardDOM();
-        return;
-      }
-
-      const toggleFoc = ev.target.closest("[data-toggle-launcher='foc']");
-      if (toggleFoc) {
-        launcherOpenState.foc = !launcherOpenState.foc;
-        cachedData = ensureStructure(loadData());
-        cachedStock = loadStockState();
-        const m = computeStockMetrics(cachedData, cachedStock);
-        rerenderFocSection(panel, cachedStock, m);
-        refreshLiveStockCardDOM();
-        return;
-      }
-
-      const rShowPackBtn = ev.target.closest("[data-redemp-show-pack]");
-      if (rShowPackBtn) {
-        const sideLower = rShowPackBtn.dataset.redempShowPack === "ruby" ? "ruby" : "pg";
-        redempPackOpenState[sideLower] = true;
-        cachedData = ensureStructure(loadData());
-        cachedStock = loadStockState();
-        const m = computeStockMetrics(cachedData, cachedStock);
-        rerenderRedempSection(panel, cachedStock, m);
-        refreshLiveStockCardDOM();
-        return;
-      }
-
-      const rHidePackBtn = ev.target.closest("[data-redemp-hide-pack]");
-      if (rHidePackBtn) {
-        const sideLower = rHidePackBtn.dataset.redempHidePack === "ruby" ? "ruby" : "pg";
-        cachedStock = loadStockState();
-        if (sideLower === "ruby") {
-          cachedStock.redempRubyPacks = "";
-        } else {
-          cachedStock.redempPgPacks = "";
-        }
-        redempPackOpenState[sideLower] = false;
-        cachedData = ensureStructure(loadData());
-        const m = computeStockMetrics(cachedData, cachedStock);
-        syncDerivedTotalsIntoStock(cachedStock, m);
-        flushStockPersistence();
-        rerenderRedempSection(panel, cachedStock, m);
-        refreshLiveStockCardDOM();
-        return;
-      }
-
-      const fShowPackBtn = ev.target.closest("[data-foc-show-pack]");
-      if (fShowPackBtn) {
-        const sideLower = fShowPackBtn.dataset.focShowPack === "ruby" ? "ruby" : "pg";
-        focPackOpenState[sideLower] = true;
-        cachedData = ensureStructure(loadData());
-        cachedStock = loadStockState();
-        const m = computeStockMetrics(cachedData, cachedStock);
-        rerenderFocSection(panel, cachedStock, m);
-        refreshLiveStockCardDOM();
-        return;
-      }
-
-      const fHidePackBtn = ev.target.closest("[data-foc-hide-pack]");
-      if (fHidePackBtn) {
-        const sideLower = fHidePackBtn.dataset.focHidePack === "ruby" ? "ruby" : "pg";
-        cachedStock = loadStockState();
-        if (sideLower === "ruby") {
-          cachedStock.focRubyPacks = "";
-        } else {
-          cachedStock.focPgPacks = "";
-        }
-        focPackOpenState[sideLower] = false;
-        cachedData = ensureStructure(loadData());
-        const m = computeStockMetrics(cachedData, cachedStock);
-        syncDerivedTotalsIntoStock(cachedStock, m);
-        flushStockPersistence();
-        rerenderFocSection(panel, cachedStock, m);
-        refreshLiveStockCardDOM();
-        return;
-      }
-
-      if (ev.target.closest("#shwoStockSavedBtn")) {
-        flushStockPersistence();
-        openStockSavedModal();
-      }
-    });
-
-    setTimeout(() => {
-      refreshSavedBadgeCount();
-    }, 0);
-  }
-
-  function getSnapshotDayKey(item) {
-    if (item && item.savedAtTs) {
-      const d = new Date(item.savedAtTs);
-      if (!Number.isNaN(d.getTime())) {
-        const yyyy = d.getFullYear();
-        const mm = String(d.getMonth() + 1).padStart(2, "0");
-        const dd = String(d.getDate()).padStart(2, "0");
-        return `${yyyy}-${mm}-${dd}`;
-      }
-    }
-    const lbl = String(item?.savedAtLabel || "");
-    const match = lbl.match(/(\d{1,2}\/\d{1,2}\/\d{4})/);
-    return match ? match[1] : "Other Date";
+  function rerenderLauncherCardsInPanel(panel, stock, metrics) {
+    if (!panel) return;
+    const stack = panel.querySelector(".shwo-launcher-stack");
+    if (!stack) return;
+    stack.innerHTML = renderLauncherCardsHtml(stock, metrics);
   }
 
   function renderRedempBrandBlockHtml(sideKey, labelText, cartonsVal, packsVal, exchangeVal, totalVal, remVal) {
     const lower = sideKey.toLowerCase();
     const isPg = lower === "pg";
     const hasPackVal = String(packsVal ?? "").trim() !== "";
-    const showPackRow = Boolean(redempPackOpenState[lower] || hasPackVal);
+    const showPackRow = Boolean(packRowOpenState.redemp[lower] || hasPackVal);
 
     return `
       <div class="shwo-redemp-block" data-redemp-block="${lower}">
@@ -1715,7 +1486,7 @@
     const lower = sideKey.toLowerCase();
     const isPg = lower === "pg";
     const hasPackVal = String(packsVal ?? "").trim() !== "";
-    const showPackRow = Boolean(focPackOpenState[lower] || hasPackVal);
+    const showPackRow = Boolean(packRowOpenState.foc[lower] || hasPackVal);
 
     return `
       <div class="shwo-foc-block" data-foc-block="${lower}">
@@ -1778,49 +1549,10 @@
     `;
   }
 
-  function renderRedempSectionHtml(stock, m) {
-    const expanded = isRedempExpanded();
-    const hasData = hasAnyRedempValue(stock);
-    const pgRemStr = formatCleanNumber(m.redempPgRemNum);
-    const rubyRemStr = formatCleanNumber(m.redempRubyRemNum);
-
-    if (!expanded) {
+  function renderSubViewBodyHtml(kind, stock, m) {
+    if (kind === "redemp") {
       return `
-        <div data-section="redemp">
-          <button type="button" class="shwo-launcher-card is-redemp" data-toggle-launcher="redemp" aria-expanded="false">
-            <span class="shwo-launcher-left">
-              <span class="shwo-launcher-icon">⇄</span>
-              <span style="min-width:0;">
-                <span class="shwo-launcher-title">PACK REDEMPTION</span>
-                <span class="shwo-launcher-sub">${hasData ? `Rem — PG ${esc(pgRemStr)} · Ruby ${esc(rubyRemStr)}` : "1 Ctn = 10 Packs"}</span>
-              </span>
-            </span>
-            <span class="shwo-launcher-right">
-              <span>+</span>
-              <span class="shwo-launcher-chevron">›</span>
-            </span>
-          </button>
-        </div>
-      `;
-    }
-
-    return `
-      <div data-section="redemp">
-        <div class="shwo-3d-expanded-card tone-redemp">
-          <button type="button" class="shwo-3d-expanded-head" data-toggle-launcher="redemp" aria-expanded="true" style="width:100%;cursor:pointer;text-align:left;">
-            <span class="shwo-launcher-left">
-              <span class="shwo-launcher-icon">⇄</span>
-              <span style="min-width:0;">
-                <span class="shwo-launcher-title">PACK REDEMPTION</span>
-                <span class="shwo-launcher-sub">1 Ctn = 10 Packs</span>
-              </span>
-            </span>
-            <span class="shwo-launcher-right">
-              <span>Hide</span>
-              <span class="shwo-launcher-chevron is-open">›</span>
-            </span>
-          </button>
-
+        <div class="shwo-full-subview-card tone-redemp">
           <div class="shwo-sequential-blocks">
             ${renderRedempBrandBlockHtml(
               "Pg",
@@ -1867,103 +1599,379 @@
             </div>
           </div>
         </div>
-      </div>
-    `;
-  }
-
-  function renderFocSectionHtml(stock, m) {
-    const expanded = isFocExpanded();
-    const hasData = hasAnyFocValue(stock);
-    const pgRemStr = formatCleanNumber(m.focPgRemNum);
-    const rubyRemStr = formatCleanNumber(m.focRubyRemNum);
-
-    if (!expanded) {
-      return `
-        <div data-section="foc">
-          <button type="button" class="shwo-launcher-card is-foc" data-toggle-launcher="foc" aria-expanded="false">
-            <span class="shwo-launcher-left">
-              <span class="shwo-launcher-icon">✦</span>
-              <span style="min-width:0;">
-                <span class="shwo-launcher-title">FOC</span>
-                <span class="shwo-launcher-sub">${hasData ? `Rem — PG ${esc(pgRemStr)} · Ruby ${esc(rubyRemStr)}` : "1 Box = 50 · 10 Packs = 1 Ctn"}</span>
-              </span>
-            </span>
-            <span class="shwo-launcher-right">
-              <span>+</span>
-              <span class="shwo-launcher-chevron">›</span>
-            </span>
-          </button>
-        </div>
       `;
     }
 
     return `
-      <div data-section="foc">
-        <div class="shwo-3d-expanded-card tone-foc">
-          <button type="button" class="shwo-3d-expanded-head" data-toggle-launcher="foc" aria-expanded="true" style="width:100%;cursor:pointer;text-align:left;">
-            <span class="shwo-launcher-left">
-              <span class="shwo-launcher-icon">✦</span>
-              <span style="min-width:0;">
-                <span class="shwo-launcher-title">FOC</span>
-                <span class="shwo-launcher-sub">1 Box = 50 · 10 Packs = 1 Ctn</span>
-              </span>
-            </span>
-            <span class="shwo-launcher-right">
-              <span>Hide</span>
-              <span class="shwo-launcher-chevron is-open">›</span>
-            </span>
-          </button>
+      <div class="shwo-full-subview-card tone-foc">
+        <div class="shwo-sequential-blocks">
+          ${renderFocBrandBlockHtml(
+            "Pg",
+            "PG",
+            stock.focPgBoxes,
+            stock.focPgCartons,
+            stock.focPgPacks,
+            stock.focPgGiven,
+            m.focPgTakenNum,
+            m.focPgRemNum
+          )}
+          ${renderFocBrandBlockHtml(
+            "Ruby",
+            "Ruby",
+            stock.focRubyBoxes,
+            stock.focRubyCartons,
+            stock.focRubyPacks,
+            stock.focRubyGiven,
+            m.focRubyTakenNum,
+            m.focRubyRemNum
+          )}
+        </div>
 
-          <div class="shwo-sequential-blocks">
-            ${renderFocBrandBlockHtml(
-              "Pg",
-              "PG",
-              stock.focPgBoxes,
-              stock.focPgCartons,
-              stock.focPgPacks,
-              stock.focPgGiven,
-              m.focPgTakenNum,
-              m.focPgRemNum
-            )}
-            ${renderFocBrandBlockHtml(
-              "Ruby",
-              "Ruby",
-              stock.focRubyBoxes,
-              stock.focRubyCartons,
-              stock.focRubyPacks,
-              stock.focRubyGiven,
-              m.focRubyTakenNum,
-              m.focRubyRemNum
-            )}
+        <div class="shwo-summary-strip tone-foc-strip" aria-label="FOC Quick Summary">
+          <div class="shwo-summary-line">
+            <span class="shwo-sum-brand-frame is-pg">
+              <span>PG</span>
+              ${renderGoldBarSvg("sm")}
+            </span>
+            <span class="shwo-summary-pills">
+              <span class="shwo-sum-pill is-taken">ယူ <strong data-stock-out="foc-pg-taken">${esc(formatCleanNumber(m.focPgTakenNum))}</strong></span>
+              <span class="shwo-sum-pill is-action-pg">ပေး <strong data-stock-out="foc-pg-given">${esc(formatCleanNumber(m.focPgGivenNum))}</strong></span>
+              <span class="shwo-sum-pill is-rem-foc ${m.focPgRemNum < 0 ? "is-negative" : ""}">ကျန် <strong data-stock-out="foc-pg-rem" class="${m.focPgRemNum < 0 ? "is-negative" : ""}">${esc(formatCleanNumber(m.focPgRemNum))}</strong></span>
+            </span>
           </div>
-
-          <div class="shwo-summary-strip tone-foc-strip" aria-label="FOC Quick Summary">
-            <div class="shwo-summary-line">
-              <span class="shwo-sum-brand-frame is-pg">
-                <span>PG</span>
-                ${renderGoldBarSvg("sm")}
-              </span>
-              <span class="shwo-summary-pills">
-                <span class="shwo-sum-pill is-taken">ယူ <strong data-stock-out="foc-pg-taken">${esc(formatCleanNumber(m.focPgTakenNum))}</strong></span>
-                <span class="shwo-sum-pill is-action-pg">ပေး <strong data-stock-out="foc-pg-given">${esc(formatCleanNumber(m.focPgGivenNum))}</strong></span>
-                <span class="shwo-sum-pill is-rem-foc ${m.focPgRemNum < 0 ? "is-negative" : ""}">ကျန် <strong data-stock-out="foc-pg-rem" class="${m.focPgRemNum < 0 ? "is-negative" : ""}">${esc(formatCleanNumber(m.focPgRemNum))}</strong></span>
-              </span>
-            </div>
-            <div class="shwo-summary-line">
-              <span class="shwo-sum-brand-frame is-ruby">
-                <span>Ruby</span>
-                ${renderRubyGemSvg("sm")}
-              </span>
-              <span class="shwo-summary-pills">
-                <span class="shwo-sum-pill is-taken">ယူ <strong data-stock-out="foc-ruby-taken">${esc(formatCleanNumber(m.focRubyTakenNum))}</strong></span>
-                <span class="shwo-sum-pill is-action-ruby">ပေး <strong data-stock-out="foc-ruby-given">${esc(formatCleanNumber(m.focRubyGivenNum))}</strong></span>
-                <span class="shwo-sum-pill is-rem-foc ${m.focRubyRemNum < 0 ? "is-negative" : ""}">ကျန် <strong data-stock-out="foc-ruby-rem" class="${m.focRubyRemNum < 0 ? "is-negative" : ""}">${esc(formatCleanNumber(m.focRubyRemNum))}</strong></span>
-              </span>
-            </div>
+          <div class="shwo-summary-line">
+            <span class="shwo-sum-brand-frame is-ruby">
+              <span>Ruby</span>
+              ${renderRubyGemSvg("sm")}
+            </span>
+            <span class="shwo-summary-pills">
+              <span class="shwo-sum-pill is-taken">ယူ <strong data-stock-out="foc-ruby-taken">${esc(formatCleanNumber(m.focRubyTakenNum))}</strong></span>
+              <span class="shwo-sum-pill is-action-ruby">ပေး <strong data-stock-out="foc-ruby-given">${esc(formatCleanNumber(m.focRubyGivenNum))}</strong></span>
+              <span class="shwo-sum-pill is-rem-foc ${m.focRubyRemNum < 0 ? "is-negative" : ""}">ကျန် <strong data-stock-out="foc-ruby-rem" class="${m.focRubyRemNum < 0 ? "is-negative" : ""}">${esc(formatCleanNumber(m.focRubyRemNum))}</strong></span>
+            </span>
           </div>
         </div>
       </div>
     `;
+  }
+
+  function rerenderActiveSubViewBody(syncFn) {
+    if (!activeSubViewBackdrop || !activeSubViewKind) return;
+    const bodyEl = activeSubViewBackdrop.querySelector("#shwoFullSubViewBody");
+    if (!bodyEl) return;
+    const data = ensureStructure(loadData());
+    const stock = loadStockState();
+    const m = computeStockMetrics(data, stock);
+    bodyEl.innerHTML = renderSubViewBodyHtml(activeSubViewKind, stock, m);
+    if (typeof syncFn === "function") {
+      syncFn(data, stock);
+    }
+    refreshLiveStockCardDOM();
+  }
+
+  function openStockFullSubView(kind, syncFn) {
+    ensureStockResultBoxStyles();
+    closeStockScopeMenu();
+    closeStockSubView(false);
+
+    const isRedemp = kind === "redemp";
+    activeSubViewKind = isRedemp ? "redemp" : "foc";
+
+    const data = ensureStructure(loadData());
+    const stock = loadStockState();
+    const m = computeStockMetrics(data, stock);
+
+    const backdrop = document.createElement("div");
+    backdrop.className = "shwo-full-subview-backdrop shwo-subview-host";
+    backdrop.dataset.subviewKind = activeSubViewKind;
+    backdrop.innerHTML = `
+      <div class="shwo-full-subview-topbar">
+        <button type="button" class="shwo-full-subview-back" data-close-subview="1">← Back</button>
+        <div class="shwo-full-subview-head-titles">
+          <h4 class="shwo-full-subview-title">${isRedemp ? "⇄ PACK REDEMPTION" : "✦ FOC"}</h4>
+          <div class="shwo-full-subview-sub">${isRedemp ? "1 Ctn = 10 Packs · Live Stock synced" : "1 Box = 50 · 10 Packs = 1 Ctn · Live Stock synced"}</div>
+        </div>
+        <span style="width:68px;flex-shrink:0;" aria-hidden="true"></span>
+      </div>
+      <div class="shwo-full-subview-body" id="shwoFullSubViewBody">
+        ${renderSubViewBodyHtml(activeSubViewKind, stock, m)}
+      </div>
+    `;
+
+    document.body.appendChild(backdrop);
+    activeSubViewBackdrop = backdrop;
+  }
+
+  function renderLauncherCardsHtml(stock, m) {
+    const hasRedemp = hasAnyRedempValue(stock);
+    const hasFoc = hasAnyFocValue(stock);
+    const rPgRem = formatCleanNumber(m.redempPgRemNum);
+    const rRbRem = formatCleanNumber(m.redempRubyRemNum);
+    const fPgRem = formatCleanNumber(m.focPgRemNum);
+    const fRbRem = formatCleanNumber(m.focRubyRemNum);
+
+    return `
+      <button type="button" class="shwo-launcher-card is-redemp" data-open-stock-subview="redemp">
+        <span class="shwo-launcher-left">
+          <span class="shwo-launcher-icon">⇄</span>
+          <span style="min-width:0;">
+            <span class="shwo-launcher-title">PACK REDEMPTION</span>
+            <span class="shwo-launcher-sub">${hasRedemp ? `ကျန် — PG ${esc(rPgRem)} · Ruby ${esc(rRbRem)}` : "1 Ctn = 10 Packs · Full View"}</span>
+          </span>
+        </span>
+        <span class="shwo-launcher-right">
+          <span>Open</span>
+          <span>›</span>
+        </span>
+      </button>
+
+      <button type="button" class="shwo-launcher-card is-foc" data-open-stock-subview="foc">
+        <span class="shwo-launcher-left">
+          <span class="shwo-launcher-icon">✦</span>
+          <span style="min-width:0;">
+            <span class="shwo-launcher-title">FOC</span>
+            <span class="shwo-launcher-sub">${hasFoc ? `ကျန် — PG ${esc(fPgRem)} · Ruby ${esc(fRbRem)}` : "1 Box = 50 · 10 Packs = 1 Ctn · Full View"}</span>
+          </span>
+        </span>
+        <span class="shwo-launcher-right">
+          <span>Open</span>
+          <span>›</span>
+        </span>
+      </button>
+    `;
+  }
+
+  function bindBrandBoxCartonLiveSync(panel) {
+    if (!panel || panel.dataset.brandBoxCartonBound === "1") return;
+    panel.dataset.brandBoxCartonBound = "1";
+
+    let cachedData = ensureStructure(loadData());
+    let cachedStock = loadStockState();
+    let persistTimer = null;
+    let lastTouchStepAt = 0;
+
+    const syncCacheRefs = (d, s) => {
+      cachedData = d;
+      cachedStock = s;
+    };
+
+    const flushStockPersistence = () => {
+      if (persistTimer) {
+        clearTimeout(persistTimer);
+        persistTimer = null;
+      }
+      saveStockState(cachedStock);
+    };
+
+    const scheduleStockPersistence = () => {
+      if (persistTimer) clearTimeout(persistTimer);
+      persistTimer = setTimeout(() => {
+        persistTimer = null;
+        saveStockState(cachedStock);
+      }, 60);
+    };
+
+    const refreshCachedDataAndDom = () => {
+      cachedData = ensureStructure(loadData());
+      cachedStock = loadStockState();
+      refreshLiveStockCardDOM();
+      const m = computeStockMetrics(cachedData, cachedStock);
+      rerenderLauncherCardsInPanel(panel, cachedStock, m);
+    };
+
+    window.addEventListener("shwo:stock-refresh", refreshCachedDataAndDom);
+    window.addEventListener("storage", refreshCachedDataAndDom);
+
+    const flashTapFeedback = btn => {
+      btn.classList.remove("is-tapped");
+      void btn.offsetWidth;
+      btn.classList.add("is-tapped");
+      setTimeout(() => btn.classList.remove("is-tapped"), 75);
+    };
+
+    const applyStepperDelta = (kind, sideLower, delta) => {
+      const sideTitle = sideLower === "ruby" ? "Ruby" : "Pg";
+      const fieldKey = kind === "foc" ? `foc${sideTitle}Given` : `redemp${sideTitle}Exchange`;
+      const curr = Math.max(0, parseNumericQty(cachedStock[fieldKey]));
+      const nextVal = Math.max(0, curr + delta);
+      const nextStr = formatCleanNumber(nextVal);
+      cachedStock[fieldKey] = nextStr;
+
+      const host = activeSubViewBackdrop || panel;
+      const inputEl = host.querySelector(`[data-${kind}-field="${fieldKey}"]`);
+      if (inputEl && inputEl.value !== nextStr) {
+        inputEl.value = nextStr;
+      }
+
+      const m = computeStockMetrics(cachedData, cachedStock);
+      syncDerivedTotalsIntoStock(cachedStock, m);
+      scheduleStockPersistence();
+      refreshLiveStockCardDOM();
+    };
+
+    const syncFromInput = ev => {
+      const target = ev.target;
+      if (!target || !target.matches) return;
+      const boxBrand = target.dataset.stockBoxes;
+      const cartonBrand = target.dataset.stockCartons;
+      const redempField = target.dataset.redempField;
+      const focField = target.dataset.focField;
+      if (!boxBrand && !cartonBrand && !redempField && !focField) return;
+
+      cachedData = ensureStructure(loadData());
+      if (boxBrand === "pg") cachedStock.pgBoxes = target.value;
+      if (boxBrand === "ruby") cachedStock.rubyBoxes = target.value;
+      if (cartonBrand === "pg") cachedStock.pgCartons = target.value;
+      if (cartonBrand === "ruby") cachedStock.rubyCartons = target.value;
+      if (redempField) cachedStock[redempField] = target.value;
+      if (focField) cachedStock[focField] = target.value;
+
+      const m = computeStockMetrics(cachedData, cachedStock);
+      syncDerivedTotalsIntoStock(cachedStock, m);
+      scheduleStockPersistence();
+      refreshLiveStockCardDOM();
+    };
+
+    const handlePointerDown = ev => {
+      const stepBtn = ev.target.closest("[data-redemp-step], [data-foc-step]");
+      if (!stepBtn) return;
+      if (ev.pointerType === "mouse" && ev.button !== 0) return;
+      ev.preventDefault();
+      lastTouchStepAt = Date.now();
+      flashTapFeedback(stepBtn);
+
+      if (stepBtn.hasAttribute("data-redemp-step")) {
+        const sideLower = stepBtn.dataset.redempSide === "ruby" ? "ruby" : "pg";
+        const delta = Number(stepBtn.dataset.redempStep || 0);
+        applyStepperDelta("redemp", sideLower, delta);
+      } else {
+        const sideLower = stepBtn.dataset.focSide === "ruby" ? "ruby" : "pg";
+        const delta = Number(stepBtn.dataset.focStep || 0);
+        applyStepperDelta("foc", sideLower, delta);
+      }
+    };
+
+    const handleClick = ev => {
+      const stepBtn = ev.target.closest("[data-redemp-step], [data-foc-step]");
+      if (stepBtn) {
+        if (Date.now() - lastTouchStepAt < 450) {
+          return;
+        }
+        flashTapFeedback(stepBtn);
+        if (stepBtn.hasAttribute("data-redemp-step")) {
+          const sideLower = stepBtn.dataset.redempSide === "ruby" ? "ruby" : "pg";
+          const delta = Number(stepBtn.dataset.redempStep || 0);
+          applyStepperDelta("redemp", sideLower, delta);
+        } else {
+          const sideLower = stepBtn.dataset.focSide === "ruby" ? "ruby" : "pg";
+          const delta = Number(stepBtn.dataset.focStep || 0);
+          applyStepperDelta("foc", sideLower, delta);
+        }
+        return;
+      }
+
+      const openSubBtn = ev.target.closest("[data-open-stock-subview]");
+      if (openSubBtn) {
+        cachedData = ensureStructure(loadData());
+        cachedStock = loadStockState();
+        const kind = openSubBtn.dataset.openStockSubview === "foc" ? "foc" : "redemp";
+        openStockFullSubView(kind, syncCacheRefs);
+        if (activeSubViewBackdrop) {
+          activeSubViewBackdrop.addEventListener("input", syncFromInput);
+          activeSubViewBackdrop.addEventListener("change", syncFromInput);
+          activeSubViewBackdrop.addEventListener("pointerdown", handlePointerDown);
+          activeSubViewBackdrop.addEventListener("click", handleClick);
+        }
+        return;
+      }
+
+      if (ev.target.closest("[data-close-subview]")) {
+        flushStockPersistence();
+        closeStockSubView(true);
+        return;
+      }
+
+      const rShowPackBtn = ev.target.closest("[data-redemp-show-pack]");
+      if (rShowPackBtn) {
+        const sideLower = rShowPackBtn.dataset.redempShowPack === "ruby" ? "ruby" : "pg";
+        packRowOpenState.redemp[sideLower] = true;
+        rerenderActiveSubViewBody(syncCacheRefs);
+        return;
+      }
+
+      const rHidePackBtn = ev.target.closest("[data-redemp-hide-pack]");
+      if (rHidePackBtn) {
+        const sideLower = rHidePackBtn.dataset.redempHidePack === "ruby" ? "ruby" : "pg";
+        cachedStock = loadStockState();
+        if (sideLower === "ruby") {
+          cachedStock.redempRubyPacks = "";
+        } else {
+          cachedStock.redempPgPacks = "";
+        }
+        packRowOpenState.redemp[sideLower] = false;
+        cachedData = ensureStructure(loadData());
+        const m = computeStockMetrics(cachedData, cachedStock);
+        syncDerivedTotalsIntoStock(cachedStock, m);
+        flushStockPersistence();
+        rerenderActiveSubViewBody(syncCacheRefs);
+        return;
+      }
+
+      const fShowPackBtn = ev.target.closest("[data-foc-show-pack]");
+      if (fShowPackBtn) {
+        const sideLower = fShowPackBtn.dataset.focShowPack === "ruby" ? "ruby" : "pg";
+        packRowOpenState.foc[sideLower] = true;
+        rerenderActiveSubViewBody(syncCacheRefs);
+        return;
+      }
+
+      const fHidePackBtn = ev.target.closest("[data-foc-hide-pack]");
+      if (fHidePackBtn) {
+        const sideLower = fHidePackBtn.dataset.focHidePack === "ruby" ? "ruby" : "pg";
+        cachedStock = loadStockState();
+        if (sideLower === "ruby") {
+          cachedStock.focRubyPacks = "";
+        } else {
+          cachedStock.focPgPacks = "";
+        }
+        packRowOpenState.foc[sideLower] = false;
+        cachedData = ensureStructure(loadData());
+        const m = computeStockMetrics(cachedData, cachedStock);
+        syncDerivedTotalsIntoStock(cachedStock, m);
+        flushStockPersistence();
+        rerenderActiveSubViewBody(syncCacheRefs);
+        return;
+      }
+
+      if (ev.target.closest("#shwoStockSavedBtn")) {
+        flushStockPersistence();
+        openStockSavedModal();
+      }
+    };
+
+    panel.addEventListener("input", syncFromInput);
+    panel.addEventListener("change", syncFromInput);
+    panel.addEventListener("pointerdown", handlePointerDown);
+    panel.addEventListener("click", handleClick);
+
+    setTimeout(() => {
+      refreshSavedBadgeCount();
+    }, 0);
+  }
+
+  function getSnapshotDayKey(item) {
+    if (item && item.savedAtTs) {
+      const d = new Date(item.savedAtTs);
+      if (!Number.isNaN(d.getTime())) {
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const dd = String(d.getDate()).padStart(2, "0");
+        return `${yyyy}-${mm}-${dd}`;
+      }
+    }
+    const lbl = String(item?.savedAtLabel || "");
+    const match = lbl.match(/(\d{1,2}\/\d{1,2}\/\d{4})/);
+    return match ? match[1] : "Other Date";
   }
 
   function renderLiveStockTrackerHtml(data) {
@@ -2049,10 +2057,9 @@
           </div>
         </div>
 
-        <!-- Collapsible 3D Cards for Pack Redemption & FOC -->
+        <!-- Full Sub-View Launchers Controlled Centrally by Live Stock -->
         <div class="shwo-launcher-stack">
-          ${renderRedempSectionHtml(stock, m)}
-          ${renderFocSectionHtml(stock, m)}
+          ${renderLauncherCardsHtml(stock, m)}
         </div>
 
         <div class="shwo-stock-footer">
@@ -2102,12 +2109,10 @@
       focRubyTaken: ss.focRubyTaken !== undefined ? formatCleanNumber(ss.focRubyTaken) : "",
       lastSavedLabel: snap.savedAtLabel || ""
     };
-    redempPackOpenState.pg = String(next.redempPgPacks ?? "").trim() !== "";
-    redempPackOpenState.ruby = String(next.redempRubyPacks ?? "").trim() !== "";
-    focPackOpenState.pg = String(next.focPgPacks ?? "").trim() !== "";
-    focPackOpenState.ruby = String(next.focRubyPacks ?? "").trim() !== "";
-    launcherOpenState.redemp = hasAnyRedempValue(next);
-    launcherOpenState.foc = hasAnyFocValue(next);
+    packRowOpenState.redemp.pg = String(next.redempPgPacks ?? "").trim() !== "";
+    packRowOpenState.redemp.ruby = String(next.redempRubyPacks ?? "").trim() !== "";
+    packRowOpenState.foc.pg = String(next.focPgPacks ?? "").trim() !== "";
+    packRowOpenState.foc.ruby = String(next.focRubyPacks ?? "").trim() !== "";
     saveStockState(next);
     return true;
   }
@@ -2313,12 +2318,11 @@
       ...defaultStockState(),
       wayScope: current.wayScope || "ALL"
     };
-    launcherOpenState.redemp = false;
-    launcherOpenState.foc = false;
-    redempPackOpenState.pg = false;
-    redempPackOpenState.ruby = false;
-    focPackOpenState.pg = false;
-    focPackOpenState.ruby = false;
+    packRowOpenState.redemp.pg = false;
+    packRowOpenState.redemp.ruby = false;
+    packRowOpenState.foc.pg = false;
+    packRowOpenState.foc.ruby = false;
+    closeStockSubView(false);
     saveStockState(fresh);
     rerenderStockPanelInPlace();
     NS.showNeonCard("Stock Tracker ကို Reset လုပ်ပြီးပါပြီ", "အသစ် ပြန်ထည့်နိုင်ပါပြီ", "cyan");
