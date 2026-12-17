@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet Stock & History (v3.6 Modular) */
+/* SH Sales Rep Pro — Way & Outlet Stock & History (v3.7 Modular) */
 (function () {
   "use strict";
 
@@ -27,10 +27,19 @@
 
   const BOX_UNITS = 50;
   const CARTON_UNITS = 1;
+  const FOC_PACK_TO_CARTON = 0.1; // 10 packs = 1 carton; 1 box = 50 cartons = 500 packs
   const REDEMP_CARTON_PACKS = 10;
+
   let activeScopeMenuEl = null;
   let activeRedempTab = "pg";
+  let activeFocTab = "pg";
+
   const redempPackOpenState = {
+    pg: false,
+    ruby: false
+  };
+
+  const focPackOpenState = {
     pg: false,
     ruby: false
   };
@@ -149,8 +158,8 @@
         color: #f43f5e !important;
       }
 
-      /* Pack Redemption: Choose Tabs + Optional Pack Toggle + Aligned Stepper + Full-Width Remaining + Pill Summary */
-      #shWayOutletView .shwo-redemp-tabs {
+      /* Shared Choose Tabs */
+      #shWayOutletView .shwo-subcard-tabs {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
@@ -158,9 +167,14 @@
         padding: 4px;
         border-radius: 10px;
         background: rgba(2, 12, 26, 0.65);
+      }
+      #shWayOutletView .shwo-subcard-tabs.tone-redemp-tabs {
         border: 1px solid rgba(192, 132, 252, 0.28);
       }
-      #shWayOutletView .shwo-redemp-tab {
+      #shWayOutletView .shwo-subcard-tabs.tone-foc-tabs {
+        border: 1px solid rgba(52, 211, 153, 0.28);
+      }
+      #shWayOutletView .shwo-subcard-tab {
         height: 34px;
         border-radius: 8px;
         border: 1px solid transparent;
@@ -172,18 +186,22 @@
         letter-spacing: 0.4px;
         transition: all 0.16s ease;
       }
-      #shWayOutletView .shwo-redemp-tab.is-active[data-redemp-tab="pg"] {
+      #shWayOutletView .shwo-subcard-tab.is-active[data-redemp-tab="pg"],
+      #shWayOutletView .shwo-subcard-tab.is-active[data-foc-tab="pg"] {
         background: rgba(234, 179, 8, 0.18);
         border-color: rgba(250, 204, 21, 0.65);
         color: #fde047;
         box-shadow: 0 0 10px rgba(250, 204, 21, 0.16);
       }
-      #shWayOutletView .shwo-redemp-tab.is-active[data-redemp-tab="ruby"] {
+      #shWayOutletView .shwo-subcard-tab.is-active[data-redemp-tab="ruby"],
+      #shWayOutletView .shwo-subcard-tab.is-active[data-foc-tab="ruby"] {
         background: rgba(244, 63, 94, 0.2);
         border-color: rgba(251, 113, 133, 0.68);
         color: #fda4af;
         box-shadow: 0 0 10px rgba(244, 63, 94, 0.18);
       }
+
+      /* Pack Redemption Styles */
       #shWayOutletView .shwo-redemp-pane {
         margin-top: 10px;
         padding: 10px;
@@ -326,17 +344,168 @@
         background: rgba(76, 10, 28, 0.72) !important;
         color: #f43f5e !important;
       }
-      #shWayOutletView .shwo-redemp-summary-strip {
+
+      /* FOC Styles (Emerald Theme + ပုံး & တောင့် always visible + optional ဘူး) */
+      #shWayOutletView .shwo-foc-pane {
+        margin-top: 10px;
+        padding: 10px;
+        border-radius: 11px;
+        background: rgba(6, 28, 22, 0.54);
+        border: 1px solid rgba(52, 211, 153, 0.32);
+      }
+      #shWayOutletView .shwo-foc-taken-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        align-items: end;
+      }
+      #shWayOutletView .shwo-foc-taken-grid.has-pack {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      #shWayOutletView .shwo-foc-col-lbl {
+        display: block;
+        font-size: 11px;
+        font-weight: 700;
+        color: #a7f3d0;
+        text-align: center;
+        margin-bottom: 4px;
+        white-space: nowrap;
+      }
+      #shWayOutletView .shwo-foc-lbl-bar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        margin-bottom: 4px;
+      }
+      #shWayOutletView .shwo-foc-pack-chip {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 19px;
+        padding: 0 6px;
+        border-radius: 999px;
+        border: 1px solid rgba(52, 211, 153, 0.48);
+        background: rgba(16, 185, 129, 0.16);
+        color: #a7f3d0;
+        font-size: 10px;
+        font-weight: 800;
+        cursor: pointer;
+        white-space: nowrap;
+        line-height: 1;
+      }
+      #shWayOutletView .shwo-foc-pack-chip:active {
+        transform: scale(0.95);
+      }
+      #shWayOutletView .shwo-foc-pack-hide {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 17px;
+        height: 17px;
+        border-radius: 50%;
+        border: 1px solid rgba(248, 113, 113, 0.45);
+        background: rgba(239, 68, 68, 0.16);
+        color: #fca5a5;
+        font-size: 10px;
+        font-weight: 900;
+        line-height: 1;
+        cursor: pointer;
+        margin-left: 3px;
+      }
+      #shWayOutletView .shwo-foc-in {
+        width: 100% !important;
+        min-width: 0 !important;
+        height: 38px !important;
+        padding: 4px 6px !important;
+        font-size: 14.5px !important;
+        font-weight: 900 !important;
+        text-align: center !important;
+        border-radius: 9px !important;
+      }
+      #shWayOutletView .shwo-foc-total-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 8px;
+        padding: 6px 9px;
+        border-radius: 9px;
+        background: rgba(2, 12, 26, 0.55);
+        border: 1px solid rgba(52, 211, 153, 0.24);
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #a7f3d0;
+      }
+      #shWayOutletView .shwo-foc-given-section {
+        margin-top: 10px;
+      }
+      #shWayOutletView .shwo-foc-stepper-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 44px 44px;
+        gap: 8px;
+        align-items: center;
+      }
+      #shWayOutletView .shwo-foc-step-btn {
+        width: 44px;
+        height: 38px;
+        border-radius: 10px;
+        border: 1px solid rgba(52, 211, 153, 0.62);
+        background: rgba(16, 185, 129, 0.22);
+        color: #a7f3d0;
+        font-size: 20px;
+        font-weight: 900;
+        line-height: 1;
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #shWayOutletView .shwo-foc-step-btn:active {
+        transform: scale(0.95);
+        background: rgba(16, 185, 129, 0.4);
+      }
+      #shWayOutletView .shwo-foc-rem-wrap {
+        margin-top: 10px;
+      }
+      #shWayOutletView .shwo-foc-rem-box {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 40px;
+        border-radius: 9px;
+        border: 1px solid rgba(52, 211, 153, 0.72);
+        background: rgba(6, 95, 70, 0.42);
+        color: #a7f3d0;
+        font-size: 16px;
+        font-weight: 900;
+      }
+      #shWayOutletView .shwo-foc-rem-box.is-negative {
+        border-color: rgba(244, 63, 94, 0.75) !important;
+        background: rgba(76, 10, 28, 0.72) !important;
+        color: #f43f5e !important;
+      }
+
+      /* Shared Summary Pill Strips */
+      #shWayOutletView .shwo-summary-strip {
         margin-top: 9px;
         padding: 7px 9px;
         border-radius: 9px;
         background: rgba(2, 12, 26, 0.58);
-        border: 1px solid rgba(192, 132, 252, 0.28);
         display: flex;
         flex-direction: column;
         gap: 6px;
       }
-      #shWayOutletView .shwo-redemp-sum-line {
+      #shWayOutletView .shwo-summary-strip.tone-redemp-strip {
+        border: 1px solid rgba(192, 132, 252, 0.28);
+      }
+      #shWayOutletView .shwo-summary-strip.tone-foc-strip {
+        border: 1px solid rgba(52, 211, 153, 0.28);
+      }
+      #shWayOutletView .shwo-summary-line {
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -345,7 +514,7 @@
         font-size: 11.5px;
         font-weight: 800;
       }
-      #shWayOutletView .shwo-redemp-pills {
+      #shWayOutletView .shwo-summary-pills {
         display: inline-flex;
         align-items: center;
         gap: 5px;
@@ -360,19 +529,35 @@
         font-size: 11px;
         font-weight: 800;
         font-variant-numeric: tabular-nums;
-        background: rgba(30, 41, 59, 0.85);
-        border: 1px solid rgba(148, 163, 184, 0.28);
-        color: #e2e8f0;
       }
-      #shWayOutletView .shwo-sum-pill.is-rem {
+      /* ယူ = Sky Blue / Cyan */
+      #shWayOutletView .shwo-sum-pill.is-taken {
+        background: rgba(14, 165, 233, 0.16);
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        color: #bae6fd;
+      }
+      /* လဲ / ပေး = Amber / Gold */
+      #shWayOutletView .shwo-sum-pill.is-action {
+        background: rgba(245, 158, 11, 0.16);
+        border: 1px solid rgba(251, 191, 36, 0.45);
+        color: #fde68a;
+      }
+      /* Redemption ကျန် = Purple */
+      #shWayOutletView .shwo-sum-pill.is-rem-redemp {
         background: rgba(88, 28, 135, 0.45);
-        border-color: rgba(192, 132, 252, 0.52);
+        border: 1px solid rgba(192, 132, 252, 0.55);
         color: #f3e8ff;
       }
+      /* FOC ကျန် = Emerald Green */
+      #shWayOutletView .shwo-sum-pill.is-rem-foc {
+        background: rgba(16, 185, 129, 0.24);
+        border: 1px solid rgba(52, 211, 153, 0.62);
+        color: #6ee7b7;
+      }
       #shWayOutletView .shwo-sum-pill.is-negative {
-        background: rgba(76, 10, 28, 0.72);
-        border-color: rgba(244, 63, 94, 0.72);
-        color: #fda4af;
+        background: rgba(76, 10, 28, 0.72) !important;
+        border-color: rgba(244, 63, 94, 0.72) !important;
+        color: #fda4af !important;
       }
 
       /* Stock Saved Drawer / Modal (Sales-style) */
@@ -562,10 +747,16 @@
       redempPgGiven: "",
       redempRubyTaken: "",
       redempRubyGiven: "",
-      focPgTaken: "",
+      focPgBoxes: "",
+      focPgCartons: "",
+      focPgPacks: "",
       focPgGiven: "",
-      focRubyTaken: "",
+      focRubyBoxes: "",
+      focRubyCartons: "",
+      focRubyPacks: "",
       focRubyGiven: "",
+      focPgTaken: "",
+      focRubyTaken: "",
       lastSavedLabel: ""
     };
   }
@@ -642,6 +833,27 @@
     };
   }
 
+  function computeFocSide(boxesVal, cartonsVal, packsVal, givenVal, fallbackTakenVal) {
+    const hasBoxes = String(boxesVal ?? "").trim() !== "";
+    const hasCartons = String(cartonsVal ?? "").trim() !== "";
+    const hasPacks = String(packsVal ?? "").trim() !== "";
+
+    const totalTaken = (hasBoxes || hasCartons || hasPacks)
+      ? parseNumericQty(boxesVal) * BOX_UNITS +
+        parseNumericQty(cartonsVal) * CARTON_UNITS +
+        parseNumericQty(packsVal) * FOC_PACK_TO_CARTON
+      : parseNumericQty(fallbackTakenVal);
+
+    const givenNum = Math.max(0, parseNumericQty(givenVal));
+    const remNum = totalTaken - givenNum;
+
+    return {
+      totalTaken,
+      givenNum,
+      remNum
+    };
+  }
+
   function computeStockMetrics(data, stock) {
     const s = stock || loadStockState();
     const { pgSold, rubySold } = getSoldTotalsForScope(data, s.wayScope);
@@ -668,13 +880,21 @@
       s.redempRubyGiven
     );
 
-    const focPgTakenNum = parseNumericQty(s.focPgTaken);
-    const focPgGivenNum = parseNumericQty(s.focPgGiven);
-    const focPgRemNum = focPgTakenNum - focPgGivenNum;
+    const focPg = computeFocSide(
+      s.focPgBoxes,
+      s.focPgCartons,
+      s.focPgPacks,
+      s.focPgGiven,
+      s.focPgTaken
+    );
 
-    const focRubyTakenNum = parseNumericQty(s.focRubyTaken);
-    const focRubyGivenNum = parseNumericQty(s.focRubyGiven);
-    const focRubyRemNum = focRubyTakenNum - focRubyGivenNum;
+    const focRuby = computeFocSide(
+      s.focRubyBoxes,
+      s.focRubyCartons,
+      s.focRubyPacks,
+      s.focRubyGiven,
+      s.focRubyTaken
+    );
 
     return {
       pgTakenNum,
@@ -689,12 +909,12 @@
       redempRubyTotal: redempRuby.totalPacks,
       redempRubyExchangeNum: redempRuby.exchangeNum,
       redempRubyRemNum: redempRuby.remPacks,
-      focPgTakenNum,
-      focPgGivenNum,
-      focPgRemNum,
-      focRubyTakenNum,
-      focRubyGivenNum,
-      focRubyRemNum
+      focPgTakenNum: focPg.totalTaken,
+      focPgGivenNum: focPg.givenNum,
+      focPgRemNum: focPg.remNum,
+      focRubyTakenNum: focRuby.totalTaken,
+      focRubyGivenNum: focRuby.givenNum,
+      focRubyRemNum: focRuby.remNum
     };
   }
 
@@ -752,7 +972,12 @@
     setTxt("redemp-ruby-exchange", m.redempRubyExchangeNum, false);
     setTxt("redemp-ruby-rem", m.redempRubyRemNum, m.redempRubyRemNum < 0);
 
+    setTxt("foc-pg-taken", m.focPgTakenNum, false);
+    setTxt("foc-pg-given", m.focPgGivenNum, false);
     setTxt("foc-pg-rem", m.focPgRemNum, m.focPgRemNum < 0);
+
+    setTxt("foc-ruby-taken", m.focRubyTakenNum, false);
+    setTxt("foc-ruby-given", m.focRubyGivenNum, false);
     setTxt("foc-ruby-rem", m.focRubyRemNum, m.focRubyRemNum < 0);
   }
 
@@ -778,6 +1003,30 @@
     );
   }
 
+  function rerenderFocPane(panel, sideLower, stock, metrics) {
+    const pane = panel.querySelector(`[data-foc-pane="${sideLower}"]`);
+    if (!pane) return;
+    const sideKey = sideLower === "ruby" ? "Ruby" : "Pg";
+    const labelText = sideLower === "ruby" ? "Ruby" : "PG";
+    const boxesVal = sideLower === "ruby" ? stock.focRubyBoxes : stock.focPgBoxes;
+    const cartonsVal = sideLower === "ruby" ? stock.focRubyCartons : stock.focPgCartons;
+    const packsVal = sideLower === "ruby" ? stock.focRubyPacks : stock.focPgPacks;
+    const givenVal = sideLower === "ruby" ? stock.focRubyGiven : stock.focPgGiven;
+    const totalVal = sideLower === "ruby" ? metrics.focRubyTakenNum : metrics.focPgTakenNum;
+    const remVal = sideLower === "ruby" ? metrics.focRubyRemNum : metrics.focPgRemNum;
+
+    pane.outerHTML = renderFocTabPaneHtml(
+      sideKey,
+      labelText,
+      boxesVal,
+      cartonsVal,
+      packsVal,
+      givenVal,
+      totalVal,
+      remVal
+    );
+  }
+
   function bindBrandBoxCartonLiveSync(panel) {
     if (!panel || panel.dataset.brandBoxCartonBound === "1") return;
     panel.dataset.brandBoxCartonBound = "1";
@@ -788,7 +1037,8 @@
       const boxBrand = target.dataset.stockBoxes;
       const cartonBrand = target.dataset.stockCartons;
       const redempField = target.dataset.redempField;
-      if (!boxBrand && !cartonBrand && !redempField) return;
+      const focField = target.dataset.focField;
+      if (!boxBrand && !cartonBrand && !redempField && !focField) return;
 
       const stock = loadStockState();
       if (boxBrand === "pg") stock.pgBoxes = target.value;
@@ -796,6 +1046,7 @@
       if (cartonBrand === "pg") stock.pgCartons = target.value;
       if (cartonBrand === "ruby") stock.rubyCartons = target.value;
       if (redempField) stock[redempField] = target.value;
+      if (focField) stock[focField] = target.value;
 
       const m = computeStockMetrics(ensureStructure(loadData()), stock);
       stock.pgTaken = formatCleanNumber(m.pgTakenNum);
@@ -804,6 +1055,8 @@
       stock.redempPgGiven = formatCleanNumber(m.redempPgExchangeNum);
       stock.redempRubyTaken = formatCleanNumber(m.redempRubyTotal);
       stock.redempRubyGiven = formatCleanNumber(m.redempRubyExchangeNum);
+      stock.focPgTaken = formatCleanNumber(m.focPgTakenNum);
+      stock.focRubyTaken = formatCleanNumber(m.focRubyTakenNum);
       saveStockState(stock);
       refreshLiveStockCardDOM();
     };
@@ -812,9 +1065,10 @@
     panel.addEventListener("change", syncFromInput);
 
     panel.addEventListener("click", ev => {
-      const tabBtn = ev.target.closest("[data-redemp-tab]");
-      if (tabBtn) {
-        const nextTab = tabBtn.dataset.redempTab === "ruby" ? "ruby" : "pg";
+      // Redemption Tab Switch
+      const rTabBtn = ev.target.closest("[data-redemp-tab]");
+      if (rTabBtn) {
+        const nextTab = rTabBtn.dataset.redempTab === "ruby" ? "ruby" : "pg";
         activeRedempTab = nextTab;
         panel.querySelectorAll("[data-redemp-tab]").forEach(b => {
           b.classList.toggle("is-active", b.dataset.redempTab === nextTab);
@@ -825,9 +1079,24 @@
         return;
       }
 
-      const showPackBtn = ev.target.closest("[data-redemp-show-pack]");
-      if (showPackBtn) {
-        const sideLower = showPackBtn.dataset.redempShowPack === "ruby" ? "ruby" : "pg";
+      // FOC Tab Switch
+      const fTabBtn = ev.target.closest("[data-foc-tab]");
+      if (fTabBtn) {
+        const nextTab = fTabBtn.dataset.focTab === "ruby" ? "ruby" : "pg";
+        activeFocTab = nextTab;
+        panel.querySelectorAll("[data-foc-tab]").forEach(b => {
+          b.classList.toggle("is-active", b.dataset.focTab === nextTab);
+        });
+        panel.querySelectorAll("[data-foc-pane]").forEach(p => {
+          p.style.display = p.dataset.focPane === nextTab ? "" : "none";
+        });
+        return;
+      }
+
+      // Redemption Pack Toggle
+      const rShowPackBtn = ev.target.closest("[data-redemp-show-pack]");
+      if (rShowPackBtn) {
+        const sideLower = rShowPackBtn.dataset.redempShowPack === "ruby" ? "ruby" : "pg";
         redempPackOpenState[sideLower] = true;
         const stock = loadStockState();
         const m = computeStockMetrics(ensureStructure(loadData()), stock);
@@ -835,9 +1104,9 @@
         return;
       }
 
-      const hidePackBtn = ev.target.closest("[data-redemp-hide-pack]");
-      if (hidePackBtn) {
-        const sideLower = hidePackBtn.dataset.redempHidePack === "ruby" ? "ruby" : "pg";
+      const rHidePackBtn = ev.target.closest("[data-redemp-hide-pack]");
+      if (rHidePackBtn) {
+        const sideLower = rHidePackBtn.dataset.redempHidePack === "ruby" ? "ruby" : "pg";
         const stock = loadStockState();
         if (sideLower === "ruby") {
           stock.redempRubyPacks = "";
@@ -854,10 +1123,41 @@
         return;
       }
 
-      const stepBtn = ev.target.closest("[data-redemp-step]");
-      if (stepBtn) {
-        const side = stepBtn.dataset.redempSide === "ruby" ? "Ruby" : "Pg";
-        const delta = Number(stepBtn.dataset.redempStep || 0);
+      // FOC Pack Toggle
+      const fShowPackBtn = ev.target.closest("[data-foc-show-pack]");
+      if (fShowPackBtn) {
+        const sideLower = fShowPackBtn.dataset.focShowPack === "ruby" ? "ruby" : "pg";
+        focPackOpenState[sideLower] = true;
+        const stock = loadStockState();
+        const m = computeStockMetrics(ensureStructure(loadData()), stock);
+        rerenderFocPane(panel, sideLower, stock, m);
+        return;
+      }
+
+      const fHidePackBtn = ev.target.closest("[data-foc-hide-pack]");
+      if (fHidePackBtn) {
+        const sideLower = fHidePackBtn.dataset.focHidePack === "ruby" ? "ruby" : "pg";
+        const stock = loadStockState();
+        if (sideLower === "ruby") {
+          stock.focRubyPacks = "";
+        } else {
+          stock.focPgPacks = "";
+        }
+        focPackOpenState[sideLower] = false;
+        const m = computeStockMetrics(ensureStructure(loadData()), stock);
+        stock.focPgTaken = formatCleanNumber(m.focPgTakenNum);
+        stock.focRubyTaken = formatCleanNumber(m.focRubyTakenNum);
+        saveStockState(stock);
+        rerenderFocPane(panel, sideLower, stock, m);
+        refreshLiveStockCardDOM();
+        return;
+      }
+
+      // Redemption Stepper
+      const rStepBtn = ev.target.closest("[data-redemp-step]");
+      if (rStepBtn) {
+        const side = rStepBtn.dataset.redempSide === "ruby" ? "Ruby" : "Pg";
+        const delta = Number(rStepBtn.dataset.redempStep || 0);
         const fieldKey = `redemp${side}Exchange`;
         const stock = loadStockState();
         const curr = Math.max(0, parseNumericQty(stock[fieldKey]));
@@ -870,6 +1170,25 @@
         const m = computeStockMetrics(ensureStructure(loadData()), stock);
         stock.redempPgGiven = formatCleanNumber(m.redempPgExchangeNum);
         stock.redempRubyGiven = formatCleanNumber(m.redempRubyExchangeNum);
+        saveStockState(stock);
+        refreshLiveStockCardDOM();
+        return;
+      }
+
+      // FOC Stepper
+      const fStepBtn = ev.target.closest("[data-foc-step]");
+      if (fStepBtn) {
+        const side = fStepBtn.dataset.focSide === "ruby" ? "Ruby" : "Pg";
+        const delta = Number(fStepBtn.dataset.focStep || 0);
+        const fieldKey = `foc${side}Given`;
+        const stock = loadStockState();
+        const curr = Math.max(0, parseNumericQty(stock[fieldKey]));
+        const nextVal = Math.max(0, curr + delta);
+        stock[fieldKey] = formatCleanNumber(nextVal);
+
+        const inputEl = panel.querySelector(`[data-foc-field="${fieldKey}"]`);
+        if (inputEl) inputEl.value = stock[fieldKey];
+
         saveStockState(stock);
         refreshLiveStockCardDOM();
         return;
@@ -945,6 +1264,61 @@
         <div class="shwo-redemp-rem-wrap">
           <span class="shwo-redemp-col-lbl" style="text-align:left;padding-left:2px;">ကျန်</span>
           <div class="shwo-redemp-rem-box ${remVal < 0 ? "is-negative" : ""}" data-stock-out="redemp-${lower}-rem">${esc(formatCleanNumber(remVal))}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderFocTabPaneHtml(sideKey, labelText, boxesVal, cartonsVal, packsVal, givenVal, totalTakenVal, remVal) {
+    const lower = sideKey.toLowerCase();
+    const isHidden = activeFocTab !== lower;
+    const hasPackVal = String(packsVal ?? "").trim() !== "";
+    const showPackInput = Boolean(focPackOpenState[lower] || hasPackVal);
+
+    return `
+      <div class="shwo-foc-pane" data-foc-pane="${lower}" style="${isHidden ? "display:none;" : ""}">
+        <div class="shwo-foc-taken-grid ${showPackInput ? "has-pack" : ""}">
+          <div>
+            <span class="shwo-foc-col-lbl">ယူ ပုံး</span>
+            <input type="number" step="any" inputmode="decimal" class="shwo-foc-in" data-foc-field="foc${sideKey}Boxes" value="${esc(boxesVal)}" placeholder="0" aria-label="${esc(labelText)} FOC Boxes">
+          </div>
+
+          <div>
+            <div class="shwo-foc-lbl-bar">
+              <span class="shwo-foc-col-lbl" style="margin-bottom:0;">ယူ တောင့်</span>
+              ${!showPackInput ? `<button type="button" class="shwo-foc-pack-chip" data-foc-show-pack="${lower}">+ ဘူး</button>` : ""}
+            </div>
+            <input type="number" step="any" inputmode="decimal" class="shwo-foc-in" data-foc-field="foc${sideKey}Cartons" value="${esc(cartonsVal)}" placeholder="0" aria-label="${esc(labelText)} FOC Cartons">
+          </div>
+
+          ${showPackInput ? `
+            <div>
+              <div class="shwo-foc-lbl-bar">
+                <span class="shwo-foc-col-lbl" style="margin-bottom:0;">ယူ ဘူး</span>
+                <button type="button" class="shwo-foc-pack-hide" data-foc-hide-pack="${lower}" title="Hide Pack" aria-label="Hide Pack">×</button>
+              </div>
+              <input type="number" step="any" inputmode="decimal" class="shwo-foc-in" data-foc-field="foc${sideKey}Packs" value="${esc(packsVal)}" placeholder="0" aria-label="${esc(labelText)} FOC Packs">
+            </div>
+          ` : ""}
+        </div>
+
+        <div class="shwo-foc-total-row">
+          <span>စုစုပေါင်း ယူ (တောင့်)</span>
+          <strong style="color:#6ee7b7;font-size:13px;" data-stock-out="foc-${lower}-taken">${esc(formatCleanNumber(totalTakenVal))}</strong>
+        </div>
+
+        <div class="shwo-foc-given-section">
+          <span class="shwo-foc-col-lbl" style="text-align:left;padding-left:2px;">ပေး</span>
+          <div class="shwo-foc-stepper-row">
+            <input type="number" step="any" inputmode="decimal" class="shwo-foc-in" data-foc-field="foc${sideKey}Given" value="${esc(givenVal)}" placeholder="0" aria-label="${esc(labelText)} FOC Given">
+            <button type="button" class="shwo-foc-step-btn" data-foc-side="${lower}" data-foc-step="-1" aria-label="Subtract 1">−</button>
+            <button type="button" class="shwo-foc-step-btn" data-foc-side="${lower}" data-foc-step="1" aria-label="Add 1">+</button>
+          </div>
+        </div>
+
+        <div class="shwo-foc-rem-wrap">
+          <span class="shwo-foc-col-lbl" style="text-align:left;padding-left:2px;">ကျန်</span>
+          <div class="shwo-foc-rem-box ${remVal < 0 ? "is-negative" : ""}" data-stock-out="foc-${lower}-rem">${esc(formatCleanNumber(remVal))}</div>
         </div>
       </div>
     `;
@@ -1033,9 +1407,9 @@
               <span style="font-size:11px;color:#e9d5ff;font-weight:700;">1 တောင့် = 10 ဘူး</span>
             </div>
 
-            <div class="shwo-redemp-tabs" role="tablist" aria-label="Pack Redemption Brand">
-              <button type="button" class="shwo-redemp-tab ${activeRedempTab === "pg" ? "is-active" : ""}" data-redemp-tab="pg" role="tab">PG</button>
-              <button type="button" class="shwo-redemp-tab ${activeRedempTab === "ruby" ? "is-active" : ""}" data-redemp-tab="ruby" role="tab">Ruby</button>
+            <div class="shwo-subcard-tabs tone-redemp-tabs" role="tablist" aria-label="Pack Redemption Brand">
+              <button type="button" class="shwo-subcard-tab ${activeRedempTab === "pg" ? "is-active" : ""}" data-redemp-tab="pg" role="tab">PG</button>
+              <button type="button" class="shwo-subcard-tab ${activeRedempTab === "ruby" ? "is-active" : ""}" data-redemp-tab="ruby" role="tab">Ruby</button>
             </div>
 
             ${renderRedempTabPaneHtml(
@@ -1057,42 +1431,76 @@
               m.redempRubyRemNum
             )}
 
-            <div class="shwo-redemp-summary-strip" aria-label="Pack Redemption Quick Summary">
-              <div class="shwo-redemp-sum-line">
+            <div class="shwo-summary-strip tone-redemp-strip" aria-label="Pack Redemption Quick Summary">
+              <div class="shwo-summary-line">
                 <span class="shwo-pg-yellow">PG</span>
-                <span class="shwo-redemp-pills">
-                  <span class="shwo-sum-pill">ယူ <strong data-stock-out="redemp-pg-total">${esc(formatCleanNumber(m.redempPgTotal))}</strong></span>
-                  <span class="shwo-sum-pill">လဲ <strong data-stock-out="redemp-pg-exchange">${esc(formatCleanNumber(m.redempPgExchangeNum))}</strong></span>
-                  <span class="shwo-sum-pill is-rem ${m.redempPgRemNum < 0 ? "is-negative" : ""}">ကျန် <strong data-stock-out="redemp-pg-rem" class="${m.redempPgRemNum < 0 ? "is-negative" : ""}">${esc(formatCleanNumber(m.redempPgRemNum))}</strong></span>
+                <span class="shwo-summary-pills">
+                  <span class="shwo-sum-pill is-taken">ယူ <strong data-stock-out="redemp-pg-total">${esc(formatCleanNumber(m.redempPgTotal))}</strong></span>
+                  <span class="shwo-sum-pill is-action">လဲ <strong data-stock-out="redemp-pg-exchange">${esc(formatCleanNumber(m.redempPgExchangeNum))}</strong></span>
+                  <span class="shwo-sum-pill is-rem-redemp ${m.redempPgRemNum < 0 ? "is-negative" : ""}">ကျန် <strong data-stock-out="redemp-pg-rem" class="${m.redempPgRemNum < 0 ? "is-negative" : ""}">${esc(formatCleanNumber(m.redempPgRemNum))}</strong></span>
                 </span>
               </div>
-              <div class="shwo-redemp-sum-line">
+              <div class="shwo-summary-line">
                 <span class="shwo-ruby-red">Ruby</span>
-                <span class="shwo-redemp-pills">
-                  <span class="shwo-sum-pill">ယူ <strong data-stock-out="redemp-ruby-total">${esc(formatCleanNumber(m.redempRubyTotal))}</strong></span>
-                  <span class="shwo-sum-pill">လဲ <strong data-stock-out="redemp-ruby-exchange">${esc(formatCleanNumber(m.redempRubyExchangeNum))}</strong></span>
-                  <span class="shwo-sum-pill is-rem ${m.redempRubyRemNum < 0 ? "is-negative" : ""}">ကျန် <strong data-stock-out="redemp-ruby-rem" class="${m.redempRubyRemNum < 0 ? "is-negative" : ""}">${esc(formatCleanNumber(m.redempRubyRemNum))}</strong></span>
+                <span class="shwo-summary-pills">
+                  <span class="shwo-sum-pill is-taken">ယူ <strong data-stock-out="redemp-ruby-total">${esc(formatCleanNumber(m.redempRubyTotal))}</strong></span>
+                  <span class="shwo-sum-pill is-action">လဲ <strong data-stock-out="redemp-ruby-exchange">${esc(formatCleanNumber(m.redempRubyExchangeNum))}</strong></span>
+                  <span class="shwo-sum-pill is-rem-redemp ${m.redempRubyRemNum < 0 ? "is-negative" : ""}">ကျန် <strong data-stock-out="redemp-ruby-rem" class="${m.redempRubyRemNum < 0 ? "is-negative" : ""}">${esc(formatCleanNumber(m.redempRubyRemNum))}</strong></span>
                 </span>
               </div>
             </div>
           </div>
 
-          <!-- FOC Card (Emerald, Dual-Row PG / Ruby) -->
+          <!-- FOC Card (Emerald, Choose PG / Ruby + ပုံး/တောင့် + Optional ဘူး + ပေး/ကျန် + Pill Summary) -->
           <div class="shwo-stock-card tone-foc">
             <div class="shwo-stock-top-bar">
               <span class="shwo-stock-badge badge-foc">FOC</span>
+              <span style="font-size:11px;color:#a7f3d0;font-weight:700;">1 ပုံး = 50 · 10 ဘူး = 1 တောင့်</span>
             </div>
-            <div class="shwo-dual-row">
-              <span class="shwo-sub-tag tag-pg">PG</span>
-              <input type="number" step="any" inputmode="decimal" class="shwo-mini-input" data-stock-field="focPgTaken" value="${esc(stock.focPgTaken)}" placeholder="ယူ" aria-label="FOC PG Taken">
-              <input type="number" step="any" inputmode="decimal" class="shwo-mini-input" data-stock-field="focPgGiven" value="${esc(stock.focPgGiven)}" placeholder="ပေး" aria-label="FOC PG Given">
-              <span class="shwo-mini-rem val-foc ${m.focPgRemNum < 0 ? "is-negative" : ""}" data-stock-out="foc-pg-rem">${esc(formatCleanNumber(m.focPgRemNum))}</span>
+
+            <div class="shwo-subcard-tabs tone-foc-tabs" role="tablist" aria-label="FOC Brand">
+              <button type="button" class="shwo-subcard-tab ${activeFocTab === "pg" ? "is-active" : ""}" data-foc-tab="pg" role="tab">PG</button>
+              <button type="button" class="shwo-subcard-tab ${activeFocTab === "ruby" ? "is-active" : ""}" data-foc-tab="ruby" role="tab">Ruby</button>
             </div>
-            <div class="shwo-dual-row">
-              <span class="shwo-sub-tag tag-ruby">Ruby</span>
-              <input type="number" step="any" inputmode="decimal" class="shwo-mini-input" data-stock-field="focRubyTaken" value="${esc(stock.focRubyTaken)}" placeholder="ယူ" aria-label="FOC Ruby Taken">
-              <input type="number" step="any" inputmode="decimal" class="shwo-mini-input" data-stock-field="focRubyGiven" value="${esc(stock.focRubyGiven)}" placeholder="ပေး" aria-label="FOC Ruby Given">
-              <span class="shwo-mini-rem val-foc ${m.focRubyRemNum < 0 ? "is-negative" : ""}" data-stock-out="foc-ruby-rem">${esc(formatCleanNumber(m.focRubyRemNum))}</span>
+
+            ${renderFocTabPaneHtml(
+              "Pg",
+              "PG",
+              stock.focPgBoxes,
+              stock.focPgCartons,
+              stock.focPgPacks,
+              stock.focPgGiven,
+              m.focPgTakenNum,
+              m.focPgRemNum
+            )}
+            ${renderFocTabPaneHtml(
+              "Ruby",
+              "Ruby",
+              stock.focRubyBoxes,
+              stock.focRubyCartons,
+              stock.focRubyPacks,
+              stock.focRubyGiven,
+              m.focRubyTakenNum,
+              m.focRubyRemNum
+            )}
+
+            <div class="shwo-summary-strip tone-foc-strip" aria-label="FOC Quick Summary">
+              <div class="shwo-summary-line">
+                <span class="shwo-pg-yellow">PG</span>
+                <span class="shwo-summary-pills">
+                  <span class="shwo-sum-pill is-taken">ယူ <strong data-stock-out="foc-pg-taken">${esc(formatCleanNumber(m.focPgTakenNum))}</strong></span>
+                  <span class="shwo-sum-pill is-action">ပေး <strong data-stock-out="foc-pg-given">${esc(formatCleanNumber(m.focPgGivenNum))}</strong></span>
+                  <span class="shwo-sum-pill is-rem-foc ${m.focPgRemNum < 0 ? "is-negative" : ""}">ကျန် <strong data-stock-out="foc-pg-rem" class="${m.focPgRemNum < 0 ? "is-negative" : ""}">${esc(formatCleanNumber(m.focPgRemNum))}</strong></span>
+                </span>
+              </div>
+              <div class="shwo-summary-line">
+                <span class="shwo-ruby-red">Ruby</span>
+                <span class="shwo-summary-pills">
+                  <span class="shwo-sum-pill is-taken">ယူ <strong data-stock-out="foc-ruby-taken">${esc(formatCleanNumber(m.focRubyTakenNum))}</strong></span>
+                  <span class="shwo-sum-pill is-action">ပေး <strong data-stock-out="foc-ruby-given">${esc(formatCleanNumber(m.focRubyGivenNum))}</strong></span>
+                  <span class="shwo-sum-pill is-rem-foc ${m.focRubyRemNum < 0 ? "is-negative" : ""}">ကျန် <strong data-stock-out="foc-ruby-rem" class="${m.focRubyRemNum < 0 ? "is-negative" : ""}">${esc(formatCleanNumber(m.focRubyRemNum))}</strong></span>
+                </span>
+              </div>
             </div>
           </div>
         </div>
@@ -1132,14 +1540,22 @@
       redempPgGiven: ss.redempPgExchange !== undefined ? formatCleanNumber(ss.redempPgExchange) : "",
       redempRubyTaken: ss.redempRubyTotal !== undefined ? formatCleanNumber(ss.redempRubyTotal) : "",
       redempRubyGiven: ss.redempRubyExchange !== undefined ? formatCleanNumber(ss.redempRubyExchange) : "",
-      focPgTaken: ss.focPgTaken !== undefined ? formatCleanNumber(ss.focPgTaken) : "",
+      focPgBoxes: ss.focPgBoxes ?? "",
+      focPgCartons: ss.focPgCartons ?? "",
+      focPgPacks: ss.focPgPacks ?? "",
       focPgGiven: ss.focPgGiven !== undefined ? formatCleanNumber(ss.focPgGiven) : "",
-      focRubyTaken: ss.focRubyTaken !== undefined ? formatCleanNumber(ss.focRubyTaken) : "",
+      focRubyBoxes: ss.focRubyBoxes ?? "",
+      focRubyCartons: ss.focRubyCartons ?? "",
+      focRubyPacks: ss.focRubyPacks ?? "",
       focRubyGiven: ss.focRubyGiven !== undefined ? formatCleanNumber(ss.focRubyGiven) : "",
+      focPgTaken: ss.focPgTaken !== undefined ? formatCleanNumber(ss.focPgTaken) : "",
+      focRubyTaken: ss.focRubyTaken !== undefined ? formatCleanNumber(ss.focRubyTaken) : "",
       lastSavedLabel: snap.savedAtLabel || ""
     };
     redempPackOpenState.pg = String(next.redempPgPacks ?? "").trim() !== "";
     redempPackOpenState.ruby = String(next.redempRubyPacks ?? "").trim() !== "";
+    focPackOpenState.pg = String(next.focPgPacks ?? "").trim() !== "";
+    focPackOpenState.ruby = String(next.focRubyPacks ?? "").trim() !== "";
     saveStockState(next);
     return true;
   }
@@ -1177,7 +1593,10 @@
           ` : ""}
           ${hasFoc ? `
             <div class="shwo-saved-line" style="color:#6ee7b7;font-size:11.5px;">
-              <span>FOC — PG: ${esc(ss.focPgTaken ?? 0)}/${esc(ss.focPgGiven ?? 0)} (ကျန် ${esc(ss.focPgRemaining ?? 0)}) · Ruby: ${esc(ss.focRubyTaken ?? 0)}/${esc(ss.focRubyGiven ?? 0)} (ကျန် ${esc(ss.focRubyRemaining ?? 0)})</span>
+              <span>FOC — PG: ယူ ${esc(ss.focPgTaken ?? 0)} / ပေး ${esc(ss.focPgGiven ?? 0)} / ကျန် ${esc(ss.focPgRemaining ?? 0)}</span>
+            </div>
+            <div class="shwo-saved-line" style="color:#a7f3d0;font-size:11.5px;">
+              <span>FOC — Ruby: ယူ ${esc(ss.focRubyTaken ?? 0)} / ပေး ${esc(ss.focRubyGiven ?? 0)} / ကျန် ${esc(ss.focRubyRemaining ?? 0)}</span>
             </div>
           ` : ""}
           <div class="shwo-saved-actions">
@@ -1275,6 +1694,8 @@
     stock.redempPgGiven = formatCleanNumber(m.redempPgExchangeNum);
     stock.redempRubyTaken = formatCleanNumber(m.redempRubyTotal);
     stock.redempRubyGiven = formatCleanNumber(m.redempRubyExchangeNum);
+    stock.focPgTaken = formatCleanNumber(m.focPgTakenNum);
+    stock.focRubyTaken = formatCleanNumber(m.focRubyTakenNum);
     stock.lastSavedLabel = nowLabel;
     saveStockState(stock);
 
@@ -1304,9 +1725,15 @@
       redempRubyTotal: m.redempRubyTotal,
       redempRubyExchange: m.redempRubyExchangeNum,
       redempRubyRemaining: m.redempRubyRemNum,
+      focPgBoxes: stock.focPgBoxes || "",
+      focPgCartons: stock.focPgCartons || "",
+      focPgPacks: stock.focPgPacks || "",
       focPgTaken: m.focPgTakenNum,
       focPgGiven: m.focPgGivenNum,
       focPgRemaining: m.focPgRemNum,
+      focRubyBoxes: stock.focRubyBoxes || "",
+      focRubyCartons: stock.focRubyCartons || "",
+      focRubyPacks: stock.focRubyPacks || "",
       focRubyTaken: m.focRubyTakenNum,
       focRubyGiven: m.focRubyGivenNum,
       focRubyRemaining: m.focRubyRemNum
@@ -1344,6 +1771,8 @@
     };
     redempPackOpenState.pg = false;
     redempPackOpenState.ruby = false;
+    focPackOpenState.pg = false;
+    focPackOpenState.ruby = false;
     saveStockState(fresh);
     if (NS.state && NS.state.viewStack && NS.state.viewStack[NS.state.viewStack.length - 1]?.type === "stock" && typeof NS.renderStockView === "function") {
       NS.renderStockView(false);
@@ -1463,7 +1892,7 @@
             ? `<div style="margin-top:3px;color:#e9d5ff;">လဲ ကျန် — PG: ${esc(ss.redempPgRemaining ?? 0)} (ယူ ${esc(ss.redempPgTotal ?? 0)} / လဲ ${esc(ss.redempPgExchange ?? 0)}) · Ruby: ${esc(ss.redempRubyRemaining ?? 0)} (ယူ ${esc(ss.redempRubyTotal ?? 0)} / လဲ ${esc(ss.redempRubyExchange ?? 0)})</div>`
             : ""}
           ${ss.focPgRemaining !== undefined || ss.focRubyRemaining !== undefined
-            ? `<div style="margin-top:2px;color:#a7f3d0;">FOC ကျန် — PG: ${esc(ss.focPgRemaining ?? 0)} (${esc(ss.focPgTaken ?? 0)}/${esc(ss.focPgGiven ?? 0)}) · Ruby: ${esc(ss.focRubyRemaining ?? 0)} (${esc(ss.focRubyTaken ?? 0)}/${esc(ss.focRubyGiven ?? 0)})</div>`
+            ? `<div style="margin-top:2px;color:#a7f3d0;">FOC ကျန် — PG: ${esc(ss.focPgRemaining ?? 0)} (ယူ ${esc(ss.focPgTaken ?? 0)} / ပေး ${esc(ss.focPgGiven ?? 0)}) · Ruby: ${esc(ss.focRubyRemaining ?? 0)} (ယူ ${esc(ss.focRubyTaken ?? 0)} / ပေး ${esc(ss.focRubyGiven ?? 0)})</div>`
             : ""}
         </div>`
       : "";
