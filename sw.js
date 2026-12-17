@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sh-sale-rep-offline-v6';
+const CACHE_NAME = 'sh-sale-rep-offline-v7';
 const BASE_URL = new URL('./', self.location.href);
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const HOME_URL = BASE_URL.href;
@@ -37,11 +37,11 @@ self.addEventListener('activate', event => {
   );
 });
 
-async function fetchWithTimeout(request, timeoutMs = 2500) {
+async function fetchWithTimeout(request, timeoutMs = 3000) {
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
   try {
-    return await fetch(request, controller ? { signal: controller.signal } : undefined);
+    return await fetch(new Request(request, { cache: 'no-store' }), controller ? { signal: controller.signal } : undefined);
   } finally {
     if (timer) clearTimeout(timer);
   }
@@ -53,26 +53,21 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Navigation (HTML): Network first, fallback to cache when offline
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
-      const cachedPage = (await cache.match(request)) || (await cache.match(INDEX_URL)) || (await cache.match(HOME_URL));
-
-      const networkUpdate = fetchWithTimeout(request, 2500).then(response => {
-        if (response && response.ok) {
-          cache.put(request, response.clone()).catch(() => {});
-          cache.put(INDEX_URL, response.clone()).catch(() => {});
+      try {
+        const fresh = await fetchWithTimeout(request, 3000);
+        if (fresh && fresh.ok) {
+          cache.put(request, fresh.clone()).catch(() => {});
+          cache.put(INDEX_URL, fresh.clone()).catch(() => {});
+          return fresh;
         }
-        return response;
-      }).catch(() => null);
+      } catch (_) {}
 
-      if (cachedPage) {
-        event.waitUntil(networkUpdate);
-        return cachedPage;
-      }
-
-      const fresh = await networkUpdate;
-      if (fresh) return fresh;
+      const cachedPage = (await cache.match(request)) || (await cache.match(INDEX_URL)) || (await cache.match(HOME_URL));
+      if (cachedPage) return cachedPage;
 
       return new Response(
         'SH SALE REP PRO is offline. Please open the app once while connected to the internet.',
@@ -82,19 +77,19 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  event.respondWith(
-    caches.match(request).then(async cached => {
-      if (cached) return cached;
-      try {
-        const response = await fetchWithTimeout(request, 4000);
-        if (response && response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(() => {});
-        }
-        return response;
-      } catch (error) {
-        return new Response('', { status: 503 });
+  // JS / CSS / Assets: Network first so code updates show immediately, fallback to cache offline
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    try {
+      const networkResponse = await fetchWithTimeout(request, 4000);
+      if (networkResponse && networkResponse.ok) {
+        cache.put(request, networkResponse.clone()).catch(() => {});
+        return networkResponse;
       }
-    })
-  );
+    } catch (_) {}
+
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    return new Response('', { status: 503 });
+  })());
 });
