@@ -505,7 +505,7 @@
         transform: rotate(90deg);
       }
 
-      /* 3D Embossed PG / Ruby Tabs */
+      /* 3D Embossed PG / Ruby Tabs with Gold & Ruby Icons */
       #shWayOutletView .shwo-subcard-tabs {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -523,7 +523,11 @@
         border: 1.5px solid rgba(52, 211, 153, 0.42);
       }
       #shWayOutletView .shwo-subcard-tab {
-        height: 35px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 36px;
         border-radius: 8px;
         border: 1px solid transparent;
         background: transparent;
@@ -887,6 +891,11 @@
         font-size: 11.5px;
         font-weight: 900;
       }
+      #shWayOutletView .shwo-sum-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
       #shWayOutletView .shwo-summary-pills {
         display: inline-flex;
         align-items: center;
@@ -904,21 +913,31 @@
         font-variant-numeric: tabular-nums;
         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.16);
       }
+      /* ယူ = Sky Blue / Cyan */
       #shWayOutletView .shwo-sum-pill.is-taken {
         background: rgba(14, 165, 233, 0.2);
         border: 1px solid rgba(56, 189, 248, 0.52);
         color: #bae6fd;
       }
-      #shWayOutletView .shwo-sum-pill.is-action {
-        background: rgba(245, 158, 11, 0.2);
-        border: 1px solid rgba(251, 191, 36, 0.52);
+      /* PG လဲ / ပေး = Amber / Gold */
+      #shWayOutletView .shwo-sum-pill.is-action-pg {
+        background: rgba(245, 158, 11, 0.22);
+        border: 1px solid rgba(251, 191, 36, 0.58);
         color: #fde68a;
       }
+      /* Ruby လဲ / ပေး = Red / Rose so it never mixes with PG */
+      #shWayOutletView .shwo-sum-pill.is-action-ruby {
+        background: rgba(225, 29, 72, 0.26);
+        border: 1px solid rgba(251, 113, 133, 0.68);
+        color: #fecdd3;
+      }
+      /* Redemption ကျန် = Purple */
       #shWayOutletView .shwo-sum-pill.is-rem-redemp {
         background: rgba(126, 34, 206, 0.38);
         border: 1px solid rgba(216, 180, 254, 0.62);
         color: #f3e8ff;
       }
+      /* FOC ကျန် = Emerald Green */
       #shWayOutletView .shwo-sum-pill.is-rem-foc {
         background: rgba(5, 150, 105, 0.34);
         border: 1px solid rgba(110, 231, 183, 0.65);
@@ -1014,9 +1033,11 @@
     document.head.appendChild(style);
   }
 
-  function renderGoldBarSvg() {
+  function renderGoldBarSvg(size) {
+    const w = size === "sm" ? 18 : 22;
+    const h = size === "sm" ? 14 : 17;
     return `
-      <svg viewBox="0 0 32 24" width="22" height="17" fill="none" aria-hidden="true" style="flex-shrink:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.75));">
+      <svg viewBox="0 0 32 24" width="${w}" height="${h}" fill="none" aria-hidden="true" style="flex-shrink:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.75));">
         <polygon points="5,17 10,7 24,7 29,17" fill="url(#stPgBar)" stroke="#5c2b00" stroke-width="1.3" stroke-linejoin="round"/>
         <polygon points="10,7 24,7 22,12 12,12" fill="#fff9c4" opacity="0.82"/>
         <rect x="4" y="17" width="26" height="3" rx="1.3" fill="#92400e"/>
@@ -1031,9 +1052,11 @@
     `;
   }
 
-  function renderRubyGemSvg() {
+  function renderRubyGemSvg(size) {
+    const w = size === "sm" ? 18 : 22;
+    const h = size === "sm" ? 14 : 17;
     return `
-      <svg viewBox="0 0 32 24" width="22" height="17" fill="none" aria-hidden="true" style="flex-shrink:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.75));">
+      <svg viewBox="0 0 32 24" width="${w}" height="${h}" fill="none" aria-hidden="true" style="flex-shrink:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.75));">
         <polygon points="9,4 23,4 29,10.5 16,22 3,10.5" fill="url(#stRbGem)" stroke="#ffe4e6" stroke-width="1.3" stroke-linejoin="round"/>
         <polyline points="3,10.5 29,10.5" stroke="#fecdd3" stroke-width="1" opacity="0.88"/>
         <defs>
@@ -1766,8 +1789,14 @@
           </button>
 
           <div class="shwo-subcard-tabs tone-redemp-tabs" role="tablist" aria-label="Pack Redemption Brand">
-            <button type="button" class="shwo-subcard-tab ${activeRedempTab === "pg" ? "is-active" : ""}" data-redemp-tab="pg" role="tab">PG</button>
-            <button type="button" class="shwo-subcard-tab ${activeRedempTab === "ruby" ? "is-active" : ""}" data-redemp-tab="ruby" role="tab">Ruby</button>
+            <button type="button" class="shwo-subcard-tab ${activeRedempTab === "pg" ? "is-active" : ""}" data-redemp-tab="pg" role="tab">
+              ${renderGoldBarSvg("sm")}
+              <span>PG</span>
+            </button>
+            <button type="button" class="shwo-subcard-tab ${activeRedempTab === "ruby" ? "is-active" : ""}" data-redemp-tab="ruby" role="tab">
+              ${renderRubyGemSvg("sm")}
+              <span>Ruby</span>
+            </button>
           </div>
 
           ${renderRedempTabPaneHtml(
@@ -1791,18 +1820,24 @@
 
           <div class="shwo-summary-strip tone-redemp-strip" aria-label="Pack Redemption Quick Summary">
             <div class="shwo-summary-line">
-              <span class="shwo-pg-yellow">PG</span>
+              <span class="shwo-sum-brand shwo-pg-yellow">
+                ${renderGoldBarSvg("sm")}
+                <span>PG</span>
+              </span>
               <span class="shwo-summary-pills">
                 <span class="shwo-sum-pill is-taken">ယူ <strong data-stock-out="redemp-pg-total">${esc(formatCleanNumber(m.redempPgTotal))}</strong></span>
-                <span class="shwo-sum-pill is-action">လဲ <strong data-stock-out="redemp-pg-exchange">${esc(formatCleanNumber(m.redempPgExchangeNum))}</strong></span>
+                <span class="shwo-sum-pill is-action-pg">လဲ <strong data-stock-out="redemp-pg-exchange">${esc(formatCleanNumber(m.redempPgExchangeNum))}</strong></span>
                 <span class="shwo-sum-pill is-rem-redemp ${m.redempPgRemNum < 0 ? "is-negative" : ""}">ကျန် <strong data-stock-out="redemp-pg-rem" class="${m.redempPgRemNum < 0 ? "is-negative" : ""}">${esc(formatCleanNumber(m.redempPgRemNum))}</strong></span>
               </span>
             </div>
             <div class="shwo-summary-line">
-              <span class="shwo-ruby-red">Ruby</span>
+              <span class="shwo-sum-brand shwo-ruby-red">
+                ${renderRubyGemSvg("sm")}
+                <span>Ruby</span>
+              </span>
               <span class="shwo-summary-pills">
                 <span class="shwo-sum-pill is-taken">ယူ <strong data-stock-out="redemp-ruby-total">${esc(formatCleanNumber(m.redempRubyTotal))}</strong></span>
-                <span class="shwo-sum-pill is-action">လဲ <strong data-stock-out="redemp-ruby-exchange">${esc(formatCleanNumber(m.redempRubyExchangeNum))}</strong></span>
+                <span class="shwo-sum-pill is-action-ruby">လဲ <strong data-stock-out="redemp-ruby-exchange">${esc(formatCleanNumber(m.redempRubyExchangeNum))}</strong></span>
                 <span class="shwo-sum-pill is-rem-redemp ${m.redempRubyRemNum < 0 ? "is-negative" : ""}">ကျန် <strong data-stock-out="redemp-ruby-rem" class="${m.redempRubyRemNum < 0 ? "is-negative" : ""}">${esc(formatCleanNumber(m.redempRubyRemNum))}</strong></span>
               </span>
             </div>
@@ -1856,8 +1891,14 @@
           </button>
 
           <div class="shwo-subcard-tabs tone-foc-tabs" role="tablist" aria-label="FOC Brand">
-            <button type="button" class="shwo-subcard-tab ${activeFocTab === "pg" ? "is-active" : ""}" data-foc-tab="pg" role="tab">PG</button>
-            <button type="button" class="shwo-subcard-tab ${activeFocTab === "ruby" ? "is-active" : ""}" data-foc-tab="ruby" role="tab">Ruby</button>
+            <button type="button" class="shwo-subcard-tab ${activeFocTab === "pg" ? "is-active" : ""}" data-foc-tab="pg" role="tab">
+              ${renderGoldBarSvg("sm")}
+              <span>PG</span>
+            </button>
+            <button type="button" class="shwo-subcard-tab ${activeFocTab === "ruby" ? "is-active" : ""}" data-foc-tab="ruby" role="tab">
+              ${renderRubyGemSvg("sm")}
+              <span>Ruby</span>
+            </button>
           </div>
 
           ${renderFocTabPaneHtml(
@@ -1883,18 +1924,24 @@
 
           <div class="shwo-summary-strip tone-foc-strip" aria-label="FOC Quick Summary">
             <div class="shwo-summary-line">
-              <span class="shwo-pg-yellow">PG</span>
+              <span class="shwo-sum-brand shwo-pg-yellow">
+                ${renderGoldBarSvg("sm")}
+                <span>PG</span>
+              </span>
               <span class="shwo-summary-pills">
                 <span class="shwo-sum-pill is-taken">ယူ <strong data-stock-out="foc-pg-taken">${esc(formatCleanNumber(m.focPgTakenNum))}</strong></span>
-                <span class="shwo-sum-pill is-action">ပေး <strong data-stock-out="foc-pg-given">${esc(formatCleanNumber(m.focPgGivenNum))}</strong></span>
+                <span class="shwo-sum-pill is-action-pg">ပေး <strong data-stock-out="foc-pg-given">${esc(formatCleanNumber(m.focPgGivenNum))}</strong></span>
                 <span class="shwo-sum-pill is-rem-foc ${m.focPgRemNum < 0 ? "is-negative" : ""}">ကျန် <strong data-stock-out="foc-pg-rem" class="${m.focPgRemNum < 0 ? "is-negative" : ""}">${esc(formatCleanNumber(m.focPgRemNum))}</strong></span>
               </span>
             </div>
             <div class="shwo-summary-line">
-              <span class="shwo-ruby-red">Ruby</span>
+              <span class="shwo-sum-brand shwo-ruby-red">
+                ${renderRubyGemSvg("sm")}
+                <span>Ruby</span>
+              </span>
               <span class="shwo-summary-pills">
                 <span class="shwo-sum-pill is-taken">ယူ <strong data-stock-out="foc-ruby-taken">${esc(formatCleanNumber(m.focRubyTakenNum))}</strong></span>
-                <span class="shwo-sum-pill is-action">ပေး <strong data-stock-out="foc-ruby-given">${esc(formatCleanNumber(m.focRubyGivenNum))}</strong></span>
+                <span class="shwo-sum-pill is-action-ruby">ပေး <strong data-stock-out="foc-ruby-given">${esc(formatCleanNumber(m.focRubyGivenNum))}</strong></span>
                 <span class="shwo-sum-pill is-rem-foc ${m.focRubyRemNum < 0 ? "is-negative" : ""}">ကျန် <strong data-stock-out="foc-ruby-rem" class="${m.focRubyRemNum < 0 ? "is-negative" : ""}">${esc(formatCleanNumber(m.focRubyRemNum))}</strong></span>
               </span>
             </div>
