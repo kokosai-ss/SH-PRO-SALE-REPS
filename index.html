@@ -434,7 +434,7 @@ header p{
 }
 .products{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 
-/* Embossed 3D Gold & Ruby Showcase Cards (Clean Inputs, No Extra Unit Clutter) */
+/* Embossed 3D Gold & Ruby Showcase Cards */
 .card{
  position:relative;
  background:linear-gradient(168deg, rgba(66, 44, 8, 0.97) 0%, rgba(18, 22, 38, 0.98) 38%, rgba(5, 13, 27, 0.99) 100%);
@@ -522,12 +522,26 @@ input{
  box-shadow:inset 0 2px 5px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 255, 255, 0.08);
  transition:border-color 0.14s ease, box-shadow 0.14s ease;
 }
+
+/* PG Gold Focus (No Blue Layer!) */
+.card:not(.ruby) input:focus{
+ border-color:#facc15;
+ box-shadow:
+  inset 0 2px 4px rgba(0, 0, 0, 0.55),
+  0 0 0 2px rgba(250, 204, 21, 0.24),
+  0 0 12px rgba(250, 204, 21, 0.30);
+}
+
+/* RUBY Rose/Red Focus (No Blue Layer!) */
 .card.ruby input{
  border-color:rgba(251, 113, 133, 0.40);
 }
-input:focus{
- border-color:#38bdf8;
- box-shadow:inset 0 2px 4px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(56, 189, 248, 0.20), 0 0 10px rgba(56, 189, 248, 0.22);
+.card.ruby input:focus{
+ border-color:#fb7185;
+ box-shadow:
+  inset 0 2px 4px rgba(0, 0, 0, 0.55),
+  0 0 0 2px rgba(251, 113, 133, 0.25),
+  0 0 12px rgba(244, 63, 94, 0.32);
 }
 
 .total{
@@ -579,7 +593,7 @@ input:focus{
  text-shadow:0 1px 2px rgba(0, 0, 0, 0.8), 0 0 8px rgba(251, 113, 133, 0.26);
 }
 
-/* Embossed 3D Blue CASH COUNT & Sections */
+/* Shared Section Card */
 .section{
  position:relative;
  background:linear-gradient(168deg, rgba(16, 54, 102, 0.97) 0%, rgba(10, 28, 56, 0.98) 42%, rgba(5, 13, 27, 0.99) 100%);
@@ -604,6 +618,10 @@ input:focus{
 .section h3{
  position:relative;
  z-index:1;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:8px;
  margin:0 0 10px;
  padding:6px 10px;
  border-radius:11px;
@@ -618,6 +636,70 @@ input:focus{
  font-weight:800;
  text-shadow:0 1px 2px rgba(0, 0, 0, 0.85), 0 0 8px rgba(102, 220, 255, 0.28);
 }
+.section-heading-text{
+ min-width:0;
+ line-height:1.25;
+}
+.section-badge-icon{
+ width:28px;
+ height:22px;
+ flex:0 0 auto;
+ display:inline-grid;
+ place-items:center;
+ border-radius:8px;
+ filter:drop-shadow(0 2px 3px rgba(0, 0, 0, 0.65));
+}
+
+/* Emerald Green Theme for CASH COUNT (Distinct from FINAL BALANCE Blue) */
+.section.cash-section{
+ background:linear-gradient(168deg, rgba(12, 62, 48, 0.97) 0%, rgba(7, 34, 28, 0.98) 42%, rgba(4, 16, 16, 0.99) 100%);
+ border-color:rgba(52, 211, 153, 0.82);
+ box-shadow:
+  0 0 16px rgba(16, 185, 129, 0.24),
+  0 8px 18px rgba(0, 0, 0, 0.46),
+  inset 0 2px 3px rgba(167, 243, 208, 0.34),
+  inset 0 -3px 6px rgba(0, 0, 0, 0.55);
+}
+.section.cash-section::before{
+ background:linear-gradient(180deg, rgba(110, 231, 183, 0.14) 0%, rgba(110, 231, 183, 0.02) 26%, transparent 52%);
+}
+.section.cash-section h3{
+ background:linear-gradient(180deg, rgba(16, 185, 129, 0.28) 0%, rgba(6, 95, 70, 0.34) 100%);
+ border-color:rgba(110, 231, 183, 0.52);
+ color:#d1fae5;
+ text-shadow:0 1px 2px rgba(0, 0, 0, 0.85), 0 0 8px rgba(52, 211, 153, 0.28);
+}
+.section.cash-section .cashrow{
+ background:linear-gradient(180deg, rgba(10, 44, 36, 0.76) 0%, rgba(4, 18, 17, 0.90) 100%);
+ border-color:rgba(52, 211, 153, 0.28);
+}
+.section.cash-section .cashrow span{
+ color:#d1fae5;
+}
+.section.cash-section .cashrow input{
+ border-color:rgba(52, 211, 153, 0.48);
+ background:linear-gradient(180deg, rgba(3, 18, 16, 0.96) 0%, rgba(7, 32, 28, 0.92) 100%);
+}
+.section.cash-section .cashrow input:focus{
+ border-color:#34d399;
+ box-shadow:
+  inset 0 2px 4px rgba(0, 0, 0, 0.55),
+  0 0 0 2px rgba(52, 211, 153, 0.22),
+  0 0 12px rgba(16, 185, 129, 0.28);
+}
+.section.cash-section .grand{
+ background:linear-gradient(180deg, rgba(16, 185, 129, 0.22) 0%, rgba(6, 95, 70, 0.36) 48%, rgba(4, 18, 17, 0.96) 100%);
+ border-color:rgba(110, 231, 183, 0.72);
+ box-shadow:
+  0 0 12px rgba(16, 185, 129, 0.20),
+  0 4px 10px rgba(0, 0, 0, 0.42),
+  inset 0 1.5px 2px rgba(209, 250, 229, 0.28),
+  inset 0 -2px 5px rgba(0, 0, 0, 0.5);
+}
+.section.cash-section .grand small{
+ color:#a7f3d0;
+}
+
 .cashrow{
  position:relative;
  z-index:1;
@@ -1236,21 +1318,38 @@ footer{
    </div>
   </div>
 
-  <div class="section">
-   <h3>CASH COUNT – ငွေစက္ကူစာရင်း</h3>
+  <!-- Emerald Green CASH COUNT Section with Green Cash/Dollar Logo -->
+  <div class="section cash-section">
+   <h3>
+    <span class="section-heading-text">CASH COUNT – ငွေစက္ကူစာရင်း</span>
+    <span class="section-badge-icon" aria-hidden="true" style="background:rgba(16,185,129,0.22);border:1px solid rgba(110,231,183,0.55);">
+     <svg viewBox="0 0 28 22" width="22" height="17" fill="none">
+      <rect x="2" y="3" width="24" height="16" rx="3.5" fill="url(#cashBillGrad)" stroke="#d1fae5" stroke-width="1.3"/>
+      <circle cx="14" cy="11" r="4.5" fill="#064e3b" stroke="#a7f3d0" stroke-width="1.1"/>
+      <path d="M14 7.8V14.2M15.6 9.3C15.6 8.7 14.9 8.3 14 8.3C13.1 8.3 12.5 8.7 12.5 9.3C12.5 10.6 15.6 10.4 15.6 12.2C15.6 12.9 14.9 13.4 14 13.4C13 13.4 12.3 12.9 12.3 12.2" stroke="#6ee7b7" stroke-width="1.2" stroke-linecap="round"/>
+      <defs>
+       <linearGradient id="cashBillGrad" x1="2" y1="3" x2="26" y2="19" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#34d399"/>
+        <stop offset="55%" stop-color="#059669"/>
+        <stop offset="100%" stop-color="#064e3b"/>
+       </linearGradient>
+      </defs>
+     </svg>
+    </span>
+   </h3>
    <div id="cashInputs"></div>
    <div class="grand">
     <small>CASH TOTAL</small>
     <div class="grand-value-row">
      <svg class="total-coin-svg" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-      <ellipse cx="14" cy="18" rx="10" ry="5.5" fill="#92400e" stroke="#fef08a" stroke-width="1.2"/>
-      <ellipse cx="14" cy="14" rx="10" ry="5.5" fill="#eab308" stroke="#fef9c3" stroke-width="1.2"/>
-      <ellipse cx="14" cy="10" rx="10" ry="5.5" fill="url(#cashCoinTop)" stroke="#fffbeb" stroke-width="1.3"/>
+      <ellipse cx="14" cy="18" rx="10" ry="5.5" fill="#064e3b" stroke="#a7f3d0" stroke-width="1.2"/>
+      <ellipse cx="14" cy="14" rx="10" ry="5.5" fill="#059669" stroke="#d1fae5" stroke-width="1.2"/>
+      <ellipse cx="14" cy="10" rx="10" ry="5.5" fill="url(#cashGreenCoinTop)" stroke="#ecfdf5" stroke-width="1.3"/>
       <defs>
-       <linearGradient id="cashCoinTop" x1="4" y1="5" x2="24" y2="15" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#fef9c3"/>
-        <stop offset="55%" stop-color="#facc15"/>
-        <stop offset="100%" stop-color="#ca8a04"/>
+       <linearGradient id="cashGreenCoinTop" x1="4" y1="5" x2="24" y2="15" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#a7f3d0"/>
+        <stop offset="55%" stop-color="#34d399"/>
+        <stop offset="100%" stop-color="#059669"/>
        </linearGradient>
       </defs>
      </svg>
@@ -1259,8 +1358,19 @@ footer{
    </div>
   </div>
 
+  <!-- FINAL BALANCE Section with Balance Scale Icon -->
   <div class="section">
-   <h3>FINAL BALANCE – စာရင်းတိုက်စစ်ခြင်း</h3>
+   <h3>
+    <span class="section-heading-text">FINAL BALANCE – စာရင်းတိုက်စစ်ခြင်း</span>
+    <span class="section-badge-icon" aria-hidden="true" style="background:rgba(56,189,248,0.22);border:1px solid rgba(125,211,252,0.55);">
+     <svg viewBox="0 0 28 22" width="22" height="17" fill="none">
+      <path d="M14 4V17M9 18H19M7 8H21" stroke="#e0f2fe" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M7 8L4.5 13H9.5L7 8Z" fill="#38bdf8" stroke="#bae6fd" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M21 8L18.5 13H23.5L21 8Z" fill="#38bdf8" stroke="#bae6fd" stroke-width="1.1" stroke-linejoin="round"/>
+      <circle cx="14" cy="4" r="1.6" fill="#7dd3fc"/>
+     </svg>
+    </span>
+   </h3>
    <div class="result">
     <small>အရောင်းငွေနှင့် လက်ခံငွေ ကွာဟချက်</small>
     <strong id="difference">0 Ks</strong>
