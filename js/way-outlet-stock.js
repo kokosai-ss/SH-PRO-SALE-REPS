@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet Stock & History (v3.9 Row-Based 3D Embossed UI) */
+/* SH Sales Rep Pro — Way & Outlet Stock & History (v3.9.2 Row-Based 3D UI) */
 (function () {
   "use strict";
 
@@ -27,7 +27,7 @@
 
   const BOX_UNITS = 50;
   const CARTON_UNITS = 1;
-  const FOC_PACK_TO_CARTON = 0.1; // 10 packs = 1 carton; 1 box = 50 cartons = 500 packs
+  const FOC_PACK_TO_CARTON = 0.1;
   const REDEMP_CARTON_PACKS = 10;
 
   let activeScopeMenuEl = null;
@@ -523,36 +523,47 @@
         border: 1.5px solid rgba(192, 132, 252, 0.45);
         box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
       }
-      #shWayOutletView .shwo-block-head-bar {
+
+      /* FOC Row-by-Row Block */
+      #shWayOutletView .shwo-foc-block {
+        padding: 10px;
+        border-radius: 13px;
+        background: linear-gradient(180deg, rgba(5, 32, 25, 0.82) 0%, rgba(3, 18, 15, 0.94) 100%);
+        border: 1.5px solid rgba(52, 211, 153, 0.45);
+        box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
+      }
+
+      /* Bigger, Clean Compact Brand Badge for Both Pack Redemption & FOC */
+      #shWayOutletView .shwo-block-head-row {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        padding: 5px 8px;
-        margin-bottom: 8px;
-        border-radius: 10px;
+        justify-content: flex-start;
+        margin-bottom: 6px;
       }
-      #shWayOutletView .shwo-block-head-bar.is-pg {
-        background: linear-gradient(180deg, rgba(253, 224, 71, 0.22) 0%, rgba(161, 98, 7, 0.24) 100%);
-        border: 1.5px solid rgba(253, 224, 71, 0.65);
-      }
-      #shWayOutletView .shwo-block-head-bar.is-ruby {
-        background: linear-gradient(180deg, rgba(251, 113, 133, 0.22) 0%, rgba(159, 18, 57, 0.26) 100%);
-        border: 1.5px solid rgba(251, 113, 133, 0.68);
-      }
-      #shWayOutletView .shwo-block-brand-left {
+      #shWayOutletView .shwo-compact-brand-badge {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        font-size: 13px;
+        gap: 7px;
+        width: fit-content;
+        min-height: 32px;
+        padding: 3px 13px;
+        border-radius: 11px;
+        font-size: 14px;
         font-weight: 900;
-        letter-spacing: 0.4px;
+        letter-spacing: 0.5px;
+        box-shadow: 0 3px 7px rgba(0, 0, 0, 0.42), inset 0 1.5px 1px rgba(255, 255, 255, 0.32);
       }
-      #shWayOutletView .shwo-block-head-bar.is-pg .shwo-block-brand-left {
+      #shWayOutletView .shwo-compact-brand-badge.is-pg {
+        background: linear-gradient(180deg, rgba(253, 224, 71, 0.28) 0%, rgba(161, 98, 7, 0.36) 100%);
+        border: 1.5px solid rgba(253, 224, 71, 0.84);
         color: #fef08a;
+        text-shadow: 0 1.5px 2px rgba(0, 0, 0, 0.85), 0 0 8px rgba(250, 204, 21, 0.3);
       }
-      #shWayOutletView .shwo-block-head-bar.is-ruby .shwo-block-brand-left {
+      #shWayOutletView .shwo-compact-brand-badge.is-ruby {
+        background: linear-gradient(180deg, rgba(251, 113, 133, 0.28) 0%, rgba(159, 18, 57, 0.38) 100%);
+        border: 1.5px solid rgba(251, 113, 133, 0.86);
         color: #fecdd3;
+        text-shadow: 0 1.5px 2px rgba(0, 0, 0, 0.85), 0 0 8px rgba(251, 113, 133, 0.32);
       }
 
       #shWayOutletView .shwo-row-item {
@@ -620,10 +631,10 @@
         flex-shrink: 0;
       }
       #shWayOutletView .shwo-row-in {
-        width: 88px !important;
+        width: 112px !important;
         min-width: 0 !important;
         height: 36px !important;
-        padding: 3px 6px !important;
+        padding: 3px 8px !important;
         font-size: 14px !important;
         font-weight: 900 !important;
         text-align: center !important;
@@ -643,13 +654,14 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-width: 96px;
+        width: 112px;
         height: 36px;
         padding: 3px 10px;
         border-radius: 9px;
         font-size: 14.5px;
         font-weight: 900;
         text-align: center;
+        box-sizing: border-box;
         box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.14);
       }
       #shWayOutletView .tone-redemp .shwo-row-val-box {
@@ -678,19 +690,23 @@
         color: #fda4af !important;
       }
 
-      /* FOC Row-by-Row Block */
-      #shWayOutletView .shwo-foc-block {
-        padding: 10px;
-        border-radius: 13px;
-        background: linear-gradient(180deg, rgba(5, 32, 25, 0.82) 0%, rgba(3, 18, 15, 0.94) 100%);
-        border: 1.5px solid rgba(52, 211, 153, 0.45);
-        box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
+      /* Below-Input Stepper Row Aligned With Right Box Column */
+      #shWayOutletView .shwo-stepper-below-row {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        margin-top: 6px;
+        padding: 0 6px;
       }
-
-      /* Stepper Buttons in Row */
+      #shWayOutletView .shwo-stepper-below-pair {
+        display: grid;
+        grid-template-columns: repeat(2, 53px);
+        gap: 6px;
+        width: 112px;
+      }
       #shWayOutletView .shwo-step-btn {
-        width: 36px;
-        height: 36px;
+        width: 100%;
+        height: 33px;
         border-radius: 9px;
         font-size: 19px;
         font-weight: 900;
@@ -703,7 +719,7 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        flex-shrink: 0;
+        box-sizing: border-box;
       }
       #shWayOutletView .tone-redemp .shwo-step-btn {
         border: 1.5px solid rgba(216, 180, 254, 0.82);
@@ -955,10 +971,15 @@
           padding: 4px 7px;
         }
         #shWayOutletView .shwo-row-in {
-          width: 76px !important;
+          width: 96px !important;
         }
         #shWayOutletView .shwo-row-val-box {
-          min-width: 82px;
+          width: 96px;
+        }
+        #shWayOutletView .shwo-stepper-below-pair {
+          grid-template-columns: repeat(2, 45px);
+          gap: 6px;
+          width: 96px;
         }
       }
     `;
@@ -966,8 +987,8 @@
   }
 
   function renderGoldBarSvg(size) {
-    const w = size === "sm" ? 18 : 22;
-    const h = size === "sm" ? 14 : 17;
+    const w = size === "sm" ? 20 : 22;
+    const h = size === "sm" ? 15 : 17;
     return `
       <svg viewBox="0 0 32 24" width="${w}" height="${h}" fill="none" aria-hidden="true" style="flex-shrink:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.75));">
         <polygon points="5,17 10,7 24,7 29,17" fill="url(#stPgBar)" stroke="#5c2b00" stroke-width="1.3" stroke-linejoin="round"/>
@@ -985,8 +1006,8 @@
   }
 
   function renderRubyGemSvg(size) {
-    const w = size === "sm" ? 18 : 22;
-    const h = size === "sm" ? 14 : 17;
+    const w = size === "sm" ? 20 : 22;
+    const h = size === "sm" ? 15 : 17;
     return `
       <svg viewBox="0 0 32 24" width="${w}" height="${h}" fill="none" aria-hidden="true" style="flex-shrink:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.75));">
         <polygon points="9,4 23,4 29,10.5 16,22 3,10.5" fill="url(#stRbGem)" stroke="#ffe4e6" stroke-width="1.3" stroke-linejoin="round"/>
@@ -1303,8 +1324,8 @@
     if (scopeBtn) {
       const cleanScope = String(stock.wayScope || "ALL").trim().toUpperCase();
       scopeBtn.dataset.stockScopeValue = cleanScope;
-      const lbl = scopeBtn.querySelector(".shwo-scope-label");
-      if (lbl) lbl.textContent = getScopeLabel(cleanScope);
+      const labelEl = scopeBtn.querySelector(".shwo-scope-label");
+      if (labelEl) labelEl.textContent = getScopeLabel(cleanScope);
     }
 
     const setTxt = (key, val, isNeg) => {
@@ -1636,8 +1657,8 @@
 
     return `
       <div class="shwo-redemp-block" data-redemp-block="${lower}">
-        <div class="shwo-block-head-bar ${isPg ? "is-pg" : "is-ruby"}">
-          <span class="shwo-block-brand-left">
+        <div class="shwo-block-head-row">
+          <span class="shwo-compact-brand-badge ${isPg ? "is-pg" : "is-ruby"}">
             <span>${esc(labelText)}</span>
             ${isPg ? renderGoldBarSvg("sm") : renderRubyGemSvg("sm")}
           </span>
@@ -1674,6 +1695,10 @@
           <span class="shwo-row-lbl">လဲ</span>
           <span class="shwo-row-right-controls">
             <input type="number" step="any" inputmode="decimal" class="shwo-row-in" data-redemp-field="redemp${sideKey}Exchange" value="${esc(exchangeVal)}" placeholder="0" aria-label="${esc(labelText)} Redemption Exchange">
+          </span>
+        </div>
+        <div class="shwo-stepper-below-row">
+          <span class="shwo-stepper-below-pair">
             <button type="button" class="shwo-step-btn" data-redemp-side="${lower}" data-redemp-step="-1" aria-label="Subtract 1">−</button>
             <button type="button" class="shwo-step-btn" data-redemp-side="${lower}" data-redemp-step="1" aria-label="Add 1">+</button>
           </span>
@@ -1695,8 +1720,8 @@
 
     return `
       <div class="shwo-foc-block" data-foc-block="${lower}">
-        <div class="shwo-block-head-bar ${isPg ? "is-pg" : "is-ruby"}">
-          <span class="shwo-block-brand-left">
+        <div class="shwo-block-head-row">
+          <span class="shwo-compact-brand-badge ${isPg ? "is-pg" : "is-ruby"}">
             <span>${esc(labelText)}</span>
             ${isPg ? renderGoldBarSvg("sm") : renderRubyGemSvg("sm")}
           </span>
@@ -1740,6 +1765,10 @@
           <span class="shwo-row-lbl">ပေး</span>
           <span class="shwo-row-right-controls">
             <input type="number" step="any" inputmode="decimal" class="shwo-row-in" data-foc-field="foc${sideKey}Given" value="${esc(givenVal)}" placeholder="0" aria-label="${esc(labelText)} FOC Given">
+          </span>
+        </div>
+        <div class="shwo-stepper-below-row">
+          <span class="shwo-stepper-below-pair">
             <button type="button" class="shwo-step-btn" data-foc-side="${lower}" data-foc-step="-1" aria-label="Subtract 1">−</button>
             <button type="button" class="shwo-step-btn" data-foc-side="${lower}" data-foc-step="1" aria-label="Add 1">+</button>
           </span>
