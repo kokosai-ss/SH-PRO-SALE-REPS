@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet Stock & History (v3.7 Modular) */
+/* SH Sales Rep Pro — Way & Outlet Stock & History (v3.7 Modular + 3D Neon UI) */
 (function () {
   "use strict";
 
@@ -112,6 +112,48 @@
     const style = document.createElement("style");
     style.id = "shwoStockResultBoxStyle";
     style.textContent = `
+      /* 3D Neon Shell for Stock Tracker */
+      #shWayOutletView .shwo-stock-box.shwo-3d-stock-box {
+        position: relative;
+        background: linear-gradient(168deg, rgba(16, 54, 102, 0.97) 0%, rgba(9, 25, 50, 0.98) 42%, rgba(4, 12, 24, 0.99) 100%) !important;
+        border: 2px solid rgba(56, 189, 248, 0.78) !important;
+        border-radius: 18px !important;
+        padding: 12px !important;
+        box-shadow:
+          0 0 18px rgba(56, 189, 248, 0.24),
+          0 8px 18px rgba(0, 0, 0, 0.5),
+          inset 0 2px 3px rgba(186, 230, 253, 0.34),
+          inset 0 -3px 6px rgba(0, 0, 0, 0.55) !important;
+      }
+      #shWayOutletView .shwo-3d-stock-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 10px;
+        margin-bottom: 12px;
+        border-radius: 13px;
+        background: linear-gradient(180deg, rgba(56, 189, 248, 0.22) 0%, rgba(14, 116, 144, 0.2) 100%);
+        border: 1px solid rgba(125, 211, 252, 0.45);
+        box-shadow:
+          inset 0 1px 1px rgba(255, 255, 255, 0.24),
+          0 3px 8px rgba(0, 0, 0, 0.32);
+      }
+      #shWayOutletView .shwo-3d-stock-title {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 900;
+        letter-spacing: 0.5px;
+        color: #fff4b8;
+        text-shadow: 0 2px 3px rgba(0, 0, 0, 0.85), 0 0 10px rgba(250, 204, 21, 0.3);
+      }
+      #shWayOutletView .shwo-3d-stock-sub {
+        margin-top: 2px;
+        font-size: 11px;
+        font-weight: 600;
+        color: #bae6fd;
+      }
+
       #shWayOutletView .shwo-stock-head-right {
         display: flex;
         flex-direction: column;
@@ -125,78 +167,186 @@
         justify-content: center;
         gap: 5px;
         min-height: 28px;
-        padding: 3px 10px;
+        padding: 3px 11px;
         border-radius: 999px;
-        border: 1px solid rgba(56, 189, 248, 0.52);
-        background: rgba(14, 165, 233, 0.14);
-        color: #7dd3fc;
+        border: 1.5px solid rgba(125, 211, 252, 0.65);
+        background: linear-gradient(180deg, rgba(14, 165, 233, 0.28) 0%, rgba(3, 105, 161, 0.36) 100%);
+        color: #e0f2fe;
         font-size: 11px;
-        font-weight: 800;
-        letter-spacing: 0.3px;
+        font-weight: 900;
+        letter-spacing: 0.35px;
         cursor: pointer;
         white-space: nowrap;
-        box-shadow: 0 0 10px rgba(56, 189, 248, 0.16);
+        box-shadow:
+          0 0 12px rgba(56, 189, 248, 0.25),
+          inset 0 1px 1px rgba(255, 255, 255, 0.28);
       }
       #shWayOutletView .shwo-stock-saved-btn:active {
         transform: scale(0.97);
       }
 
+      /* 3D Embossed PG & RUBY Cards */
+      #shWayOutletView .shwo-3d-brand-card {
+        position: relative;
+        border-radius: 17px !important;
+        padding: 11px !important;
+        overflow: hidden;
+      }
+      #shWayOutletView .shwo-3d-brand-card.tone-pg {
+        background: linear-gradient(168deg, rgba(72, 46, 8, 0.97) 0%, rgba(20, 23, 38, 0.98) 40%, rgba(5, 13, 27, 0.99) 100%) !important;
+        border: 2px solid rgba(253, 224, 71, 0.86) !important;
+        box-shadow:
+          0 0 18px rgba(250, 204, 21, 0.28),
+          0 8px 18px rgba(0, 0, 0, 0.5),
+          inset 0 2px 3px rgba(255, 248, 190, 0.42),
+          inset 0 -3px 6px rgba(0, 0, 0, 0.55) !important;
+      }
+      #shWayOutletView .shwo-3d-brand-card.tone-ruby {
+        background: linear-gradient(168deg, rgba(98, 15, 48, 0.97) 0%, rgba(24, 15, 36, 0.98) 40%, rgba(5, 13, 27, 0.99) 100%) !important;
+        border: 2px solid rgba(251, 113, 133, 0.88) !important;
+        box-shadow:
+          0 0 18px rgba(244, 63, 94, 0.32),
+          0 8px 18px rgba(0, 0, 0, 0.5),
+          inset 0 2px 3px rgba(255, 228, 230, 0.4),
+          inset 0 -3px 6px rgba(0, 0, 0, 0.55) !important;
+      }
+      #shWayOutletView .shwo-3d-brand-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 6px 8px;
+        margin-bottom: 8px;
+        border-radius: 12px;
+      }
+      #shWayOutletView .tone-pg .shwo-3d-brand-banner {
+        background: linear-gradient(180deg, rgba(253, 224, 71, 0.26) 0%, rgba(180, 83, 9, 0.24) 100%);
+        border: 1px solid rgba(253, 224, 71, 0.52);
+        box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.3), 0 2px 6px rgba(0, 0, 0, 0.3);
+      }
+      #shWayOutletView .tone-ruby .shwo-3d-brand-banner {
+        background: linear-gradient(180deg, rgba(251, 113, 133, 0.28) 0%, rgba(136, 19, 55, 0.28) 100%);
+        border: 1px solid rgba(253, 164, 175, 0.56);
+        box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.28), 0 2px 6px rgba(0, 0, 0, 0.3);
+      }
+      #shWayOutletView .shwo-3d-brand-title-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        flex-shrink: 0;
+      }
+      #shWayOutletView .shwo-3d-brand-name {
+        font-size: 14px;
+        font-weight: 900;
+        letter-spacing: 0.6px;
+      }
+      #shWayOutletView .tone-pg .shwo-3d-brand-name {
+        color: #fef08a;
+        text-shadow: 0 2px 3px rgba(0, 0, 0, 0.85), 0 0 10px rgba(250, 204, 21, 0.38);
+      }
+      #shWayOutletView .tone-ruby .shwo-3d-brand-name {
+        color: #fecdd3;
+        text-shadow: 0 2px 3px rgba(0, 0, 0, 0.85), 0 0 10px rgba(251, 113, 133, 0.42);
+      }
+
       #shWayOutletView .shwo-box-inline {
         display: grid;
-        grid-template-columns: repeat(2, 74px);
-        gap: 8px;
+        grid-template-columns: repeat(2, 60px);
+        gap: 5px;
         align-items: center;
       }
       #shWayOutletView .shwo-box-input {
         width: 100% !important;
         min-width: 0 !important;
-        height: 38px !important;
-        padding: 4px 6px !important;
-        font-size: 14px !important;
-        font-weight: 800 !important;
+        height: 34px !important;
+        padding: 3px 4px !important;
+        font-size: 13px !important;
+        font-weight: 900 !important;
         text-align: center !important;
+        border-radius: 8px !important;
+        background: linear-gradient(180deg, rgba(2, 9, 20, 0.96) 0%, rgba(6, 20, 38, 0.92) 100%) !important;
+        color: #ffffff !important;
+        box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.65) !important;
       }
+      #shWayOutletView .tone-pg .shwo-box-input {
+        border: 1px solid rgba(250, 204, 21, 0.48) !important;
+      }
+      #shWayOutletView .tone-pg .shwo-box-input:focus {
+        border-color: #facc15 !important;
+        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55), 0 0 10px rgba(250, 204, 21, 0.3) !important;
+      }
+      #shWayOutletView .tone-ruby .shwo-box-input {
+        border: 1px solid rgba(251, 113, 133, 0.48) !important;
+      }
+      #shWayOutletView .tone-ruby .shwo-box-input:focus {
+        border-color: #fb7185 !important;
+        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55), 0 0 10px rgba(244, 63, 94, 0.3) !important;
+      }
+
       #shWayOutletView .shwo-brand-metric-row {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
+        gap: 8px;
         margin-top: 8px;
+        padding: 4px 6px;
+        border-radius: 10px;
+        background: rgba(2, 11, 24, 0.52);
+        border: 1px solid rgba(148, 163, 184, 0.16);
       }
       #shWayOutletView .shwo-brand-metric-lbl {
-        font-size: 13px;
-        font-weight: 700;
+        font-size: 12.5px;
+        font-weight: 800;
+        color: #e2e8f0;
         flex-shrink: 0;
       }
       #shWayOutletView .shwo-brand-span-box {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 156px;
-        max-width: 58vw;
-        min-height: 36px;
+        min-width: 92px;
+        max-width: 58%;
+        min-height: 34px;
         padding: 4px 10px;
         border-radius: 9px;
-        background: rgba(2, 12, 26, 0.78);
-        border: 1px solid rgba(148, 163, 184, 0.35);
-        font-size: 15px;
+        background: linear-gradient(180deg, rgba(7, 24, 48, 0.92) 0%, rgba(2, 10, 22, 0.98) 100%);
+        border: 1.5px solid rgba(125, 211, 252, 0.42);
+        color: #f8fafc;
+        font-size: 14.5px;
         font-weight: 900;
         text-align: center;
+        box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.14), 0 2px 6px rgba(0, 0, 0, 0.35);
         user-select: none;
         -webkit-user-select: none;
       }
+      #shWayOutletView .shwo-brand-span-box.val-pg {
+        border-color: rgba(253, 224, 71, 0.65);
+        color: #fde047;
+        text-shadow: 0 0 8px rgba(250, 204, 21, 0.25);
+      }
+      #shWayOutletView .shwo-brand-span-box.val-ruby {
+        border-color: rgba(251, 113, 133, 0.65);
+        color: #fda4af;
+        text-shadow: 0 0 8px rgba(251, 113, 133, 0.25);
+      }
+      #shWayOutletView .shwo-brand-span-box.val-rem {
+        border-color: rgba(52, 211, 153, 0.65);
+        color: #6ee7b7;
+        background: linear-gradient(180deg, rgba(6, 78, 59, 0.55) 0%, rgba(3, 26, 22, 0.96) 100%);
+        text-shadow: 0 0 8px rgba(52, 211, 153, 0.25);
+      }
       #shWayOutletView .shwo-brand-span-box.is-negative {
-        border-color: rgba(244, 63, 94, 0.75) !important;
-        background: rgba(76, 10, 28, 0.72) !important;
-        color: #f43f5e !important;
+        border-color: rgba(244, 63, 94, 0.85) !important;
+        background: linear-gradient(180deg, rgba(136, 19, 55, 0.65) 0%, rgba(56, 6, 20, 0.96) 100%) !important;
+        color: #fda4af !important;
       }
 
-      /* Collapsible Launcher Cards (Backup / Restore style) */
+      /* 3D Collapsible Launcher Cards */
       #shWayOutletView .shwo-launcher-stack {
         display: flex;
         flex-direction: column;
         gap: 10px;
-        margin-top: 10px;
+        margin-top: 12px;
       }
       #shWayOutletView .shwo-launcher-card {
         display: flex;
@@ -214,14 +364,20 @@
         transform: scale(0.985);
       }
       #shWayOutletView .shwo-launcher-card.is-redemp {
-        background: linear-gradient(135deg, rgba(46, 16, 101, 0.78), rgba(24, 11, 54, 0.88));
-        border: 1.5px solid rgba(192, 132, 252, 0.62);
-        box-shadow: 0 0 18px rgba(168, 85, 247, 0.18);
+        background: linear-gradient(168deg, rgba(76, 29, 149, 0.85) 0%, rgba(30, 12, 68, 0.95) 55%, rgba(12, 5, 28, 0.99) 100%);
+        border: 2px solid rgba(192, 132, 252, 0.78);
+        box-shadow:
+          0 0 16px rgba(168, 85, 247, 0.24),
+          0 6px 14px rgba(0, 0, 0, 0.45),
+          inset 0 1.5px 2px rgba(243, 232, 255, 0.35);
       }
       #shWayOutletView .shwo-launcher-card.is-foc {
-        background: linear-gradient(135deg, rgba(6, 78, 59, 0.76), rgba(6, 36, 28, 0.9));
-        border: 1.5px solid rgba(52, 211, 153, 0.62);
-        box-shadow: 0 0 18px rgba(16, 185, 129, 0.18);
+        background: linear-gradient(168deg, rgba(6, 95, 70, 0.85) 0%, rgba(6, 44, 34, 0.95) 55%, rgba(3, 18, 15, 0.99) 100%);
+        border: 2px solid rgba(52, 211, 153, 0.78);
+        box-shadow:
+          0 0 16px rgba(16, 185, 129, 0.24),
+          0 6px 14px rgba(0, 0, 0, 0.45),
+          inset 0 1.5px 2px rgba(209, 250, 229, 0.35);
       }
       #shWayOutletView .shwo-launcher-left {
         display: flex;
@@ -235,20 +391,21 @@
         justify-content: center;
         width: 40px;
         height: 40px;
-        border-radius: 11px;
+        border-radius: 12px;
         font-size: 16px;
         font-weight: 900;
         flex-shrink: 0;
+        box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.28), 0 3px 8px rgba(0, 0, 0, 0.35);
       }
       #shWayOutletView .shwo-launcher-card.is-redemp .shwo-launcher-icon {
-        background: rgba(168, 85, 247, 0.22);
-        border: 1px solid rgba(216, 180, 254, 0.45);
-        color: #e9d5ff;
+        background: rgba(168, 85, 247, 0.28);
+        border: 1px solid rgba(216, 180, 254, 0.55);
+        color: #f3e8ff;
       }
       #shWayOutletView .shwo-launcher-card.is-foc .shwo-launcher-icon {
-        background: rgba(16, 185, 129, 0.22);
-        border: 1px solid rgba(110, 231, 183, 0.45);
-        color: #a7f3d0;
+        background: rgba(16, 185, 129, 0.28);
+        border: 1px solid rgba(110, 231, 183, 0.55);
+        color: #d1fae5;
       }
       #shWayOutletView .shwo-launcher-title {
         display: block;
@@ -299,14 +456,14 @@
         gap: 8px;
         margin-top: 8px;
         padding: 4px;
-        border-radius: 10px;
-        background: rgba(2, 12, 26, 0.65);
+        border-radius: 11px;
+        background: rgba(2, 12, 26, 0.72);
       }
       #shWayOutletView .shwo-subcard-tabs.tone-redemp-tabs {
-        border: 1px solid rgba(192, 132, 252, 0.28);
+        border: 1px solid rgba(192, 132, 252, 0.35);
       }
       #shWayOutletView .shwo-subcard-tabs.tone-foc-tabs {
-        border: 1px solid rgba(52, 211, 153, 0.28);
+        border: 1px solid rgba(52, 211, 153, 0.35);
       }
       #shWayOutletView .shwo-subcard-tab {
         height: 34px;
@@ -322,26 +479,26 @@
       }
       #shWayOutletView .shwo-subcard-tab.is-active[data-redemp-tab="pg"],
       #shWayOutletView .shwo-subcard-tab.is-active[data-foc-tab="pg"] {
-        background: rgba(234, 179, 8, 0.18);
-        border-color: rgba(250, 204, 21, 0.65);
+        background: rgba(234, 179, 8, 0.22);
+        border-color: rgba(250, 204, 21, 0.72);
         color: #fde047;
-        box-shadow: 0 0 10px rgba(250, 204, 21, 0.16);
+        box-shadow: 0 0 10px rgba(250, 204, 21, 0.18);
       }
       #shWayOutletView .shwo-subcard-tab.is-active[data-redemp-tab="ruby"],
       #shWayOutletView .shwo-subcard-tab.is-active[data-foc-tab="ruby"] {
-        background: rgba(244, 63, 94, 0.2);
-        border-color: rgba(251, 113, 133, 0.68);
+        background: rgba(244, 63, 94, 0.24);
+        border-color: rgba(251, 113, 133, 0.75);
         color: #fda4af;
-        box-shadow: 0 0 10px rgba(244, 63, 94, 0.18);
+        box-shadow: 0 0 10px rgba(244, 63, 94, 0.2);
       }
 
       /* Pack Redemption Styles */
       #shWayOutletView .shwo-redemp-pane {
         margin-top: 10px;
         padding: 10px;
-        border-radius: 11px;
-        background: rgba(15, 7, 28, 0.52);
-        border: 1px solid rgba(192, 132, 252, 0.32);
+        border-radius: 12px;
+        background: rgba(15, 7, 28, 0.58);
+        border: 1px solid rgba(192, 132, 252, 0.36);
       }
       #shWayOutletView .shwo-redemp-top-row {
         display: grid;
@@ -376,8 +533,8 @@
         height: 20px;
         padding: 0 7px;
         border-radius: 999px;
-        border: 1px solid rgba(192, 132, 252, 0.48);
-        background: rgba(168, 85, 247, 0.16);
+        border: 1px solid rgba(192, 132, 252, 0.5);
+        background: rgba(168, 85, 247, 0.18);
         color: #f3e8ff;
         font-size: 10px;
         font-weight: 800;
@@ -421,8 +578,8 @@
         justify-content: center;
         height: 40px;
         border-radius: 9px;
-        background: rgba(2, 12, 26, 0.8);
-        border: 1px solid rgba(192, 132, 252, 0.52);
+        background: rgba(2, 12, 26, 0.84);
+        border: 1px solid rgba(192, 132, 252, 0.56);
         color: #f3e8ff;
         font-size: 15px;
         font-weight: 900;
@@ -440,8 +597,8 @@
         width: 44px;
         height: 40px;
         border-radius: 10px;
-        border: 1px solid rgba(192, 132, 252, 0.65);
-        background: rgba(168, 85, 247, 0.24);
+        border: 1px solid rgba(192, 132, 252, 0.68);
+        background: rgba(168, 85, 247, 0.26);
         color: #f5d0fe;
         font-size: 20px;
         font-weight: 900;
@@ -455,7 +612,7 @@
       }
       #shWayOutletView .shwo-step-btn:active {
         transform: scale(0.95);
-        background: rgba(168, 85, 247, 0.42);
+        background: rgba(168, 85, 247, 0.44);
       }
       #shWayOutletView .shwo-redemp-rem-wrap {
         margin-top: 10px;
@@ -467,25 +624,25 @@
         width: 100%;
         height: 40px;
         border-radius: 9px;
-        border: 1px solid rgba(192, 132, 252, 0.72);
-        background: rgba(88, 28, 135, 0.38);
+        border: 1.5px solid rgba(192, 132, 252, 0.76);
+        background: rgba(88, 28, 135, 0.42);
         color: #f3e8ff;
         font-size: 16px;
         font-weight: 900;
       }
       #shWayOutletView .shwo-redemp-rem-box.is-negative {
-        border-color: rgba(244, 63, 94, 0.75) !important;
-        background: rgba(76, 10, 28, 0.72) !important;
+        border-color: rgba(244, 63, 94, 0.78) !important;
+        background: rgba(76, 10, 28, 0.74) !important;
         color: #f43f5e !important;
       }
 
-      /* FOC Styles (Emerald Theme + ပုံး & တောင့် always visible + optional ဘူး) */
+      /* FOC Styles */
       #shWayOutletView .shwo-foc-pane {
         margin-top: 10px;
         padding: 10px;
-        border-radius: 11px;
-        background: rgba(6, 28, 22, 0.54);
-        border: 1px solid rgba(52, 211, 153, 0.32);
+        border-radius: 12px;
+        background: rgba(6, 28, 22, 0.6);
+        border: 1px solid rgba(52, 211, 153, 0.36);
       }
       #shWayOutletView .shwo-foc-taken-grid {
         display: grid;
@@ -519,8 +676,8 @@
         height: 19px;
         padding: 0 6px;
         border-radius: 999px;
-        border: 1px solid rgba(52, 211, 153, 0.48);
-        background: rgba(16, 185, 129, 0.16);
+        border: 1px solid rgba(52, 211, 153, 0.5);
+        background: rgba(16, 185, 129, 0.18);
         color: #a7f3d0;
         font-size: 10px;
         font-weight: 800;
@@ -565,8 +722,8 @@
         margin-top: 8px;
         padding: 6px 9px;
         border-radius: 9px;
-        background: rgba(2, 12, 26, 0.55);
-        border: 1px solid rgba(52, 211, 153, 0.24);
+        background: rgba(2, 12, 26, 0.6);
+        border: 1px solid rgba(52, 211, 153, 0.28);
         font-size: 11.5px;
         font-weight: 700;
         color: #a7f3d0;
@@ -584,8 +741,8 @@
         width: 44px;
         height: 38px;
         border-radius: 10px;
-        border: 1px solid rgba(52, 211, 153, 0.62);
-        background: rgba(16, 185, 129, 0.22);
+        border: 1px solid rgba(52, 211, 153, 0.65);
+        background: rgba(16, 185, 129, 0.24);
         color: #a7f3d0;
         font-size: 20px;
         font-weight: 900;
@@ -599,7 +756,7 @@
       }
       #shWayOutletView .shwo-foc-step-btn:active {
         transform: scale(0.95);
-        background: rgba(16, 185, 129, 0.4);
+        background: rgba(16, 185, 129, 0.42);
       }
       #shWayOutletView .shwo-foc-rem-wrap {
         margin-top: 10px;
@@ -611,15 +768,15 @@
         width: 100%;
         height: 40px;
         border-radius: 9px;
-        border: 1px solid rgba(52, 211, 153, 0.72);
-        background: rgba(6, 95, 70, 0.42);
+        border: 1.5px solid rgba(52, 211, 153, 0.76);
+        background: rgba(6, 95, 70, 0.45);
         color: #a7f3d0;
         font-size: 16px;
         font-weight: 900;
       }
       #shWayOutletView .shwo-foc-rem-box.is-negative {
-        border-color: rgba(244, 63, 94, 0.75) !important;
-        background: rgba(76, 10, 28, 0.72) !important;
+        border-color: rgba(244, 63, 94, 0.78) !important;
+        background: rgba(76, 10, 28, 0.74) !important;
         color: #f43f5e !important;
       }
 
@@ -628,16 +785,16 @@
         margin-top: 9px;
         padding: 7px 9px;
         border-radius: 9px;
-        background: rgba(2, 12, 26, 0.58);
+        background: rgba(2, 12, 26, 0.62);
         display: flex;
         flex-direction: column;
         gap: 6px;
       }
       #shWayOutletView .shwo-summary-strip.tone-redemp-strip {
-        border: 1px solid rgba(192, 132, 252, 0.28);
+        border: 1px solid rgba(192, 132, 252, 0.3);
       }
       #shWayOutletView .shwo-summary-strip.tone-foc-strip {
-        border: 1px solid rgba(52, 211, 153, 0.28);
+        border: 1px solid rgba(52, 211, 153, 0.3);
       }
       #shWayOutletView .shwo-summary-line {
         display: flex;
@@ -664,25 +821,21 @@
         font-weight: 800;
         font-variant-numeric: tabular-nums;
       }
-      /* ယူ = Sky Blue / Cyan */
       #shWayOutletView .shwo-sum-pill.is-taken {
         background: rgba(14, 165, 233, 0.16);
         border: 1px solid rgba(56, 189, 248, 0.45);
         color: #bae6fd;
       }
-      /* လဲ / ပေး = Amber / Gold */
       #shWayOutletView .shwo-sum-pill.is-action {
         background: rgba(245, 158, 11, 0.16);
         border: 1px solid rgba(251, 191, 36, 0.45);
         color: #fde68a;
       }
-      /* Redemption ကျန် = Purple */
       #shWayOutletView .shwo-sum-pill.is-rem-redemp {
         background: rgba(88, 28, 135, 0.45);
         border: 1px solid rgba(192, 132, 252, 0.55);
         color: #f3e8ff;
       }
-      /* FOC ကျန် = Emerald Green */
       #shWayOutletView .shwo-sum-pill.is-rem-foc {
         background: rgba(16, 185, 129, 0.24);
         border: 1px solid rgba(52, 211, 153, 0.62);
@@ -694,7 +847,7 @@
         color: #fda4af !important;
       }
 
-      /* Stock Saved Drawer / Modal (Sales-style) */
+      /* Stock Saved Drawer / Modal */
       #shwoStockSavedModal .shwo-saved-list-card {
         border: 1px solid rgba(56, 189, 248, 0.24);
         border-radius: 12px;
@@ -708,7 +861,7 @@
         margin-bottom: 6px;
         font-weight: 700;
       }
-      #shwoStockSavedModal .shwo-saved-line {
+      #shWayOutletView .shwo-saved-line {
         font-size: 12.5px;
         font-weight: 700;
         margin-top: 3px;
@@ -759,8 +912,56 @@
         background: rgba(255, 216, 77, 0.06);
         border-radius: 0 6px 6px 0;
       }
+
+      @media (max-width: 375px) {
+        #shWayOutletView .shwo-box-inline {
+          grid-template-columns: repeat(2, 52px);
+          gap: 4px;
+        }
+        #shWayOutletView .shwo-3d-brand-name {
+          font-size: 12.5px;
+        }
+        #shWayOutletView .shwo-brand-span-box {
+          min-width: 78px;
+          font-size: 13px;
+          padding: 4px 7px;
+        }
+      }
     `;
     document.head.appendChild(style);
+  }
+
+  function renderGoldBarSvg() {
+    return `
+      <svg viewBox="0 0 32 24" width="22" height="17" fill="none" aria-hidden="true" style="flex-shrink:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.7));">
+        <polygon points="5,17 10,7 24,7 29,17" fill="url(#stPgBar)" stroke="#5c2b00" stroke-width="1.3" stroke-linejoin="round"/>
+        <polygon points="10,7 24,7 22,12 12,12" fill="#fff9c4" opacity="0.8"/>
+        <rect x="4" y="17" width="26" height="3" rx="1.3" fill="#92400e"/>
+        <defs>
+          <linearGradient id="stPgBar" x1="5" y1="7" x2="29" y2="18" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#fef9c3"/>
+            <stop offset="50%" stop-color="#facc15"/>
+            <stop offset="100%" stop-color="#ca8a04"/>
+          </linearGradient>
+        </defs>
+      </svg>
+    `;
+  }
+
+  function renderRubyGemSvg() {
+    return `
+      <svg viewBox="0 0 32 24" width="22" height="17" fill="none" aria-hidden="true" style="flex-shrink:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.7));">
+        <polygon points="9,4 23,4 29,10.5 16,22 3,10.5" fill="url(#stRbGem)" stroke="#ffe4e6" stroke-width="1.3" stroke-linejoin="round"/>
+        <polyline points="3,10.5 29,10.5" stroke="#fecdd3" stroke-width="1" opacity="0.85"/>
+        <defs>
+          <linearGradient id="stRbGem" x1="3" y1="4" x2="29" y2="22" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#fda4af"/>
+            <stop offset="50%" stop-color="#e11d48"/>
+            <stop offset="100%" stop-color="#881337"/>
+          </linearGradient>
+        </defs>
+      </svg>
+    `;
   }
 
   function getScopeLabel(scopeVal) {
@@ -1168,7 +1369,6 @@
     panel.addEventListener("change", syncFromInput);
 
     panel.addEventListener("click", ev => {
-      // Toggle Pack Redemption Collapsible Card (preserves all values)
       const toggleRedemp = ev.target.closest("[data-toggle-launcher='redemp']");
       if (toggleRedemp) {
         launcherOpenState.redemp = !launcherOpenState.redemp;
@@ -1179,7 +1379,6 @@
         return;
       }
 
-      // Toggle FOC Collapsible Card (preserves all values)
       const toggleFoc = ev.target.closest("[data-toggle-launcher='foc']");
       if (toggleFoc) {
         launcherOpenState.foc = !launcherOpenState.foc;
@@ -1190,7 +1389,6 @@
         return;
       }
 
-      // Redemption Tab Switch
       const rTabBtn = ev.target.closest("[data-redemp-tab]");
       if (rTabBtn) {
         const nextTab = rTabBtn.dataset.redempTab === "ruby" ? "ruby" : "pg";
@@ -1202,7 +1400,6 @@
         return;
       }
 
-      // FOC Tab Switch
       const fTabBtn = ev.target.closest("[data-foc-tab]");
       if (fTabBtn) {
         const nextTab = fTabBtn.dataset.focTab === "ruby" ? "ruby" : "pg";
@@ -1214,7 +1411,6 @@
         return;
       }
 
-      // Redemption Pack Toggle (preserves/clears pack field cleanly without losing other values)
       const rShowPackBtn = ev.target.closest("[data-redemp-show-pack]");
       if (rShowPackBtn) {
         const sideLower = rShowPackBtn.dataset.redempShowPack === "ruby" ? "ruby" : "pg";
@@ -1244,7 +1440,6 @@
         return;
       }
 
-      // FOC Pack Toggle
       const fShowPackBtn = ev.target.closest("[data-foc-show-pack]");
       if (fShowPackBtn) {
         const sideLower = fShowPackBtn.dataset.focShowPack === "ruby" ? "ruby" : "pg";
@@ -1274,7 +1469,6 @@
         return;
       }
 
-      // Redemption Stepper
       const rStepBtn = ev.target.closest("[data-redemp-step]");
       if (rStepBtn) {
         const side = rStepBtn.dataset.redempSide === "ruby" ? "Ruby" : "Pg";
@@ -1295,7 +1489,6 @@
         return;
       }
 
-      // FOC Stepper
       const fStepBtn = ev.target.closest("[data-foc-step]");
       if (fStepBtn) {
         const side = fStepBtn.dataset.focSide === "ruby" ? "Ruby" : "Pg";
@@ -1616,11 +1809,11 @@
     }, 0);
 
     return `
-      <section class="shwo-stock-box" id="shwoLiveStockTracker">
-        <div class="shwo-stock-head">
+      <section class="shwo-stock-box shwo-3d-stock-box" id="shwoLiveStockTracker">
+        <div class="shwo-3d-stock-head">
           <div style="min-width:0;">
-            <h4 class="shwo-stock-title">📦 LIVE STOCK TRACKER</h4>
-            <div class="shwo-stock-sub">ဆိုင်ဘက်မှ ရောင်း/ဖျက်တိုင်း အော်တို ချိတ်ဆက်တွက်ပေးသည်</div>
+            <h4 class="shwo-3d-stock-title">📦 LIVE STOCK TRACKER</h4>
+            <div class="shwo-3d-stock-sub">ဆိုင်ဘက်မှ ရောင်း/ဖျက်တိုင်း အော်တို ချိတ်ဆက်တွက်ပေးသည်</div>
           </div>
           <div class="shwo-stock-head-right">
             <button type="button" class="shwo-stock-scope-btn" id="shwoStockScopeBtn" data-stock-scope-value="${esc(activeScope)}" aria-label="Stock Way Scope">
@@ -1632,10 +1825,13 @@
         </div>
 
         <div class="shwo-stock-grid">
-          <!-- PG Card -->
-          <div class="shwo-stock-card tone-pg">
-            <div class="shwo-stock-top-bar">
-              <span class="shwo-stock-badge badge-pg">PG</span>
+          <!-- PG 3D Gold Card -->
+          <div class="shwo-stock-card shwo-3d-brand-card tone-pg">
+            <div class="shwo-3d-brand-banner">
+              <span class="shwo-3d-brand-title-wrap">
+                ${renderGoldBarSvg()}
+                <span class="shwo-3d-brand-name">PG</span>
+              </span>
               <span class="shwo-box-inline">
                 <input type="number" step="any" inputmode="decimal" class="shwo-box-input" data-stock-boxes="pg" value="${esc(stock.pgBoxes)}" placeholder="ပုံး" aria-label="PG Boxes">
                 <input type="number" step="any" inputmode="decimal" class="shwo-box-input" data-stock-cartons="pg" value="${esc(stock.pgCartons)}" placeholder="တောင့်" aria-label="PG Cartons">
@@ -1655,10 +1851,13 @@
             </div>
           </div>
 
-          <!-- Ruby Card -->
-          <div class="shwo-stock-card tone-ruby">
-            <div class="shwo-stock-top-bar">
-              <span class="shwo-stock-badge badge-ruby">RUBY</span>
+          <!-- Ruby 3D Gem Card -->
+          <div class="shwo-stock-card shwo-3d-brand-card tone-ruby">
+            <div class="shwo-3d-brand-banner">
+              <span class="shwo-3d-brand-title-wrap">
+                ${renderRubyGemSvg()}
+                <span class="shwo-3d-brand-name">RUBY</span>
+              </span>
               <span class="shwo-box-inline">
                 <input type="number" step="any" inputmode="decimal" class="shwo-box-input" data-stock-boxes="ruby" value="${esc(stock.rubyBoxes)}" placeholder="ပုံး" aria-label="Ruby Boxes">
                 <input type="number" step="any" inputmode="decimal" class="shwo-box-input" data-stock-cartons="ruby" value="${esc(stock.rubyCartons)}" placeholder="တောင့်" aria-label="Ruby Cartons">
