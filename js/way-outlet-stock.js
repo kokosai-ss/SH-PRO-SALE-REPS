@@ -67,41 +67,51 @@
       #shWayOutletView .shwo-box-inline {
         display: inline-flex;
         align-items: center;
-        gap: 4px;
+        gap: 6px;
         flex-wrap: nowrap;
       }
       #shWayOutletView .shwo-box-input {
-        width: 44px !important;
-        min-width: 0 !important;
-        padding: 2px 4px !important;
+        width: 60px !important;
+        min-width: 60px !important;
+        height: 36px !important;
+        padding: 4px 6px !important;
+        font-size: 14px !important;
+        font-weight: 800 !important;
         text-align: center !important;
       }
-      #shWayOutletView .shwo-taken-banner {
-        grid-column: 1 / -1;
+      #shWayOutletView .shwo-brand-metric-row {
         display: flex;
-        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 8px;
+      }
+      #shWayOutletView .shwo-brand-metric-lbl {
+        font-size: 13px;
+        font-weight: 700;
+        flex-shrink: 0;
+      }
+      #shWayOutletView .shwo-brand-span-box {
+        display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 100%;
-        min-height: 44px;
-        padding: 6px 10px;
-        border-radius: 10px;
-        background: rgba(2, 12, 26, 0.72);
-        border: 1px solid rgba(148, 163, 184, 0.28);
-        user-select: none;
-        -webkit-user-select: none;
-        pointer-events: none;
-      }
-      #shWayOutletView .shwo-taken-banner-lbl {
-        font-size: 11px;
-        opacity: 0.82;
-        margin-bottom: 2px;
-      }
-      #shWayOutletView .shwo-taken-banner-val {
-        font-size: 16px;
+        width: 156px;
+        max-width: 58vw;
+        min-height: 36px;
+        padding: 4px 10px;
+        border-radius: 9px;
+        background: rgba(2, 12, 26, 0.78);
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        font-size: 15px;
         font-weight: 900;
         text-align: center;
-        line-height: 1.15;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #shWayOutletView .shwo-brand-span-box.is-negative {
+        border-color: rgba(244, 63, 94, 0.75) !important;
+        background: rgba(76, 10, 28, 0.72) !important;
+        color: #f43f5e !important;
       }
       #shWayOutletView .shwo-stock-history-wrap {
         margin-top: 12px;
@@ -141,6 +151,11 @@
         border: 1px solid rgba(148, 163, 184, 0.22);
         background: rgba(2, 12, 26, 0.55);
         margin-bottom: 6px;
+      }
+      #shwoStockTabHistoryList .shwo-hist-brand-line {
+        display: block;
+        font-size: 11.5px;
+        margin-top: 2px;
       }
       #shWayOutletView .shwo-stock-hist-del {
         border: 1px solid rgba(244, 63, 94, 0.45);
@@ -316,7 +331,6 @@
     return { pgSold, rubySold };
   }
 
-  // 1 Box = 50 units, 1 Carton = 1 unit for both PG and Ruby
   function computeBrandTaken(boxesVal, cartonsVal, fallbackTakenVal) {
     const hasBoxes = String(boxesVal ?? "").trim() !== "";
     const hasCartons = String(cartonsVal ?? "").trim() !== "";
@@ -409,6 +423,34 @@
     setTxt("foc-ruby-rem", m.focRubyRemNum, m.focRubyRemNum < 0);
   }
 
+  function bindBrandBoxCartonLiveSync(panel) {
+    if (!panel || panel.dataset.brandBoxCartonBound === "1") return;
+    panel.dataset.brandBoxCartonBound = "1";
+
+    const syncFromInput = ev => {
+      const target = ev.target;
+      if (!target || !target.matches) return;
+      const boxBrand = target.dataset.stockBoxes;
+      const cartonBrand = target.dataset.stockCartons;
+      if (!boxBrand && !cartonBrand) return;
+
+      const stock = loadStockState();
+      if (boxBrand === "pg") stock.pgBoxes = target.value;
+      if (boxBrand === "ruby") stock.rubyBoxes = target.value;
+      if (cartonBrand === "pg") stock.pgCartons = target.value;
+      if (cartonBrand === "ruby") stock.rubyCartons = target.value;
+
+      const m = computeStockMetrics(ensureStructure(loadData()), stock);
+      stock.pgTaken = formatCleanNumber(m.pgTakenNum);
+      stock.rubyTaken = formatCleanNumber(m.rubyTakenNum);
+      saveStockState(stock);
+      refreshLiveStockCardDOM();
+    };
+
+    panel.addEventListener("input", syncFromInput);
+    panel.addEventListener("change", syncFromInput);
+  }
+
   function getSnapshotDayKey(item) {
     if (item && item.savedAtTs) {
       const d = new Date(item.savedAtTs);
@@ -457,9 +499,8 @@
             <div class="shwo-stock-hist-item">
               <div style="min-width:0;flex:1;">
                 <strong style="font-size:12px;color:#ffd84d;">${esc(item.savedAtLabel || formatReadableDateTime(item.savedAtTs))}</strong>
-                <small style="display:block;font-size:11.5px;margin-top:2px;color:#cbd5e1;">
-                  <span class="shwo-pg-yellow">${pgLine}</span> · <span class="shwo-ruby-red">${rubyLine}</span>
-                </small>
+                <span class="shwo-hist-brand-line shwo-pg-yellow">${pgLine}</span>
+                <span class="shwo-hist-brand-line shwo-ruby-red">${rubyLine}</span>
               </div>
               <button type="button" class="shwo-stock-hist-del" title="Delete" data-stock-hist-del="${esc(item.id)}">✕</button>
             </div>
@@ -515,7 +556,10 @@
 
     setTimeout(() => {
       const panel = document.getElementById("shwoLiveStockTracker");
-      if (panel) bindStockTabHistoryEvents(panel);
+      if (panel) {
+        bindBrandBoxCartonLiveSync(panel);
+        bindStockTabHistoryEvents(panel);
+      }
     }, 0);
 
     return `
@@ -532,7 +576,7 @@
         </div>
 
         <div class="shwo-stock-grid">
-          <!-- PG Card (Yellow) -->
+          <!-- PG Card -->
           <div class="shwo-stock-card tone-pg">
             <div class="shwo-stock-top-bar">
               <span class="shwo-stock-badge badge-pg">PG</span>
@@ -543,23 +587,21 @@
                 <span>တောင့်</span>
               </span>
             </div>
-            <div class="shwo-stock-metrics">
-              <div class="shwo-taken-banner">
-                <span class="shwo-taken-banner-lbl">ယူတာ</span>
-                <strong class="shwo-taken-banner-val" data-stock-out="pg-taken">${esc(formatCleanNumber(m.pgTakenNum))}</strong>
-              </div>
-              <div class="shwo-stock-col">
-                <span>အရောင်း</span>
-                <strong class="shwo-stock-val val-pg" data-stock-out="pg-sold">${esc(formatCleanNumber(m.pgSold))}</strong>
-              </div>
-              <div class="shwo-stock-col">
-                <span>ကျန်</span>
-                <strong class="shwo-stock-val val-rem ${m.pgRemNum < 0 ? "is-negative" : ""}" data-stock-out="pg-rem">${esc(formatCleanNumber(m.pgRemNum))}</strong>
-              </div>
+            <div class="shwo-brand-metric-row">
+              <span class="shwo-brand-metric-lbl">ယူတာ</span>
+              <span class="shwo-brand-span-box" data-stock-out="pg-taken">${esc(formatCleanNumber(m.pgTakenNum))}</span>
+            </div>
+            <div class="shwo-brand-metric-row">
+              <span class="shwo-brand-metric-lbl">အရောင်း</span>
+              <span class="shwo-brand-span-box val-pg" data-stock-out="pg-sold">${esc(formatCleanNumber(m.pgSold))}</span>
+            </div>
+            <div class="shwo-brand-metric-row">
+              <span class="shwo-brand-metric-lbl">ကျန်</span>
+              <span class="shwo-brand-span-box val-rem ${m.pgRemNum < 0 ? "is-negative" : ""}" data-stock-out="pg-rem">${esc(formatCleanNumber(m.pgRemNum))}</span>
             </div>
           </div>
 
-          <!-- Ruby Card (Red) -->
+          <!-- Ruby Card -->
           <div class="shwo-stock-card tone-ruby">
             <div class="shwo-stock-top-bar">
               <span class="shwo-stock-badge badge-ruby">RUBY</span>
@@ -570,19 +612,17 @@
                 <span>တောင့်</span>
               </span>
             </div>
-            <div class="shwo-stock-metrics">
-              <div class="shwo-taken-banner">
-                <span class="shwo-taken-banner-lbl">ယူတာ</span>
-                <strong class="shwo-taken-banner-val" data-stock-out="ruby-taken">${esc(formatCleanNumber(m.rubyTakenNum))}</strong>
-              </div>
-              <div class="shwo-stock-col">
-                <span>အရောင်း</span>
-                <strong class="shwo-stock-val val-ruby" data-stock-out="ruby-sold">${esc(formatCleanNumber(m.rubySold))}</strong>
-              </div>
-              <div class="shwo-stock-col">
-                <span>ကျန်</span>
-                <strong class="shwo-stock-val val-rem ${m.rubyRemNum < 0 ? "is-negative" : ""}" data-stock-out="ruby-rem">${esc(formatCleanNumber(m.rubyRemNum))}</strong>
-              </div>
+            <div class="shwo-brand-metric-row">
+              <span class="shwo-brand-metric-lbl">ယူတာ</span>
+              <span class="shwo-brand-span-box" data-stock-out="ruby-taken">${esc(formatCleanNumber(m.rubyTakenNum))}</span>
+            </div>
+            <div class="shwo-brand-metric-row">
+              <span class="shwo-brand-metric-lbl">အရောင်း</span>
+              <span class="shwo-brand-span-box val-ruby" data-stock-out="ruby-sold">${esc(formatCleanNumber(m.rubySold))}</span>
+            </div>
+            <div class="shwo-brand-metric-row">
+              <span class="shwo-brand-metric-lbl">ကျန်</span>
+              <span class="shwo-brand-span-box val-rem ${m.rubyRemNum < 0 ? "is-negative" : ""}" data-stock-out="ruby-rem">${esc(formatCleanNumber(m.rubyRemNum))}</span>
             </div>
           </div>
 
