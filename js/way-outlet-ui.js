@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet UI, Position Reorder & Forms (v3.8 Neon 3D Assets + Money Rollup) */
+/* SH Sales Rep Pro — Way & Outlet UI, Position Reorder & Forms (v3.9 Floating 3D Neon Pop-Out) */
 (function () {
   "use strict";
 
@@ -78,18 +78,31 @@
       </span>`;
   }
 
+  function renderOutletShopBoxHtml(areaCode, orderIndex) {
+    const isO = String(areaCode).toUpperCase() === "O";
+    const src = isO ? ASSETS_3D.shopO : ASSETS_3D.shopA;
+    const orderNum = Number(orderIndex) + 1;
+    const toneClass = isO ? "is-outlet-shop-o" : "is-outlet-shop-a";
+    return `
+      <div class="shwo-outlet-shop-box ${toneClass}" aria-label="Order ${orderNum}">
+        <span class="shwo-outlet-num-corner" style="${getNeonBadgeStyle(orderIndex)}">${orderNum}</span>
+        <img src="${esc(src)}" alt="${esc(areaCode)} Shop" class="shwo-outlet-shop-img" onerror="this.style.display='none';this.nextElementSibling.style.display='grid';">
+        <span class="shwo-outlet-shop-fallback" style="display:none;">${orderNum}</span>
+      </div>`;
+  }
+
   const NEON_BADGE_PALETTES = [
-    { bg: "rgba(34, 211, 238, 0.16)", border: "rgba(34, 211, 238, 0.72)", color: "#67e8f9", glow: "rgba(34, 211, 238, 0.28)" },
-    { bg: "rgba(250, 204, 21, 0.16)", border: "rgba(250, 204, 21, 0.72)", color: "#fde047", glow: "rgba(250, 204, 21, 0.28)" },
-    { bg: "rgba(52, 211, 153, 0.16)", border: "rgba(52, 211, 153, 0.72)", color: "#6ee7b7", glow: "rgba(52, 211, 153, 0.28)" },
-    { bg: "rgba(192, 132, 252, 0.16)", border: "rgba(192, 132, 252, 0.72)", color: "#d8b4fe", glow: "rgba(192, 132, 252, 0.28)" },
-    { bg: "rgba(251, 113, 133, 0.16)", border: "rgba(251, 113, 133, 0.72)", color: "#fda4af", glow: "rgba(251, 113, 133, 0.28)" },
-    { bg: "rgba(96, 165, 250, 0.16)", border: "rgba(96, 165, 250, 0.72)", color: "#93c5fd", glow: "rgba(96, 165, 250, 0.28)" }
+    { bg: "rgba(34, 211, 238, 0.18)", border: "rgba(34, 211, 238, 0.78)", color: "#67e8f9", glow: "rgba(34, 211, 238, 0.34)" },
+    { bg: "rgba(250, 204, 21, 0.18)", border: "rgba(250, 204, 21, 0.78)", color: "#fde047", glow: "rgba(250, 204, 21, 0.34)" },
+    { bg: "rgba(52, 211, 153, 0.18)", border: "rgba(52, 211, 153, 0.78)", color: "#6ee7b7", glow: "rgba(52, 211, 153, 0.34)" },
+    { bg: "rgba(192, 132, 252, 0.18)", border: "rgba(192, 132, 252, 0.78)", color: "#d8b4fe", glow: "rgba(192, 132, 252, 0.34)" },
+    { bg: "rgba(251, 113, 133, 0.18)", border: "rgba(251, 113, 133, 0.78)", color: "#fda4af", glow: "rgba(251, 113, 133, 0.34)" },
+    { bg: "rgba(96, 165, 250, 0.18)", border: "rgba(96, 165, 250, 0.78)", color: "#93c5fd", glow: "rgba(96, 165, 250, 0.34)" }
   ];
 
   function getNeonBadgeStyle(index) {
     const p = NEON_BADGE_PALETTES[Math.abs(Number(index) || 0) % NEON_BADGE_PALETTES.length];
-    return `background:${p.bg};border-color:${p.border};color:${p.color};box-shadow:0 0 10px ${p.glow},inset 0 1px 0 rgba(255,255,255,0.18);`;
+    return `background:${p.bg};border-color:${p.border};color:${p.color};box-shadow:0 0 12px ${p.glow},inset 0 1px 0 rgba(255,255,255,0.22);`;
   }
 
   function parseQtyNum(val) {
@@ -155,7 +168,7 @@
       backdrop.id = "shwoNeonModal";
       backdrop.className = "shwo-modal-backdrop";
       backdrop.innerHTML = `
-        <div class="shwo-modal-card">
+        <div class="shwo-modal-card shwo-3d-surface">
           <h4 class="shwo-modal-title">♛ ${esc(title)}</h4>
           <p class="shwo-modal-msg">${esc(message)}</p>
           <div class="shwo-modal-actions">
@@ -186,7 +199,7 @@
       backdrop.id = "shwoNeonModal";
       backdrop.className = "shwo-modal-backdrop";
       backdrop.innerHTML = `
-        <div class="shwo-modal-card">
+        <div class="shwo-modal-card shwo-3d-surface">
           <h4 class="shwo-modal-title">♛ ${esc(title)}</h4>
           <p class="shwo-modal-msg">${esc(message)}</p>
           <div class="shwo-modal-actions">
@@ -381,7 +394,7 @@
     backdrop.id = "shwoPositionModal";
     backdrop.className = "shwo-modal-backdrop";
     backdrop.innerHTML = `
-      <div class="shwo-modal-card" style="max-width:440px;width:94%;max-height:84vh;display:flex;flex-direction:column;">
+      <div class="shwo-modal-card shwo-3d-surface" style="max-width:440px;width:94%;max-height:84vh;display:flex;flex-direction:column;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
           <h4 class="shwo-modal-title" style="margin:0;">⇅ OUTLET နေရာရွှေ့ရန် (${outlets.length} ဆိုင်)</h4>
           <button type="button" class="shwo-icon-btn" data-close-pos-modal="1">✕</button>
@@ -509,7 +522,7 @@
     backdrop.id = "shwoAreaOrderModal";
     backdrop.className = "shwo-modal-backdrop";
     backdrop.innerHTML = `
-      <div class="shwo-modal-card" style="max-width:460px;width:95%;max-height:86vh;display:flex;flex-direction:column;">
+      <div class="shwo-modal-card shwo-3d-surface" style="max-width:460px;width:95%;max-height:86vh;display:flex;flex-direction:column;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
           <h4 class="shwo-modal-title" style="margin:0;">⇅ ${esc(way.name)} — AREA ORDER &amp; WAY MOVE</h4>
           <button type="button" class="shwo-icon-btn" data-close-area-order="1">✕</button>
@@ -589,55 +602,69 @@
     style.id = "shwo3dNeonPolishStyle";
     style.textContent = `
       @keyframes shwoFloatPin {
-        0%, 100% { transform: translateY(0px) scale(1.06); }
-        50% { transform: translateY(-7px) scale(1.1); }
+        0%, 100% { transform: translateY(0px) scale(1.08); }
+        50% { transform: translateY(-8px) scale(1.13); }
       }
       @keyframes shwoFloatShopO {
-        0%, 100% { transform: translateY(-4px) rotate(-2deg); }
-        50% { transform: translateY(-9px) rotate(-0.5deg); }
+        0%, 100% { transform: translateY(-3px) rotate(-1.8deg); }
+        50% { transform: translateY(-8px) rotate(-0.4deg); }
       }
       @keyframes shwoFloatShopA {
-        0%, 100% { transform: translateY(-4px) rotate(2deg); }
-        50% { transform: translateY(-9px) rotate(0.5deg); }
+        0%, 100% { transform: translateY(-3px) rotate(1.8deg); }
+        50% { transform: translateY(-8px) rotate(0.4deg); }
       }
 
-      /* Way List 1-Column Vertical Layout across both O and A */
+      /* Shared Deep 3D Extruded Surface */
+      #shWayOutletView .shwo-panel,
+      #shWayOutletView .shwo-3d-surface {
+        position: relative;
+        background:
+          radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.16), transparent 60%),
+          linear-gradient(175deg, rgba(11, 34, 64, 0.97) 0%, rgba(4, 14, 30, 0.99) 100%) !important;
+        border: 1px solid rgba(56, 189, 248, 0.45) !important;
+        border-bottom: 4px solid rgba(2, 132, 199, 0.72) !important;
+        box-shadow:
+          0 14px 26px rgba(0, 0, 0, 0.62),
+          0 0 18px rgba(56, 189, 248, 0.16),
+          inset 0 1.5px 0 rgba(186, 230, 253, 0.30) !important;
+      }
+
+      /* Way List Compact 3D Cards */
       #shWayOutletView .shwo-way-grid {
         display: grid !important;
         grid-template-columns: 1fr !important;
-        gap: 16px !important;
-        padding-top: 8px !important;
+        gap: 12px !important;
+        padding-top: 6px !important;
       }
 
-      /* Home Area Cards with Floating 3D Pop-out Assets */
+      /* Home Area Cards with Floating 3D Pop-out Pins */
       #shWayOutletView .shwo-home-panel {
-        position: relative;
         overflow: visible !important;
         background:
-          radial-gradient(circle at 50% 92%, rgba(14, 165, 233, 0.24), transparent 58%),
-          linear-gradient(180deg, rgba(8, 25, 50, 0.96) 0%, rgba(3, 11, 24, 0.99) 100%) !important;
+          radial-gradient(circle at 50% 92%, rgba(14, 165, 233, 0.25), transparent 58%),
+          linear-gradient(180deg, rgba(9, 28, 56, 0.97) 0%, rgba(3, 11, 24, 0.99) 100%) !important;
       }
       #shWayOutletView .shwo-home-panel .shwo-grid {
         display: grid !important;
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 12px !important;
-        padding-top: 12px !important;
+        padding-top: 16px !important;
       }
       #shWayOutletView .shwo-area-3d-card {
         display: flex !important;
         flex-direction: column !important;
         align-items: center !important;
         text-align: center !important;
-        gap: 5px !important;
+        gap: 4px !important;
         padding: 8px 10px 14px !important;
         border-radius: 18px !important;
         overflow: visible !important;
       }
       #shWayOutletView .shwo-pop3d-wrap {
         position: relative;
-        width: 78px;
-        height: 68px;
-        margin-top: -16px;
+        width: 84px;
+        height: 74px;
+        margin-top: -22px;
         display: inline-grid;
         place-items: center;
         pointer-events: none;
@@ -651,19 +678,17 @@
       }
       #shWayOutletView .shwo-pop3d-pin {
         animation: shwoFloatPin 3.2s ease-in-out infinite;
-        filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 14px rgba(56, 189, 248, 0.45));
+        filter: drop-shadow(0 14px 15px rgba(0, 0, 0, 0.78)) drop-shadow(0 0 15px rgba(56, 189, 248, 0.50));
       }
       #shWayOutletView .shwo-pop3d-wrap.is-pin-o .shwo-pop3d-pin {
-        filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 14px rgba(251, 146, 60, 0.55));
+        filter: drop-shadow(0 14px 15px rgba(0, 0, 0, 0.78)) drop-shadow(0 0 16px rgba(251, 146, 60, 0.62));
       }
-      #shWayOutletView .shwo-pop3d-fallback {
-        font-size: 32px;
-      }
+      #shWayOutletView .shwo-pop3d-fallback { font-size: 34px; }
       #shWayOutletView .shwo-area-3d-title {
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        font-size: 14px;
+        font-size: 14.5px;
         font-weight: 900;
         color: #f0f9ff;
       }
@@ -673,31 +698,33 @@
         font-weight: 900;
       }
 
-      /* Floating 3D Shop Assets on Way Cards */
+      /* Floating 3D Shop Assets on Way Cards (Compact Height) */
       #shWayOutletView .shwo-route-card-3d {
         display: flex !important;
         align-items: center !important;
         gap: 12px !important;
-        padding: 10px 28px 10px 10px !important;
+        padding: 9px 26px 9px 10px !important;
+        min-height: 82px !important;
         text-align: left !important;
         overflow: visible !important;
+        border-radius: 16px !important;
       }
       #shWayOutletView .shwo-pop3d-shop-wrap {
         position: relative;
-        width: 68px;
-        height: 58px;
-        flex: 0 0 68px;
+        width: 72px;
+        height: 62px;
+        flex: 0 0 72px;
         margin-left: -4px;
         display: inline-grid;
         place-items: center;
         pointer-events: none;
       }
       #shWayOutletView .shwo-pop3d-shop {
-        width: 112%;
-        height: 112%;
+        width: 114%;
+        height: 114%;
         object-fit: contain;
         mix-blend-mode: screen;
-        filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 12px rgba(56, 189, 248, 0.45));
+        filter: drop-shadow(0 10px 13px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 13px rgba(56, 189, 248, 0.48));
       }
       #shWayOutletView .shwo-pop3d-shop-wrap.is-shop-o .shwo-pop3d-shop {
         animation: shwoFloatShopO 3.4s ease-in-out infinite;
@@ -749,18 +776,18 @@
         cursor: pointer;
         transition: transform 0.14s ease, box-shadow 0.14s ease;
       }
-      .shwo-storage-bar:active {
-        transform: translateY(2px) scale(0.98);
-      }
+      .shwo-storage-bar:active { transform: translateY(2px) scale(0.98); }
       .shwo-storage-bar.is-backup {
         background: linear-gradient(150deg, rgba(12, 52, 92, 0.92), rgba(4, 18, 38, 0.96));
         border: 1.5px solid rgba(56, 189, 248, 0.85);
+        border-bottom: 4px solid rgba(2, 132, 199, 0.92);
         color: #e0f7ff;
         box-shadow: 0 0 18px rgba(56, 189, 248, 0.38), 0 10px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(186, 230, 253, 0.35);
       }
       .shwo-storage-bar.is-restore {
         background: linear-gradient(150deg, rgba(72, 20, 44, 0.92), rgba(24, 8, 22, 0.96));
         border: 1.5px solid rgba(251, 113, 133, 0.85);
+        border-bottom: 4px solid rgba(190, 18, 60, 0.92);
         color: #ffe4ea;
         box-shadow: 0 0 18px rgba(251, 113, 133, 0.34), 0 10px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(254, 205, 211, 0.28);
       }
@@ -782,25 +809,16 @@
         flex-direction: column;
         gap: 3px;
       }
-      .shwo-storage-bar-text strong {
-        font-size: 16px;
-        font-weight: 900;
-        letter-spacing: 0.6px;
-      }
-      .shwo-storage-bar-text small {
-        font-size: 11.5px;
-        opacity: 0.88;
-      }
-      .shwo-storage-bar-arrow {
-        font-size: 22px;
-        font-weight: 800;
-        opacity: 0.9;
-      }
+      .shwo-storage-bar-text strong { font-size: 16px; font-weight: 900; letter-spacing: 0.6px; }
+      .shwo-storage-bar-text small { font-size: 11.5px; opacity: 0.88; }
+      .shwo-storage-bar-arrow { font-size: 22px; font-weight: 800; opacity: 0.9; }
 
       #shWayOutletView .shwo-header {
         padding: 8px 10px !important;
         margin-bottom: 8px !important;
-        border-radius: 13px !important;
+        border-radius: 14px !important;
+        border-bottom: 3px solid rgba(14, 165, 233, 0.72) !important;
+        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55), inset 0 1.5px 0 rgba(186, 230, 253, 0.32) !important;
       }
       #shWayOutletView .shwo-header-logo-box {
         width: 36px;
@@ -814,19 +832,8 @@
         place-items: center;
         overflow: hidden;
       }
-      #shWayOutletView .shwo-header-logo-img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        display: block;
-      }
-      #shWayOutletView .shwo-header-logo-fallback {
-        width: 100%;
-        height: 100%;
-        place-items: center;
-        font-size: 16px;
-        color: #fde047;
-      }
+      #shWayOutletView .shwo-header-logo-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      #shWayOutletView .shwo-header-logo-fallback { width: 100%; height: 100%; place-items: center; font-size: 16px; color: #fde047; }
       #shWayOutletView .shwo-title {
         font-size: clamp(12.5px, 4.2vw, 17px) !important;
         line-height: 1.22 !important;
@@ -834,59 +841,38 @@
         overflow: hidden !important;
         text-overflow: ellipsis !important;
       }
-      #shWayOutletView .shwo-subtitle {
-        font-size: 10.5px !important;
-        margin-top: 1px !important;
-      }
-      #shWayOutletView .shwo-mark {
-        width: 32px !important;
-        height: 32px !important;
-        font-size: 15px !important;
-      }
-      #shWayOutletView .shwo-panel {
-        padding: 10px !important;
-        border-radius: 15px !important;
-      }
-      #shWayOutletView .shwo-section-head {
-        margin-bottom: 8px !important;
-      }
-      #shWayOutletView .shwo-section-title {
-        font-size: 13.5px !important;
-      }
+      #shWayOutletView .shwo-subtitle { font-size: 10.5px !important; margin-top: 1px !important; }
+      #shWayOutletView .shwo-mark { width: 32px !important; height: 32px !important; font-size: 15px !important; }
+      #shWayOutletView .shwo-panel { padding: 10px !important; border-radius: 16px !important; }
+      #shWayOutletView .shwo-section-head { margin-bottom: 8px !important; }
+      #shWayOutletView .shwo-section-title { font-size: 13.5px !important; }
+
       #shWayOutletView .shwo-area,
       #shWayOutletView .shwo-route-card,
       #shWayOutletView .shwo-location-card {
         position: relative;
-        background: linear-gradient(155deg, rgba(16, 48, 86, 0.96) 0%, rgba(6, 20, 42, 0.99) 100%) !important;
-        border: 1px solid rgba(56, 189, 248, 0.55) !important;
-        border-bottom: 3px solid rgba(14, 165, 233, 0.85) !important;
+        background: linear-gradient(155deg, rgba(18, 54, 96, 0.97) 0%, rgba(6, 20, 42, 0.99) 100%) !important;
+        border: 1px solid rgba(56, 189, 248, 0.58) !important;
+        border-bottom: 4px solid rgba(14, 165, 233, 0.90) !important;
         box-shadow:
-          0 10px 18px rgba(0, 0, 0, 0.55),
-          0 0 16px rgba(56, 189, 248, 0.25),
-          inset 0 1.5px 0 rgba(186, 230, 253, 0.45) !important;
+          0 12px 20px rgba(0, 0, 0, 0.60),
+          0 0 16px rgba(56, 189, 248, 0.26),
+          inset 0 1.5px 0 rgba(186, 230, 253, 0.48) !important;
         transition: transform 0.12s ease, box-shadow 0.12s ease !important;
       }
-      #shWayOutletView .shwo-area {
-        padding: 10px 11px !important;
-      }
+      #shWayOutletView .shwo-area { padding: 10px 11px !important; }
       #shWayOutletView .shwo-area:active,
       #shWayOutletView .shwo-route-card:active,
       #shWayOutletView .shwo-location-card:active {
         transform: translateY(2px) scale(0.985) !important;
         border-bottom-width: 1px !important;
         box-shadow:
-          0 2px 6px rgba(0, 0, 0, 0.55),
-          0 0 18px rgba(56, 189, 248, 0.40),
+          0 3px 8px rgba(0, 0, 0, 0.55),
+          0 0 18px rgba(56, 189, 248, 0.42),
           inset 0 1px 0 rgba(186, 230, 253, 0.22) !important;
       }
-      #shWayOutletView .shwo-route-card {
-        padding-right: 24px !important;
-      }
-      #shWayOutletView .shwo-route-card .shwo-route-count {
-        display: block;
-        line-height: 1.35;
-        word-break: keep-all;
-      }
+      #shWayOutletView .shwo-route-card { padding-right: 24px !important; }
+      #shWayOutletView .shwo-route-card .shwo-route-count { display: block; line-height: 1.35; word-break: keep-all; }
 
       /* Area Card Single-Line Title + Compact 3 Action Buttons [✎] [🗺] [×] */
       #shWayOutletView .shwo-location-card {
@@ -899,29 +885,21 @@
         max-width: 100% !important;
         box-sizing: border-box !important;
         overflow: hidden !important;
+        border-radius: 14px !important;
       }
-      #shWayOutletView .shwo-location-main {
-        flex: 1 1 auto !important;
-        min-width: 0 !important;
-        overflow: hidden !important;
-      }
-      #shWayOutletView .shwo-area-title-line {
-        display: flex !important;
-        align-items: center !important;
-        gap: 6px !important;
-        min-width: 0 !important;
-        overflow: hidden !important;
-      }
+      #shWayOutletView .shwo-location-main { flex: 1 1 auto !important; min-width: 0 !important; overflow: hidden !important; }
+      #shWayOutletView .shwo-area-title-line { display: flex !important; align-items: center !important; gap: 6px !important; min-width: 0 !important; overflow: hidden !important; }
       #shWayOutletView .shwo-area-order-pill {
         flex: 0 0 auto;
         display: inline-grid;
         place-items: center;
-        min-width: 20px;
-        height: 20px;
-        padding: 0 4px;
-        border-radius: 6px;
-        border: 1px solid rgba(56, 189, 248, 0.55);
-        font-size: 10.5px;
+        min-width: 24px;
+        height: 24px;
+        padding: 0 5px;
+        border-radius: 7px;
+        border: 1.5px solid rgba(56, 189, 248, 0.65);
+        border-bottom-width: 2.5px;
+        font-size: 11.5px;
         font-weight: 900;
         line-height: 1;
       }
@@ -951,13 +929,13 @@
         margin-left: auto !important;
       }
       #shWayOutletView .shwo-area-actions .shwo-icon-btn {
-        width: 27px !important;
-        height: 27px !important;
-        min-width: 27px !important;
+        width: 28px !important;
+        height: 28px !important;
+        min-width: 28px !important;
         font-size: 12px !important;
         padding: 0 !important;
         border-radius: 8px !important;
-        flex: 0 0 27px !important;
+        flex: 0 0 28px !important;
       }
 
       /* Compact Boxed Voucher Breakdown */
@@ -966,8 +944,9 @@
         padding: 8px 9px;
         border-radius: 12px;
         border: 1px solid rgba(56, 189, 248, 0.52);
+        border-bottom: 3px solid rgba(14, 165, 233, 0.72);
         background: linear-gradient(155deg, rgba(11, 34, 62, 0.96) 0%, rgba(5, 15, 32, 0.99) 100%);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(186, 230, 253, 0.22);
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(186, 230, 253, 0.24);
       }
       #shWayOutletView .shwo-voucher-head {
         display: flex;
@@ -979,22 +958,9 @@
         color: #7dd3fc;
         letter-spacing: 0.3px;
       }
-      #shWayOutletView .shwo-voucher-cols {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
-      }
-      #shWayOutletView .shwo-voucher-col {
-        display: flex;
-        flex-direction: column;
-        gap: 5px;
-      }
-      #shWayOutletView .shwo-voucher-top-label {
-        font-size: 12px;
-        font-weight: 900;
-        line-height: 1.15;
-        padding-left: 2px;
-      }
+      #shWayOutletView .shwo-voucher-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      #shWayOutletView .shwo-voucher-col { display: flex; flex-direction: column; gap: 5px; }
+      #shWayOutletView .shwo-voucher-top-label { font-size: 12px; font-weight: 900; line-height: 1.15; padding-left: 2px; }
       #shWayOutletView .shwo-voucher-top-label.is-pg { color: #fde047; }
       #shWayOutletView .shwo-voucher-top-label.is-ruby { color: #fb7185; }
       #shWayOutletView .shwo-voucher-live-input {
@@ -1027,26 +993,10 @@
         user-select: none;
         transition: opacity 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
       }
-      #shWayOutletView .shwo-voucher-amt-box.is-pg {
-        border: 1px solid rgba(253, 224, 71, 0.55);
-        background: rgba(253, 224, 71, 0.12);
-        color: #fde047;
-      }
-      #shWayOutletView .shwo-voucher-amt-box.is-ruby {
-        border: 1px solid rgba(251, 113, 133, 0.55);
-        background: rgba(251, 113, 133, 0.12);
-        color: #fb7185;
-      }
-      #shWayOutletView .shwo-voucher-amt-box.is-empty {
-        opacity: 0.34;
-        border-style: dashed;
-        box-shadow: none;
-      }
-      #shWayOutletView .shwo-voucher-amt-box.is-active {
-        opacity: 1;
-        border-style: solid;
-        box-shadow: 0 0 8px rgba(56, 189, 248, 0.18);
-      }
+      #shWayOutletView .shwo-voucher-amt-box.is-pg { border: 1px solid rgba(253, 224, 71, 0.55); background: rgba(253, 224, 71, 0.12); color: #fde047; }
+      #shWayOutletView .shwo-voucher-amt-box.is-ruby { border: 1px solid rgba(251, 113, 133, 0.55); background: rgba(251, 113, 133, 0.12); color: #fb7185; }
+      #shWayOutletView .shwo-voucher-amt-box.is-empty { opacity: 0.34; border-style: dashed; box-shadow: none; }
+      #shWayOutletView .shwo-voucher-amt-box.is-active { opacity: 1; border-style: solid; box-shadow: 0 0 8px rgba(56, 189, 248, 0.18); }
       #shWayOutletView .shwo-voucher-grand-grid {
         margin-top: 6px;
         padding-top: 6px;
@@ -1072,11 +1022,7 @@
       #shWayOutletView .shwo-voucher-grand-label { justify-content: flex-start; }
       #shWayOutletView .shwo-voucher-grand-val { justify-content: flex-end; }
       #shWayOutletView .shwo-voucher-grand-box.is-empty { opacity: 0.42; border-style: dashed; }
-      #shWayOutletView .shwo-voucher-grand-box.is-active {
-        opacity: 1;
-        border-style: solid;
-        box-shadow: 0 0 10px rgba(56, 189, 248, 0.26);
-      }
+      #shWayOutletView .shwo-voucher-grand-box.is-active { opacity: 1; border-style: solid; box-shadow: 0 0 10px rgba(56, 189, 248, 0.26); }
 
       #shWayOutletView .shwo-outlet-total-line { color: #38bdf8 !important; font-weight: 800 !important; }
       #shWayOutletView .shwo-pg-yellow { color: #fde047 !important; font-weight: 800; }
@@ -1087,26 +1033,23 @@
       #shWayOutletView .shwo-btn {
         background: linear-gradient(180deg, #18b6f6 0%, #0369a1 100%) !important;
         border: 1px solid rgba(125, 225, 255, 0.65) !important;
-        border-bottom: 3px solid #075985 !important;
-        box-shadow: 0 5px 12px rgba(0, 0, 0, 0.42), 0 0 12px rgba(56, 189, 248, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.42) !important;
+        border-bottom: 3.5px solid #075985 !important;
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.48), 0 0 13px rgba(56, 189, 248, 0.34), inset 0 1.5px 0 rgba(255, 255, 255, 0.45) !important;
         text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
         transition: transform 0.12s ease, box-shadow 0.12s ease !important;
       }
-      #shWayOutletView .shwo-btn:active {
-        transform: translateY(2px) scale(0.98) !important;
-        border-bottom-width: 1px !important;
-      }
+      #shWayOutletView .shwo-btn:active { transform: translateY(2px) scale(0.98) !important; border-bottom-width: 1px !important; }
       #shWayOutletView .shwo-btn.secondary {
         background: linear-gradient(180deg, rgba(24, 58, 96, 0.96) 0%, rgba(10, 26, 48, 0.99) 100%) !important;
-        border: 1px solid rgba(56, 189, 248, 0.45) !important;
-        border-bottom: 3px solid rgba(2, 132, 199, 0.65) !important;
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.38), 0 0 10px rgba(56, 189, 248, 0.16), inset 0 1px 0 rgba(186, 230, 253, 0.25) !important;
+        border: 1px solid rgba(56, 189, 248, 0.48) !important;
+        border-bottom: 3.5px solid rgba(2, 132, 199, 0.72) !important;
+        box-shadow: 0 5px 12px rgba(0, 0, 0, 0.42), 0 0 10px rgba(56, 189, 248, 0.18), inset 0 1px 0 rgba(186, 230, 253, 0.26) !important;
       }
       #shWayOutletView .shwo-btn.danger {
         background: linear-gradient(180deg, #f43f5e 0%, #9f1239 100%) !important;
         border: 1px solid rgba(253, 164, 175, 0.65) !important;
-        border-bottom: 3px solid #881337 !important;
-        box-shadow: 0 5px 12px rgba(0, 0, 0, 0.42), 0 0 12px rgba(244, 63, 94, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+        border-bottom: 3.5px solid #881337 !important;
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.48), 0 0 13px rgba(244, 63, 94, 0.34), inset 0 1.5px 0 rgba(255, 255, 255, 0.35) !important;
       }
       #shWayOutletView .shwo-clear-gps-btn {
         display: inline-flex;
@@ -1119,52 +1062,76 @@
         color: #fda4af;
         background: linear-gradient(180deg, rgba(127, 29, 29, 0.72) 0%, rgba(69, 10, 10, 0.92) 100%);
         border: 1px solid rgba(251, 113, 133, 0.65);
+        border-bottom: 2.5px solid rgba(159, 18, 57, 0.85);
         box-shadow: 0 0 10px rgba(244, 63, 94, 0.28), inset 0 1px 0 rgba(254, 205, 211, 0.25);
         cursor: pointer;
       }
       #shWayOutletView .shwo-icon-btn,
       #shWayOutletView .shwo-back-btn {
-        background: linear-gradient(180deg, rgba(22, 54, 90, 0.96) 0%, rgba(9, 24, 46, 0.99) 100%) !important;
-        border: 1px solid rgba(56, 189, 248, 0.48) !important;
-        border-bottom: 2px solid rgba(14, 165, 233, 0.78) !important;
-        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.40), 0 0 8px rgba(56, 189, 248, 0.20), inset 0 1px 0 rgba(186, 230, 253, 0.30) !important;
+        background: linear-gradient(180deg, rgba(24, 60, 102, 0.97) 0%, rgba(9, 24, 46, 0.99) 100%) !important;
+        border: 1px solid rgba(56, 189, 248, 0.52) !important;
+        border-bottom: 3px solid rgba(14, 165, 233, 0.84) !important;
+        box-shadow: 0 5px 10px rgba(0, 0, 0, 0.45), 0 0 9px rgba(56, 189, 248, 0.22), inset 0 1.5px 0 rgba(186, 230, 253, 0.32) !important;
         transition: transform 0.1s ease !important;
       }
       #shWayOutletView .shwo-icon-btn:active,
-      #shWayOutletView .shwo-back-btn:active {
-        transform: translateY(1.5px) scale(0.95) !important;
-      }
+      #shWayOutletView .shwo-back-btn:active { transform: translateY(1.5px) scale(0.95) !important; border-bottom-width: 1px !important; }
 
-      /* Uniform Outlet Card Layout */
+      /* Uniform Outlet Card Layout with Anti-Overflow 3D Shop Slot */
       #shWayOutletView article.shwo-outlet {
         display: flex !important;
         align-items: flex-start !important;
         justify-content: space-between !important;
-        gap: 10px !important;
-        padding: 11px 12px !important;
+        gap: 9px !important;
+        padding: 10px 10px !important;
         min-height: 92px;
-        border-radius: 14px !important;
-        border: 1px solid rgba(56, 189, 248, 0.34) !important;
-        background: linear-gradient(145deg, rgba(15, 45, 78, 0.95), rgba(7, 22, 42, 0.98)) !important;
+        border-radius: 15px !important;
+        overflow: hidden !important;
+        border: 1px solid rgba(56, 189, 248, 0.48) !important;
+        border-bottom: 3.5px solid rgba(14, 165, 233, 0.82) !important;
+        background: linear-gradient(155deg, rgba(17, 51, 90, 0.96) 0%, rgba(7, 22, 42, 0.99) 100%) !important;
+        box-shadow: 0 10px 18px rgba(0, 0, 0, 0.55), inset 0 1.5px 0 rgba(186, 230, 253, 0.34) !important;
       }
-      #shWayOutletView .shwo-outlet-num-box {
-        width: 34px;
-        height: 34px;
-        flex: 0 0 34px;
+      #shWayOutletView .shwo-outlet-shop-box {
+        position: relative;
+        width: 52px;
+        height: 52px;
+        flex: 0 0 52px;
+        border-radius: 12px;
+        overflow: hidden;
         display: grid;
         place-items: center;
-        border-radius: 10px;
-        border: 1.5px solid rgba(56, 189, 248, 0.65);
-        font-size: 13px;
-        font-weight: 900;
-        letter-spacing: 0.2px;
-        line-height: 1;
         margin-top: 1px;
+        border: 1px solid rgba(56, 189, 248, 0.55);
+        border-bottom: 2.5px solid rgba(14, 165, 233, 0.82);
+        background: linear-gradient(160deg, rgba(14, 44, 78, 0.95), rgba(4, 15, 32, 0.99));
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(186, 230, 253, 0.28);
       }
-      #shWayOutletView .shwo-outlet-main {
-        flex: 1 1 auto !important;
-        min-width: 0 !important;
+      #shWayOutletView .shwo-outlet-shop-img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        mix-blend-mode: screen;
+        filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.65));
       }
+      #shWayOutletView .shwo-outlet-num-corner {
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        z-index: 2;
+        min-width: 18px;
+        height: 17px;
+        padding: 0 3px;
+        border-radius: 5px;
+        border: 1px solid rgba(56, 189, 248, 0.72);
+        font-size: 10px;
+        font-weight: 900;
+        line-height: 15px;
+        text-align: center;
+        backdrop-filter: blur(2px);
+      }
+      #shWayOutletView .shwo-outlet-shop-fallback { font-size: 13px; font-weight: 900; color: #7dd3fc; }
+      #shWayOutletView .shwo-outlet-main { flex: 1 1 auto !important; min-width: 0 !important; }
       #shWayOutletView .shwo-outlet-head-row {
         display: flex !important;
         align-items: center !important;
@@ -1214,8 +1181,9 @@
         gap: 8px;
         padding: 7px 9px;
         border-radius: 11px;
-        border: 1px solid rgba(56, 189, 248, 0.28);
-        background: rgba(7, 23, 44, 0.9);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        border-bottom: 2.5px solid rgba(14, 165, 233, 0.55);
+        background: rgba(7, 23, 44, 0.92);
       }
       #shWayOutletView .shwo-pos-badge {
         width: 28px;
@@ -1228,10 +1196,7 @@
         font-size: 12px;
         font-weight: 900;
       }
-      #shWayOutletView .shwo-pos-info {
-        flex: 1 1 auto;
-        min-width: 0;
-      }
+      #shWayOutletView .shwo-pos-info { flex: 1 1 auto; min-width: 0; }
       #shWayOutletView .shwo-pos-info strong {
         display: block;
         font-size: 13px;
@@ -1240,11 +1205,7 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      #shWayOutletView .shwo-pos-info small {
-        display: block;
-        font-size: 10.5px;
-        color: #7dd3fc;
-      }
+      #shWayOutletView .shwo-pos-info small { display: block; font-size: 10.5px; color: #7dd3fc; }
       #shWayOutletView .shwo-pos-input {
         width: 54px;
         height: 32px;
@@ -1259,18 +1220,18 @@
         outline: none;
       }
 
-      #shWayOutletView .shwo-filter-bar {
-        display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;
-      }
+      #shWayOutletView .shwo-filter-bar { display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px; }
       #shWayOutletView .shwo-filter-pill {
         padding:6px 11px;border-radius:999px;font-size:12px;font-weight:750;
-        border:1px solid rgba(56,189,248,0.35);background:rgba(10,28,50,0.75);
+        border:1px solid rgba(56,189,248,0.42);border-bottom:2.5px solid rgba(14,165,233,0.65);
+        background:linear-gradient(180deg,rgba(15,43,76,0.92),rgba(8,22,42,0.98));
         color:#9bd6f5;cursor:pointer;transition:all 0.14s ease;
+        box-shadow:0 4px 10px rgba(0,0,0,0.4);
       }
       #shWayOutletView .shwo-filter-pill.is-active {
         background:linear-gradient(180deg,#18b6f6 0%,#0369a1 100%);
         color:#ffffff;border-color:#7dd3fc;
-        box-shadow:0 0 10px rgba(56,189,248,0.35);
+        box-shadow:0 5px 12px rgba(0,0,0,0.45),0 0 12px rgba(56,189,248,0.40);
       }
       #shWayOutletView .shwo-check-btn.is-visited {
         background:linear-gradient(180deg,#10b981 0%,#047857 100%) !important;
@@ -1283,9 +1244,9 @@
       }
       #shWayOutletView .shwo-area-totals-box {
         margin-top:10px;padding:9px 11px;border-radius:12px;
-        border:1px solid rgba(56,189,248,0.55);
-        background:linear-gradient(135deg,rgba(10,33,60,0.95),rgba(5,17,34,0.98));
-        box-shadow:0 0 12px rgba(56,189,248,0.22);
+        border:1px solid rgba(56,189,248,0.55);border-bottom:3px solid rgba(14,165,233,0.82);
+        background:linear-gradient(135deg,rgba(12,38,68,0.96),rgba(5,17,34,0.99));
+        box-shadow:0 8px 16px rgba(0,0,0,0.5),0 0 12px rgba(56,189,248,0.22);
         display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
       }
       #shWayOutletView .shwo-totals-text { font-size:12px;font-weight:800;color:#e2e8f0; }
@@ -1303,7 +1264,8 @@
         color: #e0f2fe;
         background: linear-gradient(180deg, rgba(16, 54, 92, 0.96) 0%, rgba(7, 24, 48, 0.99) 100%);
         border: 1px solid rgba(56, 189, 248, 0.65);
-        box-shadow: 0 0 10px rgba(56, 189, 248, 0.25), inset 0 1px 0 rgba(186, 230, 253, 0.3);
+        border-bottom: 3px solid rgba(2, 132, 199, 0.85);
+        box-shadow: 0 5px 12px rgba(0, 0, 0, 0.45), 0 0 10px rgba(56, 189, 248, 0.25), inset 0 1px 0 rgba(186, 230, 253, 0.3);
         cursor: pointer;
         white-space: nowrap;
       }
@@ -1338,10 +1300,7 @@
       }
       .shwo-neon-scope-item:last-child { margin-bottom: 0; }
       .shwo-neon-scope-item:hover,
-      .shwo-neon-scope-item:active {
-        background: rgba(56, 189, 248, 0.16);
-        border-color: rgba(56, 189, 248, 0.35);
-      }
+      .shwo-neon-scope-item:active { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.35); }
       .shwo-neon-scope-item.is-selected {
         color: #7dd3fc;
         background: linear-gradient(90deg, rgba(14, 165, 233, 0.28), rgba(56, 189, 248, 0.10));
@@ -1355,199 +1314,72 @@
         margin-top: 4px;
         padding: 13px;
         border-radius: 15px;
-        border: 1px solid rgba(56, 189, 248, 0.42);
+        border: 1px solid rgba(56, 189, 248, 0.48);
+        border-bottom: 3.5px solid rgba(14, 165, 233, 0.75);
         background: linear-gradient(160deg, rgba(11, 34, 62, 0.96) 0%, rgba(5, 16, 33, 0.99) 100%);
-        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(186, 230, 253, 0.25);
+        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(186, 230, 253, 0.26);
       }
-      #shWayOutletView .shwo-stock-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        margin-bottom: 11px;
-      }
-      #shWayOutletView .shwo-stock-title {
-        margin: 0;
-        font-size: 14.5px;
-        font-weight: 900;
-        letter-spacing: 0.4px;
-        color: #7dd3fc;
-      }
-      #shWayOutletView .shwo-stock-sub {
-        font-size: 12px;
-        color: #cbd5e1;
-        margin-top: 3px;
-        line-height: 1.35;
-      }
-      #shWayOutletView .shwo-stock-grid {
-        display: grid;
-        grid-template-columns: 1fr !important;
-        gap: 12px !important;
-      }
+      #shWayOutletView .shwo-stock-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 11px; }
+      #shWayOutletView .shwo-stock-title { margin: 0; font-size: 14.5px; font-weight: 900; letter-spacing: 0.4px; color: #7dd3fc; }
+      #shWayOutletView .shwo-stock-sub { font-size: 12px; color: #cbd5e1; margin-top: 3px; line-height: 1.35; }
+      #shWayOutletView .shwo-stock-grid { display: grid; grid-template-columns: 1fr !important; gap: 12px !important; }
       #shWayOutletView .shwo-stock-card {
         padding: 13px !important;
         border-radius: 13px !important;
         background: rgba(8, 24, 46, 0.92);
         border: 1px solid rgba(148, 163, 184, 0.28);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        border-bottom: 3px solid rgba(56, 189, 248, 0.42);
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
         display: flex;
         flex-direction: column;
         justify-content: space-between;
         gap: 8px;
       }
-      #shWayOutletView .shwo-stock-card.tone-pg {
-        border-color: rgba(253, 224, 71, 0.50);
-        background: linear-gradient(160deg, rgba(50, 42, 12, 0.36), rgba(8, 24, 46, 0.95));
-      }
-      #shWayOutletView .shwo-stock-card.tone-ruby {
-        border-color: rgba(251, 113, 133, 0.50);
-        background: linear-gradient(160deg, rgba(65, 16, 30, 0.36), rgba(8, 24, 46, 0.95));
-      }
-      #shWayOutletView .shwo-stock-card.tone-redemp {
-        border-color: rgba(192, 132, 252, 0.52);
-        background: linear-gradient(160deg, rgba(46, 20, 68, 0.36), rgba(8, 24, 46, 0.95));
-      }
-      #shWayOutletView .shwo-stock-card.tone-foc {
-        border-color: rgba(52, 211, 153, 0.52);
-        background: linear-gradient(160deg, rgba(12, 54, 42, 0.36), rgba(8, 24, 46, 0.95));
-      }
-      #shWayOutletView .shwo-stock-top-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        margin-bottom: 2px;
-        min-height: 30px;
-      }
-      #shWayOutletView .shwo-stock-badge {
-        font-size: 13px !important;
-        font-weight: 900;
-        letter-spacing: 0.3px;
-        padding: 4px 11px !important;
-        border-radius: 8px;
-        white-space: nowrap;
-      }
+      #shWayOutletView .shwo-stock-card.tone-pg { border-color: rgba(253, 224, 71, 0.50); background: linear-gradient(160deg, rgba(50, 42, 12, 0.36), rgba(8, 24, 46, 0.95)); }
+      #shWayOutletView .shwo-stock-card.tone-ruby { border-color: rgba(251, 113, 133, 0.50); background: linear-gradient(160deg, rgba(65, 16, 30, 0.36), rgba(8, 24, 46, 0.95)); }
+      #shWayOutletView .shwo-stock-card.tone-redemp { border-color: rgba(192, 132, 252, 0.52); background: linear-gradient(160deg, rgba(46, 20, 68, 0.36), rgba(8, 24, 46, 0.95)); }
+      #shWayOutletView .shwo-stock-card.tone-foc { border-color: rgba(52, 211, 153, 0.52); background: linear-gradient(160deg, rgba(12, 54, 42, 0.36), rgba(8, 24, 46, 0.95)); }
+      #shWayOutletView .shwo-stock-top-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; min-height: 30px; }
+      #shWayOutletView .shwo-stock-badge { font-size: 13px !important; font-weight: 900; letter-spacing: 0.3px; padding: 4px 11px !important; border-radius: 8px; white-space: nowrap; }
       #shWayOutletView .badge-pg { color: #fde047; background: rgba(253, 224, 71, 0.16); border: 1px solid rgba(253, 224, 71, 0.50); }
       #shWayOutletView .badge-ruby { color: #fb7185; background: rgba(251, 113, 133, 0.16); border: 1px solid rgba(251, 113, 133, 0.50); }
       #shWayOutletView .badge-redemp { color: #c084fc; background: rgba(192, 132, 252, 0.16); border: 1px solid rgba(192, 132, 252, 0.50); }
       #shWayOutletView .badge-foc { color: #34d399; background: rgba(52, 211, 153, 0.16); border: 1px solid rgba(52, 211, 153, 0.50); }
-      #shWayOutletView .shwo-box-inline {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 13px !important;
-        font-weight: 800;
-        color: #e2e8f0;
-      }
+      #shWayOutletView .shwo-box-inline { display: inline-flex; align-items: center; gap: 6px; font-size: 13px !important; font-weight: 800; color: #e2e8f0; }
       #shWayOutletView .shwo-box-input {
-        width: 72px !important;
-        height: 34px !important;
-        padding: 3px 6px !important;
-        border-radius: 8px;
-        border: 1px solid rgba(56, 189, 248, 0.52);
-        background: rgba(4, 13, 28, 0.94);
-        color: #f8fafc;
-        font-size: 14.5px !important;
-        font-weight: 800;
-        text-align: center;
-        outline: none;
+        width: 72px !important; height: 34px !important; padding: 3px 6px !important; border-radius: 8px;
+        border: 1px solid rgba(56, 189, 248, 0.52); background: rgba(4, 13, 28, 0.94);
+        color: #f8fafc; font-size: 14.5px !important; font-weight: 800; text-align: center; outline: none;
       }
-      #shWayOutletView .shwo-stock-metrics {
-        display: flex !important;
-        flex-direction: column !important;
-        gap: 7px !important;
-        text-align: left !important;
-      }
-      #shWayOutletView .shwo-stock-col {
-        display: flex !important;
-        flex-direction: row !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        gap: 12px !important;
-        margin: 0;
-      }
-      #shWayOutletView .shwo-stock-col > span {
-        font-size: 14px !important;
-        font-weight: 800;
-        color: #e2e8f0;
-        flex: 1 1 auto;
-      }
+      #shWayOutletView .shwo-stock-metrics { display: flex !important; flex-direction: column !important; gap: 7px !important; text-align: left !important; }
+      #shWayOutletView .shwo-stock-col { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; margin: 0; }
+      #shWayOutletView .shwo-stock-col > span { font-size: 14px !important; font-weight: 800; color: #e2e8f0; flex: 1 1 auto; }
       #shWayOutletView .shwo-stock-input {
-        width: 112px !important;
-        min-width: 112px;
-        height: 36px !important;
-        padding: 3px 8px !important;
-        border-radius: 8px;
-        border: 1px solid rgba(56, 189, 248, 0.48);
-        background: rgba(4, 13, 28, 0.94);
-        color: #f8fafc;
-        font-size: 15px !important;
-        font-weight: 800;
-        text-align: center;
-        outline: none;
+        width: 112px !important; min-width: 112px; height: 36px !important; padding: 3px 8px !important; border-radius: 8px;
+        border: 1px solid rgba(56, 189, 248, 0.48); background: rgba(4, 13, 28, 0.94);
+        color: #f8fafc; font-size: 15px !important; font-weight: 800; text-align: center; outline: none;
       }
       #shWayOutletView .shwo-stock-input:focus,
       #shWayOutletView .shwo-box-input:focus,
-      #shWayOutletView .shwo-mini-input:focus {
-        border-color: #38bdf8;
-        box-shadow: 0 0 8px rgba(56, 189, 248, 0.38);
-      }
+      #shWayOutletView .shwo-mini-input:focus { border-color: #38bdf8; box-shadow: 0 0 8px rgba(56, 189, 248, 0.38); }
       #shWayOutletView .shwo-stock-val {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 112px;
-        height: 36px !important;
-        padding: 0 10px;
-        border-radius: 8px;
-        background: rgba(2, 12, 26, 0.65);
-        border: 1px solid rgba(148, 163, 184, 0.22);
-        font-size: 15.5px !important;
-        font-weight: 900;
+        display: inline-flex; align-items: center; justify-content: center; min-width: 112px; height: 36px !important; padding: 0 10px;
+        border-radius: 8px; background: rgba(2, 12, 26, 0.65); border: 1px solid rgba(148, 163, 184, 0.22); font-size: 15.5px !important; font-weight: 900;
       }
       #shWayOutletView .shwo-dual-row {
-        display: grid !important;
-        grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1fr) 56px !important;
-        align-items: center !important;
-        column-gap: 8px !important;
-        row-gap: 6px !important;
-        margin-top: 6px !important;
+        display: grid !important; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1fr) 56px !important;
+        align-items: center !important; column-gap: 8px !important; row-gap: 6px !important; margin-top: 6px !important;
       }
-      #shWayOutletView .shwo-sub-tag {
-        font-size: 13px !important;
-        font-weight: 900;
-        text-align: left;
-        line-height: 1.2;
-        white-space: nowrap;
-      }
+      #shWayOutletView .shwo-sub-tag { font-size: 13px !important; font-weight: 900; text-align: left; line-height: 1.2; white-space: nowrap; }
       #shWayOutletView .tag-pg { color: #fde047; }
       #shWayOutletView .tag-ruby { color: #fb7185; }
       #shWayOutletView .shwo-mini-input,
       #shWayOutletView .shwo-action-pill {
-        width: 100%;
-        min-width: 0;
-        height: 34px !important;
-        padding: 3px 6px !important;
-        border-radius: 8px;
-        border: 1px solid rgba(148, 163, 184, 0.45);
-        background: rgba(4, 13, 28, 0.94);
-        color: #f8fafc;
-        font-size: 14px !important;
-        font-weight: 800;
-        text-align: center;
-        outline: none;
+        width: 100%; min-width: 0; height: 34px !important; padding: 3px 6px !important; border-radius: 8px;
+        border: 1px solid rgba(148, 163, 184, 0.45); background: rgba(4, 13, 28, 0.94);
+        color: #f8fafc; font-size: 14px !important; font-weight: 800; text-align: center; outline: none;
       }
-      #shWayOutletView .shwo-mini-rem {
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        height: 34px !important;
-        font-size: 14.5px !important;
-        font-weight: 900;
-        text-align: right;
-        white-space: nowrap;
-        line-height: 1;
-      }
+      #shWayOutletView .shwo-mini-rem { display: flex; align-items: center; justify-content: flex-end; height: 34px !important; font-size: 14.5px !important; font-weight: 900; text-align: right; white-space: nowrap; line-height: 1; }
       #shWayOutletView .val-pg { color: #fde047; }
       #shWayOutletView .val-ruby { color: #fb7185; }
       #shWayOutletView .val-redemp { color: #c084fc; }
@@ -1556,36 +1388,20 @@
       #shWayOutletView .shwo-stock-val.is-negative,
       #shWayOutletView .shwo-mini-rem.is-negative { color: #f43f5e !important; }
       #shWayOutletView .shwo-stock-footer {
-        margin-top: 10px;
-        padding-top: 9px;
-        border-top: 1px solid rgba(56, 189, 248, 0.24);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        flex-wrap: wrap;
+        margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(56, 189, 248, 0.24);
+        display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
       }
       #shWayOutletView .shwo-stock-saved-note { font-size: 12px !important; color: #cbd5e1; font-weight: 700; }
       #shWayOutletView .shwo-stock-actions { display: flex; align-items: center; gap: 8px; }
 
       /* Compact Add/Edit Form + Sticky Header while Form Scrolls */
       #shWayOutletView #shwoEditorScreen {
-        position: fixed !important;
-        inset: 0 !important;
-        z-index: 950 !important;
-        overflow-y: auto !important;
-        -webkit-overflow-scrolling: touch;
-        padding-bottom: 64px;
+        position: fixed !important; inset: 0 !important; z-index: 950 !important;
+        overflow-y: auto !important; -webkit-overflow-scrolling: touch; padding-bottom: 64px;
       }
-      #shWayOutletView #shwoEditorScreen > .shwo-shell {
-        min-height: 100%;
-        height: auto !important;
-        overflow: visible !important;
-      }
+      #shWayOutletView #shwoEditorScreen > .shwo-shell { min-height: 100%; height: auto !important; overflow: visible !important; }
       #shWayOutletView #shwoEditorScreen .shwo-header {
-        position: sticky !important;
-        top: 0 !important;
-        z-index: 30 !important;
+        position: sticky !important; top: 0 !important; z-index: 30 !important;
         background: linear-gradient(160deg, rgba(14, 42, 76, 0.99) 0%, rgba(5, 17, 36, 1) 100%) !important;
         backdrop-filter: blur(10px);
         box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), 0 0 12px rgba(56, 189, 248, 0.25) !important;
@@ -1596,29 +1412,15 @@
       #shWayOutletView #shwoDynamicForm .shwo-label { font-size: 11px !important; line-height: 1.2 !important; }
       #shWayOutletView #shwoDynamicForm input.shwo-field,
       #shWayOutletView #shwoDynamicForm select.shwo-field {
-        min-height: 33px !important;
-        height: 33px !important;
-        padding: 4px 8px !important;
-        font-size: 12.5px !important;
-        border-radius: 8px !important;
+        min-height: 33px !important; height: 33px !important; padding: 4px 8px !important;
+        font-size: 12.5px !important; border-radius: 8px !important;
       }
       #shWayOutletView #shwoDynamicForm textarea.shwo-field {
-        min-height: 46px !important;
-        padding: 5px 8px !important;
-        font-size: 12.5px !important;
-        border-radius: 8px !important;
+        min-height: 46px !important; padding: 5px 8px !important; font-size: 12.5px !important; border-radius: 8px !important;
       }
-      #shWayOutletView #shwoDynamicForm .shwo-channel-auto-note {
-        font-size: 10px !important;
-        line-height: 1.25 !important;
-        margin-top: 1px !important;
-      }
+      #shWayOutletView #shwoDynamicForm .shwo-channel-auto-note { font-size: 10px !important; line-height: 1.25 !important; margin-top: 1px !important; }
       #shWayOutletView #shwoDynamicForm .shwo-form-actions { margin-top: 6px !important; gap: 8px !important; }
-      #shWayOutletView #shwoDynamicForm .shwo-form-actions .shwo-btn {
-        min-height: 36px !important;
-        padding: 6px 12px !important;
-        font-size: 13px !important;
-      }
+      #shWayOutletView #shwoDynamicForm .shwo-form-actions .shwo-btn { min-height: 36px !important; padding: 6px 12px !important; font-size: 13px !important; }
     `;
     document.head.appendChild(style);
   }
@@ -1678,18 +1480,14 @@
     root.innerHTML = `
       <div class="shwo-shell">
         <header class="shwo-header">
-          <div class="shwo-header-leading">
-            ${renderHeaderBrandLogoHtml()}
-          </div>
+          <div class="shwo-header-leading">${renderHeaderBrandLogoHtml()}</div>
           <div class="shwo-brand">
             <h2 class="shwo-title">📦 LIVE STOCK TRACKER</h2>
             <p class="shwo-subtitle">PG · Ruby · Redemption · FOC</p>
           </div>
           <div class="shwo-mark">♛</div>
         </header>
-        <div class="shwo-scroll-area">
-          ${NS.renderLiveStockTrackerHtml(data)}
-        </div>
+        <div class="shwo-scroll-area">${NS.renderLiveStockTrackerHtml(data)}</div>
       </div>`;
     fitSingleLineTitles(root);
   }
@@ -1709,9 +1507,7 @@
     root.innerHTML = `
       <div class="shwo-shell">
         <header class="shwo-header">
-          <div class="shwo-header-leading">
-            ${renderHeaderBrandLogoHtml()}
-          </div>
+          <div class="shwo-header-leading">${renderHeaderBrandLogoHtml()}</div>
           <div class="shwo-brand">
             <h2 class="shwo-title">♛ WAY &amp; OUTLET MANAGEMENT</h2>
             <p class="shwo-subtitle">SH Sales Rep Pro · Offline Route</p>
@@ -1760,9 +1556,7 @@
     root.innerHTML = `
       <div class="shwo-shell">
         <header class="shwo-header">
-          <div class="shwo-header-leading">
-            <button class="shwo-back-btn" type="button" data-action="back">←</button>
-          </div>
+          <div class="shwo-header-leading"><button class="shwo-back-btn" type="button" data-action="back">←</button></div>
           <div class="shwo-brand">
             <h2 class="shwo-title">${areaCode} AREA</h2>
             <p class="shwo-subtitle">${areaCode}1 မှ ${areaCode}4 အထိ Way များ</p>
@@ -1820,9 +1614,7 @@
     root.innerHTML = `
       <div class="shwo-shell">
         <header class="shwo-header">
-          <div class="shwo-header-leading">
-            <button class="shwo-back-btn" type="button" data-action="back">←</button>
-          </div>
+          <div class="shwo-header-leading"><button class="shwo-back-btn" type="button" data-action="back">←</button></div>
           <div class="shwo-brand">
             <h2 class="shwo-title">${esc(way.name)} AREAS</h2>
             <p class="shwo-subtitle">${esc(NS.state.currentArea)} Area · နေရာ/မြို့ ခွဲများ</p>
@@ -1988,9 +1780,7 @@
     root.innerHTML = `
       <div class="shwo-shell">
         <header class="shwo-header">
-          <div class="shwo-header-leading">
-            <button class="shwo-back-btn" type="button" data-action="back">←</button>
-          </div>
+          <div class="shwo-header-leading"><button class="shwo-back-btn" type="button" data-action="back">←</button></div>
           <div class="shwo-brand">
             <h2 class="shwo-title">${esc(loc.name)}</h2>
             <p class="shwo-subtitle">${esc(NS.state.currentArea)} Area · ${esc(way.name)} · Outlet List</p>
@@ -2035,6 +1825,7 @@
 
   function outletMarkup(outlets) {
     const data = ensureStructure(loadData());
+    const activeAreaCode = NS.state.currentArea || "O";
     const indexed = outlets.map((outlet, idx) => ({ outlet, orderIndex: idx }));
     const filtered = indexed.filter(({ outlet }) => {
       const visited = isOutletVisited(outlet);
@@ -2067,10 +1858,9 @@
       const coords = NS.getOutletCoords(outlet);
       const hasCoords = Boolean(coords);
       const visited = isOutletVisited(outlet);
-      const orderNum = orderIndex + 1;
       return `
       <article class="shwo-outlet" data-outlet-id="${esc(outlet.id)}">
-        <div class="shwo-outlet-num-box" style="${getNeonBadgeStyle(orderIndex)}" aria-label="Order ${orderNum}">${orderNum}</div>
+        ${renderOutletShopBoxHtml(activeAreaCode, orderIndex)}
         <div class="shwo-outlet-main">
           <div class="shwo-outlet-head-row">
             <div class="shwo-outlet-name-wrap">
@@ -2274,9 +2064,7 @@
 
     function getActiveCode() {
       const sel = String(hiddenInput.value || "").toUpperCase();
-      if (sel === "CUSTOM") {
-        return String((customInput && customInput.value) || "").trim().toUpperCase();
-      }
+      if (sel === "CUSTOM") return String((customInput && customInput.value) || "").trim().toUpperCase();
       return sel;
     }
 
@@ -2296,17 +2084,12 @@
       paintBoxes(sel);
       if (customWrap) customWrap.style.display = sel === "CUSTOM" ? "" : "none";
       const code = getActiveCode();
-      if (applySavedDesc) {
-        const autoDesc = getChannelLabelForCode(code, data);
-        descInput.value = autoDesc || "";
-      }
+      if (applySavedDesc) descInput.value = getChannelLabelForCode(code, data) || "";
       const descVal = String(descInput.value || "").trim();
       if (previewEl) {
-        if (!code && !descVal) {
-          previewEl.textContent = "Channel အကွက်ကို နှိပ်ပါ (သို့မဟုတ် ကိုယ်တိုင် ရိုက်ထည့်သိမ်းထားနိုင်တယ်)။";
-        } else {
-          previewEl.textContent = `Selected: [${code || "CHANNEL"}]${descVal ? " — " + descVal : ""}`;
-        }
+        previewEl.textContent = (!code && !descVal)
+          ? "Channel အကွက်ကို နှိပ်ပါ (သို့မဟုတ် ကိုယ်တိုင် ရိုက်ထည့်သိမ်းထားနိုင်တယ်)။"
+          : `Selected: [${code || "CHANNEL"}]${descVal ? " — " + descVal : ""}`;
       }
     }
 
@@ -2382,14 +2165,9 @@
       if (!loc) return;
 
       const sel = String(values.channelSelect || "CC").toUpperCase();
-      const channelCode = sel === "CUSTOM"
-        ? String(values.customChannelCode || "").trim().toUpperCase()
-        : sel;
+      const channelCode = sel === "CUSTOM" ? String(values.customChannelCode || "").trim().toUpperCase() : sel;
       const channelDesc = String(values.channelDesc || "").trim();
-
-      if (channelCode && channelDesc) {
-        data.channelLabels[channelCode] = channelDesc;
-      }
+      if (channelCode && channelDesc) data.channelLabels[channelCode] = channelDesc;
 
       const addressStr = (values.address || "").trim();
       const parsedFromAddr = NS.parseLatLngFromText(addressStr);
@@ -2462,14 +2240,9 @@
       if (!freshOutlet) return;
 
       const sel = String(values.channelSelect || "CC").toUpperCase();
-      const channelCode = sel === "CUSTOM"
-        ? String(values.customChannelCode || "").trim().toUpperCase()
-        : sel;
+      const channelCode = sel === "CUSTOM" ? String(values.customChannelCode || "").trim().toUpperCase() : sel;
       const channelDesc = String(values.channelDesc || "").trim();
-
-      if (channelCode && channelDesc) {
-        freshData.channelLabels[channelCode] = channelDesc;
-      }
+      if (channelCode && channelDesc) freshData.channelLabels[channelCode] = channelDesc;
 
       const gpsCleared = String(values.gpsClearedFlag || "0") === "1";
       let addressStr = (values.address || "").trim();
@@ -2478,8 +2251,6 @@
 
       if (gpsCleared) {
         addressStr = stripCoordTextFromAddress(addressStr);
-        latVal = null;
-        lngVal = null;
       } else {
         const parsedFromAddr = NS.parseLatLngFromText(addressStr);
         latVal = values.lat !== "" && values.lat != null ? parseFloat(values.lat) : (parsedFromAddr ? parsedFromAddr.lat : null);
@@ -2511,9 +2282,7 @@
       if (saveData(freshData)) {
         closeEditorScreen();
         renderOutlets(NS.state.currentLocationId, false);
-        if (gpsCleared) {
-          showNeonCard(`${freshOutlet.name} — GPS ဖျက်ပြီး သိမ်းဆည်းပြီးပါပြီ`, "", "cyan");
-        }
+        if (gpsCleared) showNeonCard(`${freshOutlet.name} — GPS ဖျက်ပြီး သိမ်းဆည်းပြီးပါပြီ`, "", "cyan");
       }
     }, formEl => {
       bindChannelAutoForm(formEl, data, selectVal, customVal, descVal);
@@ -2559,9 +2328,7 @@
     screen.innerHTML = `
       <div class="shwo-shell" style="height:auto;overflow:visible;">
         <header class="shwo-header">
-          <div class="shwo-header-leading">
-            <button class="shwo-back-btn" type="button" data-action="close-editor" aria-label="Back">←</button>
-          </div>
+          <div class="shwo-header-leading"><button class="shwo-back-btn" type="button" data-action="close-editor" aria-label="Back">←</button></div>
           <div class="shwo-brand">
             <h2 class="shwo-title">${esc(title)}</h2>
             <p class="shwo-subtitle">Save နှိပ်ပါ သို့မဟုတ် Back Key ဖြင့် ထွက်ပါ</p>
@@ -2617,9 +2384,7 @@
     const currentlyVisited = isOutletVisited(outlet);
     if (!currentlyVisited) {
       outlet.visited = true;
-      if (!String(outlet.visitDate || "").trim()) {
-        outlet.visitDate = getTodayDateString();
-      }
+      if (!String(outlet.visitDate || "").trim()) outlet.visitDate = getTodayDateString();
       if (saveData(data)) {
         renderOutlets(NS.state.currentLocationId, false);
         showNeonCard(`${outlet.name} — ဝင်ပြီး မှတ်သားပြီးပါပြီ`, `Date: ${outlet.visitDate}`, "cyan");
@@ -2661,7 +2426,6 @@
     if (!ok) return;
 
     outlets.forEach(outlet => clearOutletPgRubyFields(outlet));
-
     if (saveData(data)) {
       renderOutlets(locationId, false);
       showNeonCard(`"${loc.name}" PG & Ruby ကို 0 ပြန်လုပ်ပြီးပါပြီ`, "", "cyan");
@@ -2696,9 +2460,7 @@
 
   function clearVisitOnlyFields(outlet) {
     if (!outlet || typeof outlet !== "object") return false;
-    if (typeof clearOutletVisitFields === "function") {
-      clearOutletVisitFields(outlet);
-    }
+    if (typeof clearOutletVisitFields === "function") clearOutletVisitFields(outlet);
     outlet.visitDate = "";
     outlet.visited = false;
     outlet.pg = "";
@@ -2714,9 +2476,7 @@
 
     const locs = ensureWayLocations(way);
     let outletCount = 0;
-    locs.forEach(loc => {
-      outletCount += (Array.isArray(loc.outlets) ? loc.outlets.length : 0);
-    });
+    locs.forEach(loc => { outletCount += (Array.isArray(loc.outlets) ? loc.outlets.length : 0); });
 
     const ok = await shwoConfirm(
       `${way.name} ထဲက Outlet ${outletCount} ခုရဲ့ Visit Date, PG, Ruby, Total တွေကို ရှင်းမှာ သေချာပါသလား။\n(ဆိုင်အမည်၊ Channel၊ Address၊ ဖုန်းနံပါတ်၊ Notes တွေ လုံးဝ မပျောက်ပါ)`,
@@ -2728,9 +2488,7 @@
     let cleared = 0;
     locs.forEach(loc => {
       if (!Array.isArray(loc.outlets)) return;
-      loc.outlets.forEach(outlet => {
-        if (clearVisitOnlyFields(outlet)) cleared += 1;
-      });
+      loc.outlets.forEach(outlet => { if (clearVisitOnlyFields(outlet)) cleared += 1; });
     });
 
     if (saveData(data)) {
@@ -2792,11 +2550,8 @@
       }
       return;
     }
-    if (history.state && history.state.shwoModule) {
-      history.back();
-    } else {
-      showSalesRepPage();
-    }
+    if (history.state && history.state.shwoModule) history.back();
+    else showSalesRepPage();
   }
 
   function showSalesRepPage() {
@@ -2837,38 +2592,17 @@
         if (loc) renderOutlets(loc.id, false);
         return;
       }
-      if (target.dataset.openAreaOrder) {
-        openAreaOrderAndWayModal(target.dataset.openAreaOrder);
-        return;
-      }
+      if (target.dataset.openAreaOrder) { openAreaOrderAndWayModal(target.dataset.openAreaOrder); return; }
       if (target.dataset.openAreaMap) {
-        if (typeof NS.openAreaRouteMap === "function") {
-          NS.openAreaRouteMap(target.dataset.openAreaMap);
-        } else {
-          showNeonCard("Area Route Map module ကို စောင့်ဆိုင်းပါ", "way-outlet-map.js လိုအပ်ပါသည်", "warn");
-        }
+        if (typeof NS.openAreaRouteMap === "function") NS.openAreaRouteMap(target.dataset.openAreaMap);
+        else showNeonCard("Area Route Map module ကို စောင့်ဆိုင်းပါ", "way-outlet-map.js လိုအပ်ပါသည်", "warn");
         return;
       }
-      if (target.dataset.openOutletPos) {
-        openOutletPositionModal(target.dataset.openOutletPos);
-        return;
-      }
-      if (target.dataset.toggleVisited) {
-        toggleOutletVisited(target.dataset.toggleVisited);
-        return;
-      }
-      if (target.dataset.openOutletMap) {
-        NS.openOutletOnMap(target.dataset.openOutletMap);
-        return;
-      }
-      if (target.dataset.resetLocationPgruby) {
-        resetLocationPgRuby(target.dataset.resetLocationPgruby);
-        return;
-      }
-      if (target.dataset.resetAreaPgruby) {
-        resetAreaPgRuby(target.dataset.resetAreaPgruby);
-        return;
-      }
+      if (target.dataset.openOutletPos) { openOutletPositionModal(target.dataset.openOutletPos); return; }
+      if (target.dataset.toggleVisited) { toggleOutletVisited(target.dataset.toggleVisited); return; }
+      if (target.dataset.openOutletMap) { NS.openOutletOnMap(target.dataset.openOutletMap); return; }
+      if (target.dataset.resetLocationPgruby) { resetLocationPgRuby(target.dataset.resetLocationPgruby); return; }
+      if (target.dataset.resetAreaPgruby) { resetAreaPgRuby(target.dataset.resetAreaPgruby); return; }
       if (target.dataset.clearWayVisit) return clearWayVisitData(target.dataset.clearWayVisit);
       if (target.dataset.clearLocationVisit) return clearLocationVisitData(target.dataset.clearLocationVisit);
       if (target.dataset.editLocation) return editLocation(target.dataset.editLocation);
@@ -2892,10 +2626,7 @@
         case "reset-stock-tracker": NS.handleResetStockTracker(); break;
         case "add-location": addLocation(); break;
         case "add-outlet": addOutlet(); break;
-        case "cancel-form": {
-          closeEditorScreen();
-          break;
-        }
+        case "cancel-form": closeEditorScreen(); break;
         case "export-backup": exportBackup(); break;
         case "import-backup": triggerRestorePicker(); break;
       }
@@ -2907,19 +2638,12 @@
     const action = target.dataset.action || "";
     const text = (target.textContent || "").trim().toLowerCase();
 
-    if (action === "open-sales" || text === "sales") {
-      showSalesRepPage();
-    } else if (action === "go-ways-home" || action === "open-way" || text === "way" || text === "ways" || text === "way & outlet") {
-      openTab();
-    } else if (text === "stock") {
-      openStockTab();
-    } else if (text === "storage") {
-      openStorageModal();
-    } else if (action === "export-backup" || text === "backup") {
-      exportBackup();
-    } else if (action === "import-backup" || text === "restore") {
-      triggerRestorePicker();
-    }
+    if (action === "open-sales" || text === "sales") showSalesRepPage();
+    else if (action === "go-ways-home" || action === "open-way" || text === "way" || text === "ways" || text === "way & outlet") openTab();
+    else if (text === "stock") openStockTab();
+    else if (text === "storage") openStorageModal();
+    else if (action === "export-backup" || text === "backup") exportBackup();
+    else if (action === "import-backup" || text === "restore") triggerRestorePicker();
   }
 
   function handleInput(event) {
@@ -2932,16 +2656,14 @@
       if (kind === "pg") {
         stock.pgBoxes = event.target.value;
         if (rawBox !== "") {
-          const calcUnits = NS.parseNumericQty(rawBox) * NS.const.UNITS_PER_BOX;
-          stock.pgTaken = NS.formatCleanNumber(calcUnits);
+          stock.pgTaken = NS.formatCleanNumber(NS.parseNumericQty(rawBox) * NS.const.UNITS_PER_BOX);
           const takenInp = document.querySelector('#shwoLiveStockTracker [data-stock-field="pgTaken"]');
           if (takenInp) takenInp.value = stock.pgTaken;
         }
       } else if (kind === "ruby") {
         stock.rubyBoxes = event.target.value;
         if (rawBox !== "") {
-          const calcUnits = NS.parseNumericQty(rawBox) * NS.const.UNITS_PER_BOX;
-          stock.rubyTaken = NS.formatCleanNumber(calcUnits);
+          stock.rubyTaken = NS.formatCleanNumber(NS.parseNumericQty(rawBox) * NS.const.UNITS_PER_BOX);
           const takenInp = document.querySelector('#shwoLiveStockTracker [data-stock-field="rubyTaken"]');
           if (takenInp) takenInp.value = stock.rubyTaken;
         }
