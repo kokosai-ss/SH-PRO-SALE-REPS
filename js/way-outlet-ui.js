@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet UI, Position Reorder & Forms (v3.7 Neon 3D + Money Rollup) */
+/* SH Sales Rep Pro — Way & Outlet UI, Position Reorder & Forms (v3.8 Neon 3D Assets + Money Rollup) */
 (function () {
   "use strict";
 
@@ -41,6 +41,13 @@
   const RUBY_UNIT_PRICE = 28200;
   const LOGO_SRC = "./Logo.png";
 
+  const ASSETS_3D = {
+    pinO: "./img1o.png",
+    pinA: "./img2a.png",
+    shopO: "./img3o.png",
+    shopA: "./img4a.png"
+  };
+
   function renderHeaderBrandLogoHtml() {
     return `
       <span class="shwo-header-logo-box" aria-hidden="true">
@@ -49,48 +56,26 @@
       </span>`;
   }
 
-  function renderArea3dIconSvg(areaCode) {
-    if (String(areaCode).toUpperCase() === "O") {
-      return `
-        <svg class="shwo-3d-icon" viewBox="0 0 64 64" width="54" height="54" aria-hidden="true">
-          <defs>
-            <linearGradient id="shwoMapPad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.35"/>
-              <stop offset="100%" stop-color="#0284c7" stop-opacity="0.12"/>
-            </linearGradient>
-            <linearGradient id="shwoPinGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#fde047"/>
-              <stop offset="100%" stop-color="#ea580c"/>
-            </linearGradient>
-          </defs>
-          <polygon points="32,46 56,34 32,22 8,34" fill="url(#shwoMapPad)" stroke="#38bdf8" stroke-width="1.8"/>
-          <path d="M32 7C23.7 7 17 13.7 17 22c0 11.2 15 24 15 24s15-12.8 15-24C47 13.7 40.3 7 32 7z" fill="url(#shwoPinGrad)" stroke="#fef08a" stroke-width="1.5"/>
-          <circle cx="32" cy="21.5" r="5.5" fill="#06162d"/>
-        </svg>`;
-    }
-    return renderShop3dIconSvg("shwoAreaShop");
+  function renderArea3dImgHtml(areaCode) {
+    const isO = String(areaCode).toUpperCase() === "O";
+    const src = isO ? ASSETS_3D.pinO : ASSETS_3D.pinA;
+    const toneClass = isO ? "is-pin-o" : "is-pin-a";
+    return `
+      <span class="shwo-pop3d-wrap ${toneClass}" aria-hidden="true">
+        <img src="${esc(src)}" alt="${esc(areaCode)} Area 3D Pin" class="shwo-pop3d-img shwo-pop3d-pin" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-grid';">
+        <span class="shwo-pop3d-fallback" style="display:none;">📍</span>
+      </span>`;
   }
 
-  function renderShop3dIconSvg(uid = "shwoShop") {
+  function renderShop3dImgHtml(areaCode, wayIndex = 0) {
+    const isO = String(areaCode).toUpperCase() === "O";
+    const src = isO ? ASSETS_3D.shopO : ASSETS_3D.shopA;
+    const tiltClass = isO ? "is-shop-o" : "is-shop-a";
     return `
-      <svg class="shwo-3d-icon" viewBox="0 0 64 64" width="48" height="48" aria-hidden="true">
-        <defs>
-          <linearGradient id="${uid}Roof" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#38bdf8"/>
-            <stop offset="100%" stop-color="#0369a1"/>
-          </linearGradient>
-          <linearGradient id="${uid}Body" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#1e3a5f"/>
-            <stop offset="100%" stop-color="#0b1d36"/>
-          </linearGradient>
-        </defs>
-        <ellipse cx="32" cy="55" rx="22" ry="5" fill="rgba(56,189,248,0.28)"/>
-        <rect x="11" y="25" width="42" height="27" rx="4" fill="url(#${uid}Body)" stroke="#7dd3fc" stroke-width="1.6"/>
-        <path d="M8 25L13 13h38l5 12z" fill="url(#${uid}Roof)" stroke="#bae6fd" stroke-width="1.5"/>
-        <rect x="17" y="32" width="13" height="11" rx="2" fill="#facc15" fill-opacity="0.9"/>
-        <rect x="34" y="32" width="13" height="19" rx="2" fill="#0ea5e9" fill-opacity="0.45" stroke="#7dd3fc" stroke-width="1.2"/>
-        <rect x="19" y="46" width="9" height="5" rx="1.5" fill="#34d399"/>
-      </svg>`;
+      <span class="shwo-pop3d-shop-wrap ${tiltClass}" data-way-idx="${Number(wayIndex) || 0}" aria-hidden="true">
+        <img src="${esc(src)}" alt="${esc(areaCode)} Way 3D Shop" class="shwo-pop3d-img shwo-pop3d-shop" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-grid';">
+        <span class="shwo-pop3d-fallback" style="display:none;">🏪</span>
+      </span>`;
   }
 
   const NEON_BADGE_PALETTES = [
@@ -603,46 +588,76 @@
     const style = document.createElement("style");
     style.id = "shwo3dNeonPolishStyle";
     style.textContent = `
+      @keyframes shwoFloatPin {
+        0%, 100% { transform: translateY(0px) scale(1.06); }
+        50% { transform: translateY(-7px) scale(1.1); }
+      }
+      @keyframes shwoFloatShopO {
+        0%, 100% { transform: translateY(-4px) rotate(-2deg); }
+        50% { transform: translateY(-9px) rotate(-0.5deg); }
+      }
+      @keyframes shwoFloatShopA {
+        0%, 100% { transform: translateY(-4px) rotate(2deg); }
+        50% { transform: translateY(-9px) rotate(0.5deg); }
+      }
+
       /* Way List 1-Column Vertical Layout across both O and A */
       #shWayOutletView .shwo-way-grid {
         display: grid !important;
         grid-template-columns: 1fr !important;
-        gap: 10px !important;
+        gap: 16px !important;
+        padding-top: 8px !important;
       }
 
-      /* Home Area Cards with 3D/SVG Icon & Highway Glow Backdrop */
+      /* Home Area Cards with Floating 3D Pop-out Assets */
       #shWayOutletView .shwo-home-panel {
         position: relative;
-        overflow: hidden;
+        overflow: visible !important;
         background:
           radial-gradient(circle at 50% 92%, rgba(14, 165, 233, 0.24), transparent 58%),
           linear-gradient(180deg, rgba(8, 25, 50, 0.96) 0%, rgba(3, 11, 24, 0.99) 100%) !important;
       }
-      #shWayOutletView .shwo-home-panel::after {
-        content: "";
-        display: block;
-        height: 112px;
-        margin-top: 14px;
-        border-radius: 14px;
-        border: 1px solid rgba(56, 189, 248, 0.26);
-        background:
-          radial-gradient(ellipse 75% 55% at 50% 100%, rgba(56, 189, 248, 0.28), transparent 72%),
-          repeating-linear-gradient(90deg, rgba(56, 189, 248, 0.08) 0 1px, transparent 1px 28px),
-          linear-gradient(180deg, rgba(7, 22, 46, 0.25) 0%, rgba(14, 165, 233, 0.22) 100%);
-        box-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.22);
-        pointer-events: none;
+      #shWayOutletView .shwo-home-panel .shwo-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 12px !important;
+        padding-top: 12px !important;
       }
       #shWayOutletView .shwo-area-3d-card {
         display: flex !important;
         flex-direction: column !important;
         align-items: center !important;
         text-align: center !important;
-        gap: 6px !important;
-        padding: 14px 10px 12px !important;
-        border-radius: 16px !important;
+        gap: 5px !important;
+        padding: 8px 10px 14px !important;
+        border-radius: 18px !important;
+        overflow: visible !important;
       }
-      #shWayOutletView .shwo-3d-icon {
-        filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 10px rgba(56, 189, 248, 0.35));
+      #shWayOutletView .shwo-pop3d-wrap {
+        position: relative;
+        width: 78px;
+        height: 68px;
+        margin-top: -16px;
+        display: inline-grid;
+        place-items: center;
+        pointer-events: none;
+      }
+      #shWayOutletView .shwo-pop3d-img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+        mix-blend-mode: screen;
+      }
+      #shWayOutletView .shwo-pop3d-pin {
+        animation: shwoFloatPin 3.2s ease-in-out infinite;
+        filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 14px rgba(56, 189, 248, 0.45));
+      }
+      #shWayOutletView .shwo-pop3d-wrap.is-pin-o .shwo-pop3d-pin {
+        filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 14px rgba(251, 146, 60, 0.55));
+      }
+      #shWayOutletView .shwo-pop3d-fallback {
+        font-size: 32px;
       }
       #shWayOutletView .shwo-area-3d-title {
         display: inline-flex;
@@ -657,12 +672,38 @@
         letter-spacing: -1px;
         font-weight: 900;
       }
+
+      /* Floating 3D Shop Assets on Way Cards */
       #shWayOutletView .shwo-route-card-3d {
         display: flex !important;
         align-items: center !important;
-        gap: 11px !important;
+        gap: 12px !important;
         padding: 10px 28px 10px 10px !important;
         text-align: left !important;
+        overflow: visible !important;
+      }
+      #shWayOutletView .shwo-pop3d-shop-wrap {
+        position: relative;
+        width: 68px;
+        height: 58px;
+        flex: 0 0 68px;
+        margin-left: -4px;
+        display: inline-grid;
+        place-items: center;
+        pointer-events: none;
+      }
+      #shWayOutletView .shwo-pop3d-shop {
+        width: 112%;
+        height: 112%;
+        object-fit: contain;
+        mix-blend-mode: screen;
+        filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 12px rgba(56, 189, 248, 0.45));
+      }
+      #shWayOutletView .shwo-pop3d-shop-wrap.is-shop-o .shwo-pop3d-shop {
+        animation: shwoFloatShopO 3.4s ease-in-out infinite;
+      }
+      #shWayOutletView .shwo-pop3d-shop-wrap.is-shop-a .shwo-pop3d-shop {
+        animation: shwoFloatShopA 3.4s ease-in-out infinite;
       }
       #shWayOutletView .shwo-route-card-body {
         display: flex;
@@ -820,9 +861,9 @@
         border: 1px solid rgba(56, 189, 248, 0.55) !important;
         border-bottom: 3px solid rgba(14, 165, 233, 0.85) !important;
         box-shadow:
-          0 6px 14px rgba(0, 0, 0, 0.48),
-          0 0 14px rgba(56, 189, 248, 0.22),
-          inset 0 1px 0 rgba(186, 230, 253, 0.35) !important;
+          0 10px 18px rgba(0, 0, 0, 0.55),
+          0 0 16px rgba(56, 189, 248, 0.25),
+          inset 0 1.5px 0 rgba(186, 230, 253, 0.45) !important;
         transition: transform 0.12s ease, box-shadow 0.12s ease !important;
       }
       #shWayOutletView .shwo-area {
@@ -1687,7 +1728,7 @@
                 const s = summarizeArea(data, areaCode);
                 const moneyTotal = getAreaMoneyTotal(data, areaCode);
                 return `<button class="shwo-area shwo-area-3d-card" type="button" data-area="${areaCode}">
-                  ${renderArea3dIconSvg(areaCode)}
+                  ${renderArea3dImgHtml(areaCode)}
                   <span class="shwo-area-3d-title">${areaCode} AREA <span class="shwo-area-3d-dbl">»</span></span>
                   <small>${s.wayCount} Ways · ${s.totalCount} Outlets</small>
                   <small style="margin-top:2px;font-weight:700;">${formatBrandOnlyHtml(s)}</small>
@@ -1740,7 +1781,7 @@
                 const wayMoney = getWayMoneyTotal(way);
                 return `
                 <button class="shwo-route-card shwo-route-card-3d" type="button" data-way="${esc(way.id)}">
-                  ${renderShop3dIconSvg(`shwoWay${areaCode}${idx}`)}
+                  ${renderShop3dImgHtml(areaCode, idx)}
                   <span class="shwo-route-card-body">
                     <span class="shwo-route-code">${esc(way.name)}</span>
                     <span class="shwo-route-count">${ws.locCount} Areas · ${ws.totalCount} Outlets</span>
