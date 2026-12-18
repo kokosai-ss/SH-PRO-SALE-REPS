@@ -40,6 +40,7 @@
   const PG_UNIT_PRICE = 26200;
   const RUBY_UNIT_PRICE = 28200;
   const LOGO_SRC = "./Logo.png";
+  const OUTLET_SNAPSHOTS_KEY = STORAGE_KEY + "_outlet_snapshots_v1";
 
   // Confirmed asset mapping:
   // img1o.png = O Shop, img2a.png = A Shop, img3o.png = O Location, img4a.png = A Location
@@ -49,6 +50,17 @@
     pinO: "./img3o.png",
     pinA: "./img4a.png"
   };
+
+  function renderIconBadgeHtml(kind, extraClass = "") {
+    const k = String(kind || "").toLowerCase();
+    if (k === "pg") {
+      return `<span class="shwo-inline-icon is-pg ${esc(extraClass)}" aria-hidden="true">🪙</span>`;
+    }
+    if (k === "ruby") {
+      return `<span class="shwo-inline-icon is-ruby ${esc(extraClass)}" aria-hidden="true">💎</span>`;
+    }
+    return `<span class="shwo-inline-icon is-cash ${esc(extraClass)}" aria-hidden="true">💵</span>`;
+  }
 
   function renderHeaderBrandLogoHtml() {
     return `
@@ -91,6 +103,7 @@
       </span>`;
   }
 
+  // Outlet List: Number box on TOP, Shop image on BOTTOM (no overlap)
   function renderOutletShopBoxHtml(areaCode, orderIndex) {
     const isO = String(areaCode).toUpperCase() === "O";
     const src = isO ? ASSETS_3D.shopO : ASSETS_3D.shopA;
@@ -98,11 +111,11 @@
     const toneClass = isO ? "is-outlet-shop-o" : "is-outlet-shop-a";
     return `
       <div class="shwo-outlet-shop-box ${toneClass}" aria-label="Order ${orderNum}">
+        <span class="shwo-outlet-num-top" style="${getNeonBadgeStyle(orderIndex)}">${orderNum}</span>
         <div class="shwo-outlet-shop-img-area">
           <img src="${esc(src)}" alt="${esc(areaCode)} Shop" class="shwo-outlet-shop-img" onerror="this.style.display='none';this.nextElementSibling.style.display='grid';">
           <span class="shwo-outlet-shop-fallback" style="display:none;">🏪</span>
         </div>
-        <span class="shwo-outlet-num-bottom" style="${getNeonBadgeStyle(orderIndex)}">#${orderNum}</span>
       </div>`;
   }
 
@@ -164,13 +177,179 @@
   function formatBrandOnlyHtml(summaryObj) {
     const pg = Number(summaryObj && summaryObj.pg) || 0;
     const ruby = Number(summaryObj && summaryObj.ruby) || 0;
-    return `<span class="shwo-pg-yellow">PG: ${pg}</span> <span class="shwo-sep">|</span> <span class="shwo-ruby-red">Ruby: ${ruby}</span>`;
+    return `<span class="shwo-pg-yellow">${renderIconBadgeHtml("pg")}PG: ${pg}</span> <span class="shwo-sep">|</span> <span class="shwo-ruby-red">${renderIconBadgeHtml("ruby")}Ruby: ${ruby}</span>`;
   }
 
   function formatMoneySummaryHtml(summaryObj, moneyAmount) {
     const pg = Number(summaryObj && summaryObj.pg) || 0;
     const ruby = Number(summaryObj && summaryObj.ruby) || 0;
-    return `<span class="shwo-pg-yellow">PG: ${pg}</span> <span class="shwo-sep">|</span> <span class="shwo-ruby-red">Ruby: ${ruby}</span> <span class="shwo-sep">|</span> <span class="shwo-total-money">Total: ${esc(formatKs(moneyAmount))}</span>`;
+    return `<span class="shwo-pg-yellow">${renderIconBadgeHtml("pg")}PG: ${pg}</span> <span class="shwo-sep">|</span> <span class="shwo-ruby-red">${renderIconBadgeHtml("ruby")}Ruby: ${ruby}</span> <span class="shwo-sep">|</span> <span class="shwo-total-money">${renderIconBadgeHtml("cash")}Total: ${esc(formatKs(moneyAmount))}</span>`;
+  }
+
+  function formatMoneyOnlyHtml(moneyAmount) {
+    return `<span class="shwo-total-money">${renderIconBadgeHtml("cash")}${esc(formatKs(moneyAmount))}</span>`;
+  }
+
+  // Dedicated Outlet List Snapshot Storage (isolated from Way History)
+  function loadOutletSnapshots() {
+    try {
+      const raw = localStorage.getItem(OUTLET_SNAPSHOTS_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveOutletSnapshots(list) {
+    try {
+      localStorage.setItem(OUTLET_SNAPSHOTS_KEY, JSON.stringify(list));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function saveCurrentLocationOutletSnapshot(locationId) {
+    const data = ensureStructure(loadData());
+    const areaCode = NS.state.currentArea || "O";
+    const area = data.areas[areaCode];
+    const way = area && area.ways.find(w => w.id === NS.state.currentWayId);
+    const loc = way && ensureWayLocations(way).find(l => l.id === locationId);
+    if (!loc) return;
+
+    const outlets = Array.isArray(loc.outlets) ? JSON.parse(JSON.stringify(loc.outlets)) : [];
+    const ls = summarizeLocation(loc);
+    const moneyTotal = getLocationMoneyTotal(loc);
+    const now = new Date();
+    const snap = {
+      id: makeId("osnap"),
+      areaCode,
+      wayId: way.id,
+      wayName: way.name,
+      locationId: loc.id,
+      locationName: loc.name,
+      savedAt: now.toISOString(),
+      savedLabel: now.toLocaleString("en-GB", { hour12: false }),
+      outletCount: outlets.length,
+      visitedCount: ls.visitedCount,
+      pg: ls.pg,
+      ruby: ls.ruby,
+      totalKs: moneyTotal,
+      outlets
+    };
+
+    const list = loadOutletSnapshots();
+    list.unshift(snap);
+    if (list.length > 60) list.length = 60;
+
+    if (saveOutletSnapshots(list)) {
+      showNeonCard(
+        `"${loc.name}" Outlets ကို သီးသန့် Save ပြီးပါပြီ`,
+        `${outlets.length} ဆိုင် · ${formatKs(moneyTotal)}`,
+        "cyan"
+      );
+    } else {
+      showNeonCard("Save မအောင်မြင်ပါ", "Storage ပြည့်နေနိုင်ပါသည်", "warn");
+    }
+  }
+
+  function openOutletSnapshotsModal(locationId) {
+    const root = getRoot() || document.body;
+    const old = document.getElementById("shwoOutletSnapshotsModal");
+    if (old) old.remove();
+
+    const data = ensureStructure(loadData());
+    const areaCode = NS.state.currentArea || "O";
+    const area = data.areas[areaCode];
+    const way = area && area.ways.find(w => w.id === NS.state.currentWayId);
+    const loc = way && ensureWayLocations(way).find(l => l.id === locationId);
+    if (!loc) return;
+
+    const allSnaps = loadOutletSnapshots();
+    const matching = allSnaps.filter(s => s.locationId === locationId || (s.wayId === way.id && s.locationName === loc.name));
+    const snapsToShow = matching.length ? matching : allSnaps.filter(s => s.wayId === way.id);
+
+    const backdrop = document.createElement("div");
+    backdrop.id = "shwoOutletSnapshotsModal";
+    backdrop.className = "shwo-modal-backdrop";
+    backdrop.innerHTML = `
+      <div class="shwo-modal-card shwo-3d-surface" style="max-width:460px;width:94%;max-height:84vh;display:flex;flex-direction:column;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <h4 class="shwo-modal-title" style="margin:0;">🗂 SAVED OUTLETS — ${esc(loc.name)}</h4>
+          <button type="button" class="shwo-icon-btn" data-close-snaps-modal="1">✕</button>
+        </div>
+        <p class="shwo-muted" style="margin:0 0 10px;line-height:1.45;">
+          Way History နဲ့ မရောဘဲ သီးသန့် သိမ်းထားသော Outlet Snapshot များဖြစ်သည်။
+        </p>
+        <div style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px;padding-right:2px;">
+          ${snapsToShow.length ? snapsToShow.map(snap => `
+            <div class="shwo-snap-card">
+              <div class="shwo-snap-top">
+                <strong>${esc(snap.locationName || loc.name)}</strong>
+                <small>${esc(snap.savedLabel || "")}</small>
+              </div>
+              <div class="shwo-snap-meta">
+                ${Number(snap.outletCount) || 0} Outlets · ${formatMoneySummaryHtml({ pg: snap.pg || 0, ruby: snap.ruby || 0 }, snap.totalKs || 0)}
+              </div>
+              <div class="shwo-snap-actions">
+                <button type="button" class="shwo-btn" data-restore-snap="${esc(snap.id)}" style="min-height:30px;padding:4px 10px;font-size:11.5px;">Restore</button>
+                <button type="button" class="shwo-btn danger" data-delete-snap="${esc(snap.id)}" style="min-height:30px;padding:4px 10px;font-size:11.5px;">Delete</button>
+              </div>
+            </div>
+          `).join("") : `<div class="shwo-empty">ဒီနေရာအတွက် သီးသန့် Save ထားသော Outlet List မရှိသေးပါ။</div>`}
+        </div>
+      </div>
+    `;
+
+    root.appendChild(backdrop);
+
+    const closeModal = () => backdrop.remove();
+    backdrop.querySelector("[data-close-snaps-modal]").addEventListener("click", closeModal);
+    backdrop.addEventListener("click", e => {
+      if (e.target === backdrop) closeModal();
+    });
+
+    backdrop.addEventListener("click", async e => {
+      const restoreBtn = e.target.closest("[data-restore-snap]");
+      if (restoreBtn) {
+        const snapId = restoreBtn.dataset.restoreSnap;
+        const list = loadOutletSnapshots();
+        const snap = list.find(s => s.id === snapId);
+        if (!snap) return;
+        const ok = await shwoConfirm(
+          `"${loc.name}" ရဲ့ လက်ရှိ Outlet စာရင်းကို ${snap.savedLabel || ""} Snapshot ဖြင့် ပြန်အစားထိုးမှာ သေချာလား?`,
+          "Outlet List ပြန်တင်ရန်",
+          "Restore"
+        );
+        if (!ok) return;
+
+        const freshData = ensureStructure(loadData());
+        const freshArea = freshData.areas[areaCode];
+        const freshWay = freshArea && freshArea.ways.find(w => w.id === way.id);
+        const freshLoc = freshWay && ensureWayLocations(freshWay).find(l => l.id === locationId);
+        if (!freshLoc) return;
+
+        freshLoc.outlets = Array.isArray(snap.outlets) ? JSON.parse(JSON.stringify(snap.outlets)) : [];
+        if (saveData(freshData)) {
+          closeModal();
+          renderOutlets(locationId, false);
+          showNeonCard(`"${loc.name}" Snapshot ပြန်တင်ပြီးပါပြီ`, `${freshLoc.outlets.length} Outlets`, "cyan");
+        }
+        return;
+      }
+
+      const delBtn = e.target.closest("[data-delete-snap]");
+      if (delBtn) {
+        const snapId = delBtn.dataset.deleteSnap;
+        const ok = await shwoConfirm("ဒီ Saved Snapshot ကို ဖျက်မှာ သေချာလား?", "Snapshot ဖျက်ရန်", "Delete");
+        if (!ok) return;
+        const nextList = loadOutletSnapshots().filter(s => s.id !== snapId);
+        saveOutletSnapshots(nextList);
+        closeModal();
+        openOutletSnapshotsModal(locationId);
+      }
+    });
   }
 
   function shwoAlert(message, title = "SH SALE REP PRO") {
@@ -624,34 +803,43 @@
         50% { transform: translateY(-4px) rotate(0deg); }
       }
 
+      #shWayOutletView .shwo-inline-icon {
+        display: inline-grid;
+        place-items: center;
+        margin-right: 3px;
+        font-size: 12px;
+        line-height: 1;
+        vertical-align: -1px;
+      }
+
       /* Shared Deep 3D Extruded Surface */
       #shWayOutletView .shwo-panel,
       #shWayOutletView .shwo-3d-surface {
         position: relative;
         background:
-          radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.16), transparent 60%),
+          radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.22), transparent 60%),
           linear-gradient(175deg, rgba(11, 34, 64, 0.97) 0%, rgba(4, 14, 30, 0.99) 100%) !important;
-        border: 1px solid rgba(56, 189, 248, 0.45) !important;
-        border-bottom: 4px solid rgba(2, 132, 199, 0.72) !important;
+        border: 1.5px solid rgba(56, 189, 248, 0.62) !important;
+        border-bottom: 4px solid rgba(2, 132, 199, 0.85) !important;
         box-shadow:
-          0 14px 26px rgba(0, 0, 0, 0.62),
-          0 0 18px rgba(56, 189, 248, 0.16),
-          inset 0 1.5px 0 rgba(186, 230, 253, 0.30) !important;
+          0 14px 28px rgba(0, 0, 0, 0.68),
+          0 0 22px rgba(56, 189, 248, 0.24),
+          inset 0 1.5px 0 rgba(186, 230, 253, 0.36) !important;
       }
 
-      /* Way List Compact 3D Cards */
+      /* Way List Horizontal Neon Bar Cards */
       #shWayOutletView .shwo-way-grid {
         display: grid !important;
         grid-template-columns: 1fr !important;
-        gap: 12px !important;
+        gap: 11px !important;
         padding-top: 4px !important;
       }
 
-      /* Home Area Cards — Contained Inside Border (No Overflow) */
+      /* Home Area Cards — Double Neon Frame & Contained Inside Border */
       #shWayOutletView .shwo-home-panel {
         overflow: hidden !important;
         background:
-          radial-gradient(circle at 50% 92%, rgba(14, 165, 233, 0.25), transparent 58%),
+          radial-gradient(circle at 50% 92%, rgba(14, 165, 233, 0.30), transparent 58%),
           linear-gradient(180deg, rgba(9, 28, 56, 0.97) 0%, rgba(3, 11, 24, 0.99) 100%) !important;
       }
       #shWayOutletView .shwo-home-panel .shwo-grid {
@@ -669,6 +857,8 @@
         padding: 12px 10px 14px !important;
         border-radius: 18px !important;
         overflow: hidden !important;
+        outline: 1px solid rgba(125, 211, 252, 0.28);
+        outline-offset: -5px;
       }
       #shWayOutletView .shwo-pop3d-wrap {
         position: relative;
@@ -688,10 +878,10 @@
       }
       #shWayOutletView .shwo-pop3d-pin {
         animation: shwoFloatPin 3.2s ease-in-out infinite;
-        filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.78)) drop-shadow(0 0 14px rgba(56, 189, 248, 0.50));
+        filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.78)) drop-shadow(0 0 15px rgba(56, 189, 248, 0.56));
       }
       #shWayOutletView .shwo-pop3d-wrap.is-pin-o .shwo-pop3d-pin {
-        filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.78)) drop-shadow(0 0 15px rgba(251, 146, 60, 0.62));
+        filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.78)) drop-shadow(0 0 16px rgba(251, 146, 60, 0.65));
       }
       #shWayOutletView .shwo-pop3d-fallback { font-size: 34px; }
       #shWayOutletView .shwo-area-3d-title {
@@ -708,7 +898,7 @@
         font-weight: 900;
       }
 
-      /* Floating 3D Shop Assets on Way Cards + Neon O1-A4 Pill Badge */
+      /* Way Cards: Left Shop Icon, Right Data + Neon O1-A4 Pill Badge */
       #shWayOutletView .shwo-route-card-3d {
         display: flex !important;
         align-items: center !important;
@@ -718,15 +908,19 @@
         text-align: left !important;
         overflow: hidden !important;
         border-radius: 16px !important;
+        outline: 1px solid rgba(125, 211, 252, 0.24);
+        outline-offset: -4px;
       }
       #shWayOutletView .shwo-pop3d-shop-wrap {
         position: relative;
         width: 70px;
-        height: 62px;
+        height: 64px;
         flex: 0 0 70px;
         display: inline-grid;
         place-items: center;
         pointer-events: none;
+        border-radius: 12px;
+        background: radial-gradient(circle at 50% 60%, rgba(56, 189, 248, 0.20), transparent 72%);
       }
       #shWayOutletView .shwo-pop3d-shop {
         width: 100%;
@@ -753,22 +947,22 @@
         align-items: center;
         gap: 6px;
         width: fit-content;
-        padding: 4px 12px 4px 8px;
+        padding: 3px 11px 3px 8px;
         border-radius: 999px;
-        border: 1.5px solid rgba(56, 189, 248, 0.85);
-        border-bottom: 3px solid rgba(2, 132, 199, 0.95);
-        background: linear-gradient(90deg, rgba(14, 165, 233, 0.34) 0%, rgba(7, 36, 72, 0.94) 100%);
-        box-shadow: 0 0 14px rgba(56, 189, 248, 0.35), inset 0 1px 0 rgba(224, 242, 254, 0.55);
+        border: 1.5px solid rgba(56, 189, 248, 0.88);
+        border-bottom: 3px solid rgba(2, 132, 199, 0.96);
+        background: linear-gradient(90deg, rgba(14, 165, 233, 0.36) 0%, rgba(7, 36, 72, 0.95) 100%);
+        box-shadow: 0 0 14px rgba(56, 189, 248, 0.38), inset 0 1px 0 rgba(224, 242, 254, 0.55);
       }
       #shWayOutletView .shwo-way-neon-pill.is-way-a {
         border-color: rgba(129, 140, 248, 0.88);
         border-bottom-color: rgba(79, 70, 229, 0.95);
-        background: linear-gradient(90deg, rgba(99, 102, 241, 0.34) 0%, rgba(23, 25, 66, 0.94) 100%);
-        box-shadow: 0 0 14px rgba(129, 140, 248, 0.35), inset 0 1px 0 rgba(224, 231, 255, 0.55);
+        background: linear-gradient(90deg, rgba(99, 102, 241, 0.36) 0%, rgba(23, 25, 66, 0.95) 100%);
+        box-shadow: 0 0 14px rgba(129, 140, 248, 0.36), inset 0 1px 0 rgba(224, 231, 255, 0.55);
       }
       #shWayOutletView .shwo-way-pill-pin { font-size: 12px; line-height: 1; }
       #shWayOutletView .shwo-way-pill-text {
-        font-size: 14px;
+        font-size: 13.5px;
         font-weight: 900;
         letter-spacing: 0.5px;
         color: #ffffff;
@@ -858,8 +1052,8 @@
         padding: 8px 10px !important;
         margin-bottom: 8px !important;
         border-radius: 14px !important;
-        border-bottom: 3px solid rgba(14, 165, 233, 0.72) !important;
-        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55), inset 0 1.5px 0 rgba(186, 230, 253, 0.32) !important;
+        border-bottom: 3px solid rgba(14, 165, 233, 0.82) !important;
+        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.58), 0 0 14px rgba(56, 189, 248, 0.22), inset 0 1.5px 0 rgba(186, 230, 253, 0.34) !important;
       }
       #shWayOutletView .shwo-header-logo-box {
         width: 36px;
@@ -892,13 +1086,15 @@
       #shWayOutletView .shwo-route-card,
       #shWayOutletView .shwo-location-card {
         position: relative;
-        background: linear-gradient(155deg, rgba(18, 54, 96, 0.97) 0%, rgba(6, 20, 42, 0.99) 100%) !important;
-        border: 1px solid rgba(56, 189, 248, 0.58) !important;
-        border-bottom: 4px solid rgba(14, 165, 233, 0.90) !important;
+        background:
+          radial-gradient(circle at 50% 10%, rgba(56, 189, 248, 0.16), transparent 68%),
+          linear-gradient(155deg, rgba(18, 54, 96, 0.97) 0%, rgba(6, 20, 42, 0.99) 100%) !important;
+        border: 1.2px solid rgba(56, 189, 248, 0.72) !important;
+        border-bottom: 4px solid rgba(14, 165, 233, 0.95) !important;
         box-shadow:
-          0 12px 20px rgba(0, 0, 0, 0.60),
-          0 0 16px rgba(56, 189, 248, 0.26),
-          inset 0 1.5px 0 rgba(186, 230, 253, 0.48) !important;
+          0 12px 22px rgba(0, 0, 0, 0.65),
+          0 0 18px rgba(56, 189, 248, 0.30),
+          inset 0 1.5px 0 rgba(186, 230, 253, 0.50) !important;
         transition: transform 0.12s ease, box-shadow 0.12s ease !important;
       }
       #shWayOutletView .shwo-area { padding: 10px 11px !important; }
@@ -909,7 +1105,7 @@
         border-bottom-width: 1px !important;
         box-shadow:
           0 3px 8px rgba(0, 0, 0, 0.55),
-          0 0 18px rgba(56, 189, 248, 0.42),
+          0 0 20px rgba(56, 189, 248, 0.45),
           inset 0 1px 0 rgba(186, 230, 253, 0.22) !important;
       }
       #shWayOutletView .shwo-route-card { padding-right: 24px !important; }
@@ -960,7 +1156,7 @@
         overflow: hidden !important;
         text-overflow: ellipsis !important;
         font-size: 10.5px !important;
-        line-height: 1.3 !important;
+        line-height: 1.35 !important;
       }
       #shWayOutletView .shwo-area-actions {
         display: inline-flex !important;
@@ -984,8 +1180,8 @@
         margin: 4px 0 2px;
         padding: 8px 9px;
         border-radius: 12px;
-        border: 1px solid rgba(56, 189, 248, 0.52);
-        border-bottom: 3px solid rgba(14, 165, 233, 0.72);
+        border: 1px solid rgba(56, 189, 248, 0.58);
+        border-bottom: 3px solid rgba(14, 165, 233, 0.80);
         background: linear-gradient(155deg, rgba(11, 34, 62, 0.96) 0%, rgba(5, 15, 32, 0.99) 100%);
         box-shadow: 0 6px 14px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(186, 230, 253, 0.24);
       }
@@ -1001,7 +1197,7 @@
       }
       #shWayOutletView .shwo-voucher-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
       #shWayOutletView .shwo-voucher-col { display: flex; flex-direction: column; gap: 5px; }
-      #shWayOutletView .shwo-voucher-top-label { font-size: 12px; font-weight: 900; line-height: 1.15; padding-left: 2px; }
+      #shWayOutletView .shwo-voucher-top-label { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 900; line-height: 1.15; padding-left: 2px; }
       #shWayOutletView .shwo-voucher-top-label.is-pg { color: #fde047; }
       #shWayOutletView .shwo-voucher-top-label.is-ruby { color: #fb7185; }
       #shWayOutletView .shwo-voucher-live-input {
@@ -1060,7 +1256,7 @@
         user-select: none;
         transition: opacity 0.14s ease;
       }
-      #shWayOutletView .shwo-voucher-grand-label { justify-content: flex-start; }
+      #shWayOutletView .shwo-voucher-grand-label { justify-content: flex-start; gap: 3px; }
       #shWayOutletView .shwo-voucher-grand-val { justify-content: flex-end; }
       #shWayOutletView .shwo-voucher-grand-box.is-empty { opacity: 0.42; border-style: dashed; }
       #shWayOutletView .shwo-voucher-grand-box.is-active { opacity: 1; border-style: solid; box-shadow: 0 0 10px rgba(56, 189, 248, 0.26); }
@@ -1118,35 +1314,46 @@
       #shWayOutletView .shwo-icon-btn:active,
       #shWayOutletView .shwo-back-btn:active { transform: translateY(1.5px) scale(0.95) !important; border-bottom-width: 1px !important; }
 
-      /* Uniform Outlet Card Layout with Split Shop Box + Bottom Number (Never Overlapped) */
+      /* Outlet Card: Top Number Box + Bottom Shop Image, Tight Height (No Empty Gap) */
       #shWayOutletView article.shwo-outlet {
         display: flex !important;
         align-items: flex-start !important;
         justify-content: space-between !important;
         gap: 9px !important;
-        padding: 10px 10px !important;
-        min-height: 92px;
+        padding: 9px 10px !important;
+        min-height: 0 !important;
         border-radius: 15px !important;
         overflow: hidden !important;
-        border: 1px solid rgba(56, 189, 248, 0.48) !important;
-        border-bottom: 3.5px solid rgba(14, 165, 233, 0.82) !important;
+        border: 1.2px solid rgba(56, 189, 248, 0.58) !important;
+        border-bottom: 3.5px solid rgba(14, 165, 233, 0.88) !important;
         background: linear-gradient(155deg, rgba(17, 51, 90, 0.96) 0%, rgba(7, 22, 42, 0.99) 100%) !important;
-        box-shadow: 0 10px 18px rgba(0, 0, 0, 0.55), inset 0 1.5px 0 rgba(186, 230, 253, 0.34) !important;
+        box-shadow: 0 10px 18px rgba(0, 0, 0, 0.58), inset 0 1.5px 0 rgba(186, 230, 253, 0.34) !important;
       }
       #shWayOutletView .shwo-outlet-shop-box {
         position: relative;
-        width: 58px;
-        flex: 0 0 58px;
+        width: 56px;
+        flex: 0 0 56px;
         border-radius: 12px;
         overflow: hidden;
         display: flex;
         flex-direction: column;
         align-items: stretch;
         margin-top: 1px;
-        border: 1px solid rgba(56, 189, 248, 0.55);
-        border-bottom: 2.5px solid rgba(14, 165, 233, 0.82);
+        border: 1px solid rgba(56, 189, 248, 0.60);
+        border-bottom: 2.5px solid rgba(14, 165, 233, 0.85);
         background: linear-gradient(160deg, rgba(14, 44, 78, 0.95), rgba(4, 15, 32, 0.99));
         box-shadow: 0 6px 12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(186, 230, 253, 0.28);
+      }
+      #shWayOutletView .shwo-outlet-num-top {
+        display: block;
+        width: 100%;
+        padding: 2px 0;
+        border-bottom: 1px solid rgba(56, 189, 248, 0.45);
+        font-size: 11px;
+        font-weight: 900;
+        line-height: 1.25;
+        text-align: center;
+        letter-spacing: 0.2px;
       }
       #shWayOutletView .shwo-outlet-shop-img-area {
         width: 100%;
@@ -1162,17 +1369,6 @@
         object-fit: contain;
         mix-blend-mode: screen;
         filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.65));
-      }
-      #shWayOutletView .shwo-outlet-num-bottom {
-        display: block;
-        width: 100%;
-        padding: 2px 0;
-        border-top: 1px solid rgba(56, 189, 248, 0.45);
-        font-size: 10.5px;
-        font-weight: 900;
-        line-height: 1.25;
-        text-align: center;
-        letter-spacing: 0.2px;
       }
       #shWayOutletView .shwo-outlet-shop-fallback { font-size: 18px; }
       #shWayOutletView .shwo-outlet-main { flex: 1 1 auto !important; min-width: 0 !important; }
@@ -1200,23 +1396,45 @@
         font-size: 11px !important;
         color: var(--shwo-muted) !important;
         font-weight: 600 !important;
-        margin-top: 3px !important;
+        margin-top: 2px !important;
         margin-bottom: 2px !important;
-        line-height: 1.3 !important;
+        line-height: 1.25 !important;
       }
       #shWayOutletView .shwo-detail {
-        gap: 3px !important;
-        margin-top: 5px !important;
+        gap: 2px !important;
+        margin-top: 4px !important;
         font-size: 11.5px !important;
-        line-height: 1.35 !important;
+        line-height: 1.3 !important;
       }
       #shWayOutletView .shwo-actions-vertical {
         display: flex !important;
         flex-direction: column !important;
         align-items: center !important;
-        gap: 6px !important;
+        gap: 5px !important;
         flex: 0 0 auto !important;
       }
+
+      /* Dedicated Outlet Snapshot Modal Cards */
+      .shwo-snap-card {
+        padding: 9px 11px;
+        border-radius: 12px;
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        border-bottom: 2.5px solid rgba(14, 165, 233, 0.72);
+        background: rgba(7, 23, 44, 0.92);
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .shwo-snap-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .shwo-snap-top strong { font-size: 13px; color: #e0f2fe; }
+      .shwo-snap-top small { font-size: 10.5px; color: #94a3b8; }
+      .shwo-snap-meta { font-size: 11.5px; font-weight: 750; color: #cbd5e1; }
+      .shwo-snap-actions { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
 
       /* Position Modal Rows */
       #shWayOutletView .shwo-pos-row {
@@ -1264,7 +1482,7 @@
         outline: none;
       }
 
-      #shWayOutletView .shwo-filter-bar { display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px; }
+      #shWayOutletView .shwo-filter-bar { display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px; }
       #shWayOutletView .shwo-filter-pill {
         padding:6px 11px;border-radius:999px;font-size:12px;font-weight:750;
         border:1px solid rgba(56,189,248,0.42);border-bottom:2.5px solid rgba(14,165,233,0.65);
@@ -1288,9 +1506,9 @@
       }
       #shWayOutletView .shwo-area-totals-box {
         margin-top:10px;padding:9px 11px;border-radius:12px;
-        border:1px solid rgba(56,189,248,0.55);border-bottom:3px solid rgba(14,165,233,0.82);
+        border:1.2px solid rgba(250,204,21,0.45);border-bottom:3px solid rgba(56,189,248,0.85);
         background:linear-gradient(135deg,rgba(12,38,68,0.96),rgba(5,17,34,0.99));
-        box-shadow:0 8px 16px rgba(0,0,0,0.5),0 0 12px rgba(56,189,248,0.22);
+        box-shadow:0 8px 16px rgba(0,0,0,0.5),0 0 14px rgba(56,189,248,0.25);
         display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
       }
       #shWayOutletView .shwo-totals-text { font-size:12px;font-weight:800;color:#e2e8f0; }
@@ -1572,7 +1790,7 @@
                   <span class="shwo-area-3d-title">${areaCode} AREA <span class="shwo-area-3d-dbl">»</span></span>
                   <small>${s.wayCount} Ways · ${s.totalCount} Outlets</small>
                   <small style="margin-top:2px;font-weight:700;">${formatBrandOnlyHtml(s)}</small>
-                  <small class="shwo-total-money">${esc(formatKs(moneyTotal))}</small>
+                  <small class="shwo-total-money">${formatMoneyOnlyHtml(moneyTotal)}</small>
                 </button>`;
               }).join("")}
             </div>
@@ -1623,7 +1841,7 @@
                   <span class="shwo-route-card-body">
                     ${renderWayNeonPillHtml(way.name)}
                     <span class="shwo-route-count">${ws.locCount} Areas · ${ws.totalCount} Outlets</span>
-                    <span class="shwo-route-count" style="font-weight:700;">${formatBrandOnlyHtml(ws)} · <span class="shwo-total-money">${esc(formatKs(wayMoney))}</span></span>
+                    <span class="shwo-route-count" style="font-weight:700;">${formatBrandOnlyHtml(ws)} · ${formatMoneyOnlyHtml(wayMoney)}</span>
                   </span>
                   <span class="shwo-arrow">›</span>
                 </button>`;
@@ -1846,10 +2064,12 @@
                 <button type="button" class="shwo-filter-pill ${NS.state.visitFilter === "visited" ? "is-active" : ""}" data-visit-filter="visited">✓ ဝင်ပြီး (${ls.visitedCount})</button>
                 <button type="button" class="shwo-filter-pill ${NS.state.visitFilter === "pending" ? "is-active" : ""}" data-visit-filter="pending">ကျန်သေး (${ls.pendingCount})</button>
               </div>
-              <div class="shwo-toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
-                <button class="shwo-btn secondary" type="button" data-reset-location-pgruby="${esc(loc.id)}">Reset PG/Ruby</button>
-                <button class="shwo-btn secondary" type="button" data-clear-location-visit="${esc(loc.id)}">Clear Visit Data</button>
-                <button class="shwo-btn secondary" type="button" data-open-outlet-pos="${esc(loc.id)}">⇅ Move</button>
+              <div class="shwo-toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:6px;">
+                <button class="shwo-btn secondary" type="button" data-reset-location-pgruby="${esc(loc.id)}" style="font-size:11.5px;padding:6px 9px;">Reset PG/Ruby</button>
+                <button class="shwo-btn secondary" type="button" data-clear-location-visit="${esc(loc.id)}" style="font-size:11.5px;padding:6px 9px;">Clear Visit</button>
+                <button class="shwo-btn secondary" type="button" data-open-outlet-pos="${esc(loc.id)}" style="font-size:11.5px;padding:6px 9px;">⇅ Move</button>
+                <button class="shwo-btn" type="button" data-save-outlet-snap="${esc(loc.id)}" style="font-size:11.5px;padding:6px 10px;">Save</button>
+                <button class="shwo-btn secondary" type="button" data-open-outlet-snaps="${esc(loc.id)}" style="font-size:11.5px;padding:6px 9px;">Saved</button>
               </div>
               <div class="shwo-toolbar" style="margin-bottom:12px">
                 <input class="shwo-search" id="shwoOutletSearch" type="search" placeholder="Outlet Name / Channel / Address / Contact ရှာရန်">
@@ -1916,15 +2136,15 @@
           ${chDesc ? `<div class="shwo-channel-full">${esc(chDesc)}</div>` : ""}
           ${(hasPg || hasRuby) ? `
             <div class="shwo-badge-pair">
-              ${hasPg ? `<span class="shwo-tag-pg">PG: ${esc(outlet.pg)}</span>` : ""}
-              ${hasRuby ? `<span class="shwo-tag-ruby">Ruby: ${esc(outlet.ruby)}</span>` : ""}
+              ${hasPg ? `<span class="shwo-tag-pg">${renderIconBadgeHtml("pg")}PG: ${esc(outlet.pg)}</span>` : ""}
+              ${hasRuby ? `<span class="shwo-tag-ruby">${renderIconBadgeHtml("ruby")}Ruby: ${esc(outlet.ruby)}</span>` : ""}
             </div>` : ""}
           <div class="shwo-detail">
             ${outlet.address ? `<span>⌖ ${esc(outlet.address)}</span>` : ""}
             ${hasCoords ? `<span>⚑ ${esc(NS.formatCoordShort(coords.lat, coords.lng))}</span>` : ""}
             ${outlet.contact ? `<span>☎ ${telHref ? `<a href="tel:${esc(telHref)}" style="color:#7dd3fc;text-decoration:none;font-weight:700;">${esc(outlet.contact)}</a>` : esc(outlet.contact)}</span>` : ""}
             ${outlet.visitDate ? `<span>▦ Visit: ${esc(outlet.visitDate)}</span>` : ""}
-            ${showTotalLine ? `<span class="shwo-outlet-total-line">◈ Total: ${esc(formatKs(voucher.grandTotal))}</span>` : ""}
+            ${showTotalLine ? `<span class="shwo-outlet-total-line">${renderIconBadgeHtml("cash")}Total: ${esc(formatKs(voucher.grandTotal))}</span>` : ""}
             ${outlet.notes ? `<span>✎ ${esc(outlet.notes)}</span>` : ""}
           </div>
         </div>
@@ -1957,18 +2177,18 @@
         </div>
         <div class="shwo-voucher-cols">
           <div class="shwo-voucher-col">
-            <span class="shwo-voucher-top-label is-pg">PG</span>
+            <span class="shwo-voucher-top-label is-pg">${renderIconBadgeHtml("pg")}PG</span>
             <input class="shwo-field shwo-voucher-live-input is-pg" name="pg" type="text" inputmode="decimal" value="${esc(pgValue || "")}" placeholder="0">
             <div class="shwo-voucher-amt-box is-pg ${v.pgQty > 0 ? "is-active" : "is-empty"}" id="shwoVoucherPgAmt" aria-readonly="true">${esc(formatKs(v.pgAmount))}</div>
           </div>
           <div class="shwo-voucher-col">
-            <span class="shwo-voucher-top-label is-ruby">Ruby</span>
+            <span class="shwo-voucher-top-label is-ruby">${renderIconBadgeHtml("ruby")}Ruby</span>
             <input class="shwo-field shwo-voucher-live-input is-ruby" name="ruby" type="text" inputmode="decimal" value="${esc(rubyValue || "")}" placeholder="0">
             <div class="shwo-voucher-amt-box is-ruby ${v.rubyQty > 0 ? "is-active" : "is-empty"}" id="shwoVoucherRubyAmt" aria-readonly="true">${esc(formatKs(v.rubyAmount))}</div>
           </div>
         </div>
         <div class="shwo-voucher-grand-grid" aria-readonly="true">
-          <div class="shwo-voucher-grand-box shwo-voucher-grand-label ${v.grandTotal > 0 ? "is-active" : "is-empty"}" id="shwoVoucherGrandLabel">Grand Total</div>
+          <div class="shwo-voucher-grand-box shwo-voucher-grand-label ${v.grandTotal > 0 ? "is-active" : "is-empty"}" id="shwoVoucherGrandLabel">${renderIconBadgeHtml("cash")}Grand Total</div>
           <div class="shwo-voucher-grand-box shwo-voucher-grand-val ${v.grandTotal > 0 ? "is-active" : "is-empty"}" id="shwoVoucherGrandTotal">${esc(formatKs(v.grandTotal))}</div>
         </div>
       </div>`;
@@ -2583,10 +2803,10 @@
     closeStorageOverlay();
     NS.closeFullScreenMap();
     NS.closeStockScopeMenu();
-    const posModal = document.getElementById("shwoPositionModal");
-    if (posModal) posModal.remove();
-    const areaOrderModal = document.getElementById("shwoAreaOrderModal");
-    if (areaOrderModal) areaOrderModal.remove();
+    ["shwoPositionModal", "shwoAreaOrderModal", "shwoOutletSnapshotsModal"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    });
     if (NS.state.editorOpen) {
       closeEditorScreen();
       if (history.state && history.state.shwoEditor) {
@@ -2602,10 +2822,10 @@
     closeStorageOverlay();
     NS.closeFullScreenMap();
     NS.closeStockScopeMenu();
-    const posModal = document.getElementById("shwoPositionModal");
-    if (posModal) posModal.remove();
-    const areaOrderModal = document.getElementById("shwoAreaOrderModal");
-    if (areaOrderModal) areaOrderModal.remove();
+    ["shwoPositionModal", "shwoAreaOrderModal", "shwoOutletSnapshotsModal"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    });
     closeEditorScreen();
     NS.state.moduleOpen = false;
     NS.state.viewStack = [];
@@ -2636,6 +2856,8 @@
         if (loc) renderOutlets(loc.id, false);
         return;
       }
+      if (target.dataset.saveOutletSnap) { saveCurrentLocationOutletSnapshot(target.dataset.saveOutletSnap); return; }
+      if (target.dataset.openOutletSnaps) { openOutletSnapshotsModal(target.dataset.openOutletSnaps); return; }
       if (target.dataset.openAreaOrder) { openAreaOrderAndWayModal(target.dataset.openAreaOrder); return; }
       if (target.dataset.openAreaMap) {
         if (typeof NS.openAreaRouteMap === "function") NS.openAreaRouteMap(target.dataset.openAreaMap);
@@ -2757,10 +2979,10 @@
     closeStorageOverlay();
     NS.closeFullScreenMap();
     NS.closeStockScopeMenu();
-    const posModal = document.getElementById("shwoPositionModal");
-    if (posModal) posModal.remove();
-    const areaOrderModal = document.getElementById("shwoAreaOrderModal");
-    if (areaOrderModal) areaOrderModal.remove();
+    ["shwoPositionModal", "shwoAreaOrderModal", "shwoOutletSnapshotsModal"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    });
     if (NS.state.editorOpen) {
       closeEditorScreen();
       return;
