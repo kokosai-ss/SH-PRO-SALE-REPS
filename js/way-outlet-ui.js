@@ -54,12 +54,51 @@
   function renderIconBadgeHtml(kind, extraClass = "") {
     const k = String(kind || "").toLowerCase();
     if (k === "pg") {
-      return `<span class="shwo-inline-icon is-pg ${esc(extraClass)}" aria-hidden="true">🪙</span>`;
+      return `
+        <span class="shwo-inline-icon is-pg ${esc(extraClass)}" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none">
+            <path d="M5 17L8 7H16L19 17H5Z" fill="url(#shwoGoldGrad)" stroke="#fef08a" stroke-width="1.3" stroke-linejoin="round"/>
+            <path d="M8.5 10.5H15.5" stroke="#fffbeb" stroke-width="1.2" stroke-linecap="round" opacity="0.75"/>
+            <defs>
+              <linearGradient id="shwoGoldGrad" x1="5" y1="7" x2="19" y2="17" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fde047"/>
+                <stop offset="55%" stop-color="#eab308"/>
+                <stop offset="100%" stop-color="#a16207"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>`;
     }
     if (k === "ruby") {
-      return `<span class="shwo-inline-icon is-ruby ${esc(extraClass)}" aria-hidden="true">💎</span>`;
+      return `
+        <span class="shwo-inline-icon is-ruby ${esc(extraClass)}" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none">
+            <path d="M6.5 4.5H17.5L21.5 9.8L12 20.5L2.5 9.8L6.5 4.5Z" fill="url(#shwoRubyGrad)" stroke="#fecdd3" stroke-width="1.3" stroke-linejoin="round"/>
+            <path d="M2.5 9.8H21.5M8.5 4.5L6.5 9.8L12 20.5L17.5 9.8L15.5 4.5" stroke="#ffe4e6" stroke-width="1.05" stroke-linejoin="round" opacity="0.75"/>
+            <defs>
+              <linearGradient id="shwoRubyGrad" x1="2.5" y1="4.5" x2="21.5" y2="20.5" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fda4af"/>
+                <stop offset="48%" stop-color="#f43f5e"/>
+                <stop offset="100%" stop-color="#9f1239"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>`;
     }
-    return `<span class="shwo-inline-icon is-cash ${esc(extraClass)}" aria-hidden="true">💵</span>`;
+    return `
+      <span class="shwo-inline-icon is-cash ${esc(extraClass)}" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none">
+          <rect x="2.5" y="6" width="19" height="12" rx="2.5" fill="url(#shwoCashGrad)" stroke="#a7f3d0" stroke-width="1.3"/>
+          <circle cx="12" cy="12" r="2.7" fill="#ecfdf5" opacity="0.9"/>
+          <defs>
+            <linearGradient id="shwoCashGrad" x1="2.5" y1="6" x2="21.5" y2="18" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#34d399"/>
+              <stop offset="60%" stop-color="#059669"/>
+              <stop offset="100%" stop-color="#065f46"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </span>`;
   }
 
   function renderHeaderBrandLogoHtml() {
@@ -103,16 +142,16 @@
       </span>`;
   }
 
-  // Outlet List: Number box on TOP, Shop image on BOTTOM (no overlap)
+  // Outlet List: Separate Number Box on TOP, Separate Square Shop Box on BOTTOM
   function renderOutletShopBoxHtml(areaCode, orderIndex) {
     const isO = String(areaCode).toUpperCase() === "O";
     const src = isO ? ASSETS_3D.shopO : ASSETS_3D.shopA;
     const orderNum = Number(orderIndex) + 1;
     const toneClass = isO ? "is-outlet-shop-o" : "is-outlet-shop-a";
     return `
-      <div class="shwo-outlet-shop-box ${toneClass}" aria-label="Order ${orderNum}">
-        <span class="shwo-outlet-num-top" style="${getNeonBadgeStyle(orderIndex)}">${orderNum}</span>
-        <div class="shwo-outlet-shop-img-area">
+      <div class="shwo-outlet-left-stack ${toneClass}" aria-label="Order ${orderNum}">
+        <span class="shwo-outlet-num-box" style="${getNeonBadgeStyle(orderIndex)}">${orderNum}</span>
+        <div class="shwo-outlet-shop-box">
           <img src="${esc(src)}" alt="${esc(areaCode)} Shop" class="shwo-outlet-shop-img" onerror="this.style.display='none';this.nextElementSibling.style.display='grid';">
           <span class="shwo-outlet-shop-fallback" style="display:none;">🏪</span>
         </div>
@@ -807,9 +846,9 @@
         display: inline-grid;
         place-items: center;
         margin-right: 3px;
-        font-size: 12px;
         line-height: 1;
-        vertical-align: -1px;
+        vertical-align: -2px;
+        flex: 0 0 auto;
       }
 
       /* Shared Deep 3D Extruded Surface */
@@ -835,18 +874,38 @@
         padding-top: 4px !important;
       }
 
-      /* Home Area Cards — Double Neon Frame & Contained Inside Border */
+      /* Home Area Cards — Separate Boxed Select Area Banner + Individual Cards (No Outer Group Frame) */
       #shWayOutletView .shwo-home-panel {
-        overflow: hidden !important;
+        background: transparent !important;
+        border: none !important;
+        border-bottom: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      #shWayOutletView .shwo-select-area-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 10px 13px;
+        margin-bottom: 12px;
+        border-radius: 15px;
         background:
-          radial-gradient(circle at 50% 92%, rgba(14, 165, 233, 0.30), transparent 58%),
-          linear-gradient(180deg, rgba(9, 28, 56, 0.97) 0%, rgba(3, 11, 24, 0.99) 100%) !important;
+          radial-gradient(circle at 20% 0%, rgba(56, 189, 248, 0.22), transparent 65%),
+          linear-gradient(175deg, rgba(10, 32, 60, 0.97) 0%, rgba(4, 12, 26, 0.99) 100%);
+        border: 1.5px solid rgba(56, 189, 248, 0.72);
+        border-bottom: 3.5px solid rgba(2, 132, 199, 0.9);
+        box-shadow:
+          0 10px 22px rgba(0, 0, 0, 0.62),
+          0 0 18px rgba(56, 189, 248, 0.28),
+          inset 0 1px 0 rgba(186, 230, 253, 0.34);
       }
       #shWayOutletView .shwo-home-panel .shwo-grid {
         display: grid !important;
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 12px !important;
-        padding-top: 4px !important;
+        padding-top: 2px !important;
       }
       #shWayOutletView .shwo-area-3d-card {
         display: flex !important;
@@ -898,7 +957,7 @@
         font-weight: 900;
       }
 
-      /* Way Cards: Left Shop Icon, Right Data + Neon O1-A4 Pill Badge */
+      /* Way Cards: Left Shop Icon, Right Data + Wrap Money Centered Below When Needed */
       #shWayOutletView .shwo-route-card-3d {
         display: flex !important;
         align-items: center !important;
@@ -941,6 +1000,19 @@
         gap: 4px;
         min-width: 0;
         flex: 1 1 auto;
+      }
+      #shWayOutletView .shwo-way-brand-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        font-weight: 700;
+      }
+      #shWayOutletView .shwo-way-money-row {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin-top: 2px;
       }
       #shWayOutletView .shwo-way-neon-pill {
         display: inline-flex;
@@ -1314,7 +1386,7 @@
       #shWayOutletView .shwo-icon-btn:active,
       #shWayOutletView .shwo-back-btn:active { transform: translateY(1.5px) scale(0.95) !important; border-bottom-width: 1px !important; }
 
-      /* Outlet Card: Top Number Box + Bottom Shop Image, Tight Height (No Empty Gap) */
+      /* Outlet Card: Separate Number Box on TOP + Separate Square Shop Box on BOTTOM */
       #shWayOutletView article.shwo-outlet {
         display: flex !important;
         align-items: flex-start !important;
@@ -1329,39 +1401,40 @@
         background: linear-gradient(155deg, rgba(17, 51, 90, 0.96) 0%, rgba(7, 22, 42, 0.99) 100%) !important;
         box-shadow: 0 10px 18px rgba(0, 0, 0, 0.58), inset 0 1.5px 0 rgba(186, 230, 253, 0.34) !important;
       }
-      #shWayOutletView .shwo-outlet-shop-box {
-        position: relative;
-        width: 56px;
-        flex: 0 0 56px;
-        border-radius: 12px;
-        overflow: hidden;
+      #shWayOutletView .shwo-outlet-left-stack {
+        width: 58px;
+        flex: 0 0 58px;
         display: flex;
         flex-direction: column;
-        align-items: stretch;
+        align-items: center;
+        gap: 5px;
         margin-top: 1px;
-        border: 1px solid rgba(56, 189, 248, 0.60);
-        border-bottom: 2.5px solid rgba(14, 165, 233, 0.85);
-        background: linear-gradient(160deg, rgba(14, 44, 78, 0.95), rgba(4, 15, 32, 0.99));
-        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(186, 230, 253, 0.28);
       }
-      #shWayOutletView .shwo-outlet-num-top {
-        display: block;
+      #shWayOutletView .shwo-outlet-num-box {
         width: 100%;
-        padding: 2px 0;
-        border-bottom: 1px solid rgba(56, 189, 248, 0.45);
-        font-size: 11px;
+        padding: 3px 0;
+        border-radius: 8px;
+        border: 1.2px solid rgba(56, 189, 248, 0.65);
+        border-bottom: 2.5px solid rgba(14, 165, 233, 0.88);
+        font-size: 11.5px;
         font-weight: 900;
-        line-height: 1.25;
+        line-height: 1.2;
         text-align: center;
         letter-spacing: 0.2px;
       }
-      #shWayOutletView .shwo-outlet-shop-img-area {
-        width: 100%;
-        height: 46px;
+      #shWayOutletView .shwo-outlet-shop-box {
+        width: 58px;
+        height: 58px;
+        border-radius: 12px;
+        overflow: hidden;
         display: grid;
         place-items: center;
-        padding: 3px;
+        padding: 4px;
         box-sizing: border-box;
+        border: 1.2px solid rgba(56, 189, 248, 0.62);
+        border-bottom: 2.5px solid rgba(14, 165, 233, 0.88);
+        background: linear-gradient(160deg, rgba(14, 44, 78, 0.96), rgba(4, 15, 32, 0.99));
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(186, 230, 253, 0.28);
       }
       #shWayOutletView .shwo-outlet-shop-img {
         width: 100%;
@@ -1370,7 +1443,7 @@
         mix-blend-mode: screen;
         filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.65));
       }
-      #shWayOutletView .shwo-outlet-shop-fallback { font-size: 18px; }
+      #shWayOutletView .shwo-outlet-shop-fallback { font-size: 20px; }
       #shWayOutletView .shwo-outlet-main { flex: 1 1 auto !important; min-width: 0 !important; }
       #shWayOutletView .shwo-outlet-head-row {
         display: flex !important;
@@ -1778,7 +1851,7 @@
         </header>
         <div class="shwo-scroll-area">
           <section class="shwo-panel shwo-home-panel">
-            <div class="shwo-section-head">
+            <div class="shwo-select-area-banner">
               <div><h3 class="shwo-section-title">Select Area</h3><div class="shwo-muted">O Area သို့မဟုတ် A Area ကို ရွေးပါ</div></div>
             </div>
             <div class="shwo-grid">
@@ -1841,7 +1914,8 @@
                   <span class="shwo-route-card-body">
                     ${renderWayNeonPillHtml(way.name)}
                     <span class="shwo-route-count">${ws.locCount} Areas · ${ws.totalCount} Outlets</span>
-                    <span class="shwo-route-count" style="font-weight:700;">${formatBrandOnlyHtml(ws)} · ${formatMoneyOnlyHtml(wayMoney)}</span>
+                    <span class="shwo-route-count shwo-way-brand-row">${formatBrandOnlyHtml(ws)}</span>
+                    <span class="shwo-route-count shwo-way-money-row">${formatMoneyOnlyHtml(wayMoney)}</span>
                   </span>
                   <span class="shwo-arrow">›</span>
                 </button>`;
