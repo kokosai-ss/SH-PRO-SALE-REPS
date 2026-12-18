@@ -123,10 +123,12 @@
   function renderShop3dImgHtml(areaCode, wayIndex = 0) {
     const isO = String(areaCode).toUpperCase() === "O";
     const src = isO ? ASSETS_3D.shopO : ASSETS_3D.shopA;
-    const tiltClass = isO ? "is-shop-o" : "is-shop-a";
+    const idx = Math.max(0, Math.min(3, Number(wayIndex) || 0));
+    const areaClass = isO ? "is-shop-o" : "is-shop-a";
+    const wayClass = `is-way-${idx + 1}`;
     return `
-      <span class="shwo-pop3d-shop-wrap ${tiltClass}" data-way-idx="${Number(wayIndex) || 0}" aria-hidden="true">
-        <img src="${esc(src)}" alt="${esc(areaCode)} Way Shop" class="shwo-pop3d-img shwo-pop3d-shop" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-grid';">
+      <span class="shwo-pop3d-shop-wrap ${areaClass} ${wayClass}" data-way-idx="${idx}" aria-hidden="true">
+        <img src="${esc(src)}" alt="${esc(areaCode)}${idx + 1} Shop" class="shwo-pop3d-img shwo-pop3d-shop" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-grid';">
         <span class="shwo-pop3d-fallback" style="display:none;">🏪</span>
       </span>`;
   }
@@ -142,7 +144,6 @@
       </span>`;
   }
 
-  // Outlet List: Separate Number Box on TOP, Separate Square Shop Box on BOTTOM
   function renderOutletShopBoxHtml(areaCode, orderIndex) {
     const isO = String(areaCode).toUpperCase() === "O";
     const src = isO ? ASSETS_3D.shopO : ASSETS_3D.shopA;
@@ -229,7 +230,6 @@
     return `<span class="shwo-total-money">${renderIconBadgeHtml("cash")}${esc(formatKs(moneyAmount))}</span>`;
   }
 
-  // Dedicated Outlet List Snapshot Storage (isolated from Way History)
   function loadOutletSnapshots() {
     try {
       const raw = localStorage.getItem(OUTLET_SNAPSHOTS_KEY);
@@ -283,11 +283,7 @@
     if (list.length > 60) list.length = 60;
 
     if (saveOutletSnapshots(list)) {
-      showNeonCard(
-        `"${loc.name}" Outlets ကို သီးသန့် Save ပြီးပါပြီ`,
-        `${outlets.length} ဆိုင် · ${formatKs(moneyTotal)}`,
-        "cyan"
-      );
+      showNeonCard(`"${loc.name}" Outlets ကို သီးသန့် Save ပြီးပါပြီ`, `${outlets.length} ဆိုင် · ${formatKs(moneyTotal)}`, "cyan");
     } else {
       showNeonCard("Save မအောင်မြင်ပါ", "Storage ပြည့်နေနိုင်ပါသည်", "warn");
     }
@@ -345,35 +341,27 @@
 
     const closeModal = () => backdrop.remove();
     backdrop.querySelector("[data-close-snaps-modal]").addEventListener("click", closeModal);
-    backdrop.addEventListener("click", e => {
-      if (e.target === backdrop) closeModal();
-    });
+    backdrop.addEventListener("click", e => { if (e.target === backdrop) closeModal(); });
 
     backdrop.addEventListener("click", async e => {
       const restoreBtn = e.target.closest("[data-restore-snap]");
       if (restoreBtn) {
         const snapId = restoreBtn.dataset.restoreSnap;
-        const list = loadOutletSnapshots();
-        const snap = list.find(s => s.id === snapId);
+        const snap = loadOutletSnapshots().find(s => s.id === snapId);
         if (!snap) return;
-        const ok = await shwoConfirm(
-          `"${loc.name}" ရဲ့ လက်ရှိ Outlet စာရင်းကို ${snap.savedLabel || ""} Snapshot ဖြင့် ပြန်အစားထိုးမှာ သေချာလား?`,
-          "Outlet List ပြန်တင်ရန်",
-          "Restore"
-        );
+        const ok = await shwoConfirm(`"${loc.name}" ရဲ့ လက်ရှိ Outlet စာရင်းကို ${snap.savedLabel || ""} Snapshot ဖြင့် ပြန်အစားထိုးမှာ သေချာလား?`, "Outlet List ပြန်တင်ရန်", "Restore");
         if (!ok) return;
 
         const freshData = ensureStructure(loadData());
-        const freshArea = freshData.areas[areaCode];
-        const freshWay = freshArea && freshArea.ways.find(w => w.id === way.id);
-        const freshLoc = freshWay && ensureWayLocations(freshWay).find(l => l.id === locationId);
-        if (!freshLoc) return;
+        const freshLoc = freshData.areas[areaCode] && freshData.areas[areaCode].ways.find(w => w.id === way.id);
+        const targetLoc = freshLoc && ensureWayLocations(freshLoc).find(l => l.id === locationId);
+        if (!targetLoc) return;
 
-        freshLoc.outlets = Array.isArray(snap.outlets) ? JSON.parse(JSON.stringify(snap.outlets)) : [];
+        targetLoc.outlets = Array.isArray(snap.outlets) ? JSON.parse(JSON.stringify(snap.outlets)) : [];
         if (saveData(freshData)) {
           closeModal();
           renderOutlets(locationId, false);
-          showNeonCard(`"${loc.name}" Snapshot ပြန်တင်ပြီးပါပြီ`, `${freshLoc.outlets.length} Outlets`, "cyan");
+          showNeonCard(`"${loc.name}" Snapshot ပြန်တင်ပြီးပါပြီ`, `${targetLoc.outlets.length} Outlets`, "cyan");
         }
         return;
       }
@@ -383,8 +371,7 @@
         const snapId = delBtn.dataset.deleteSnap;
         const ok = await shwoConfirm("ဒီ Saved Snapshot ကို ဖျက်မှာ သေချာလား?", "Snapshot ဖျက်ရန်", "Delete");
         if (!ok) return;
-        const nextList = loadOutletSnapshots().filter(s => s.id !== snapId);
-        saveOutletSnapshots(nextList);
+        saveOutletSnapshots(loadOutletSnapshots().filter(s => s.id !== snapId));
         closeModal();
         openOutletSnapshotsModal(locationId);
       }
@@ -411,14 +398,9 @@
       `;
       container.appendChild(backdrop);
 
-      const done = () => {
-        backdrop.remove();
-        resolve();
-      };
+      const done = () => { backdrop.remove(); resolve(); };
       $("[data-modal-ok]", backdrop).addEventListener("click", done);
-      backdrop.addEventListener("click", e => {
-        if (e.target === backdrop) done();
-      });
+      backdrop.addEventListener("click", e => { if (e.target === backdrop) done(); });
     });
   }
 
@@ -443,25 +425,17 @@
       `;
       container.appendChild(backdrop);
 
-      const finish = val => {
-        backdrop.remove();
-        resolve(val);
-      };
+      const finish = val => { backdrop.remove(); resolve(val); };
       $("[data-modal-cancel]", backdrop).addEventListener("click", () => finish(false));
       $("[data-modal-ok]", backdrop).addEventListener("click", () => finish(true));
-      backdrop.addEventListener("click", e => {
-        if (e.target === backdrop) finish(false);
-      });
+      backdrop.addEventListener("click", e => { if (e.target === backdrop) finish(false); });
     });
   }
 
   function showNeonCard(message, subText = "", tone = "cyan") {
     const parent = document.body;
     const old = document.getElementById("shwoNeonCardToast");
-    if (old) {
-      clearTimeout(old._hideTimer);
-      old.remove();
-    }
+    if (old) { clearTimeout(old._hideTimer); old.remove(); }
 
     const card = document.createElement("div");
     card.id = "shwoNeonCardToast";
@@ -476,16 +450,10 @@
       </div>
     `;
     parent.appendChild(card);
-
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => card.classList.add("show"));
-    });
-
+    requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add("show")));
     card._hideTimer = setTimeout(() => {
       card.classList.remove("show");
-      setTimeout(() => {
-        if (card.parentNode) card.remove();
-      }, 260);
+      setTimeout(() => { if (card.parentNode) card.remove(); }, 260);
     }, 2600);
   }
 
@@ -501,8 +469,7 @@
   function openStorageModal() {
     closeStorageOverlay();
     const data = ensureStructure(loadData());
-    let totalWays = 0;
-    let totalOutlets = 0;
+    let totalWays = 0, totalOutlets = 0;
     AREAS.forEach(a => {
       const s = summarizeArea(data, a);
       totalWays += s.wayCount;
@@ -524,7 +491,6 @@
           </span>
           <span class="shwo-storage-bar-arrow">›</span>
         </button>
-
         <button type="button" class="shwo-storage-bar is-restore" data-storage-action="restore">
           <span class="shwo-storage-bar-icon">⬆</span>
           <span class="shwo-storage-bar-text">
@@ -535,9 +501,7 @@
         </button>
       </div>
     `;
-
     document.body.appendChild(backdrop);
-
     backdrop.addEventListener("click", e => {
       const bar = e.target.closest("[data-storage-action]");
       if (bar) {
@@ -563,7 +527,6 @@
       titleEl.style.fontSize = "";
       const availW = parent.clientWidth;
       if (!availW || availW <= 20) return;
-
       let currentSize = parseFloat(window.getComputedStyle(titleEl).fontSize) || 17;
       const minSize = 11.5;
       while (titleEl.scrollWidth > availW && currentSize > minSize) {
@@ -577,21 +540,16 @@
     const data = ensureStructure(loadData());
     const loc = getCurrentLocationObj(data);
     if (!loc || !Array.isArray(loc.outlets)) return false;
-
     const fromIdx = loc.outlets.findIndex(o => o && o.id === outletId);
     if (fromIdx === -1) return false;
-
     const total = loc.outlets.length;
     const rawPos = parseInt(targetPosNumber, 10);
     if (Number.isNaN(rawPos)) return false;
-
     const clampedPos = Math.max(1, Math.min(total, rawPos));
     const toIdx = clampedPos - 1;
     if (fromIdx === toIdx) return true;
-
     const [moved] = loc.outlets.splice(fromIdx, 1);
     loc.outlets.splice(toIdx, 0, moved);
-
     if (saveData(data)) {
       renderOutlets(NS.state.currentLocationId, false);
       showNeonCard(`"${moved.name}" ကို #${clampedPos} နေရာသို့ ရွှေ့ပြီးပါပြီ`, "အစီအစဉ် သိမ်းဆည်းပြီး", "cyan");
@@ -607,16 +565,11 @@
     if (old) old.remove();
 
     const data = ensureStructure(loadData());
-    const area = data.areas[NS.state.currentArea];
-    const way = area && area.ways.find(w => w.id === NS.state.currentWayId);
+    const way = data.areas[NS.state.currentArea] && data.areas[NS.state.currentArea].ways.find(w => w.id === NS.state.currentWayId);
     const loc = way && ensureWayLocations(way).find(l => l.id === locationId);
     if (!loc) return;
-
     const outlets = Array.isArray(loc.outlets) ? loc.outlets : [];
-    if (!outlets.length) {
-      showNeonCard("ရွှေ့ရန် Outlet မရှိသေးပါ", "", "warn");
-      return;
-    }
+    if (!outlets.length) { showNeonCard("ရွှေ့ရန် Outlet မရှိသေးပါ", "", "warn"); return; }
 
     const backdrop = document.createElement("div");
     backdrop.id = "shwoPositionModal";
@@ -641,33 +594,24 @@
                   <strong>${esc(item.name || "")}</strong>
                   ${ch ? `<small>${esc(ch)}</small>` : ""}
                 </div>
-                <input type="number" min="1" max="${outlets.length}" inputmode="numeric" class="shwo-pos-input" data-pos-target="${esc(item.id)}" value="${posNum}" aria-label="Position for ${esc(item.name || "")}">
+                <input type="number" min="1" max="${outlets.length}" inputmode="numeric" class="shwo-pos-input" data-pos-target="${esc(item.id)}" value="${posNum}">
                 <button type="button" class="shwo-btn" data-apply-pos="${esc(item.id)}" style="min-height:32px;padding:4px 10px;font-size:11.5px;">Move</button>
-              </div>
-            `;
+              </div>`;
           }).join("")}
         </div>
-      </div>
-    `;
-
+      </div>`;
     root.appendChild(backdrop);
 
     const closeModal = () => backdrop.remove();
     backdrop.querySelector("[data-close-pos-modal]").addEventListener("click", closeModal);
-    backdrop.addEventListener("click", e => {
-      if (e.target === backdrop) closeModal();
-    });
-
+    backdrop.addEventListener("click", e => { if (e.target === backdrop) closeModal(); });
     backdrop.addEventListener("click", e => {
       const btn = e.target.closest("[data-apply-pos]");
       if (!btn) return;
       const oid = btn.dataset.applyPos;
       const inp = backdrop.querySelector(`[data-pos-target="${CSS.escape(oid)}"]`);
       const nextPos = inp ? parseInt(inp.value, 10) : NaN;
-      if (Number.isNaN(nextPos)) {
-        showNeonCard("နံပါတ် မှန်ကန်စွာ ထည့်ပါ", `1 မှ ${outlets.length} အတွင်း ရိုက်ပါ`, "warn");
-        return;
-      }
+      if (Number.isNaN(nextPos)) { showNeonCard("နံပါတ် မှန်ကန်စွာ ထည့်ပါ", `1 မှ ${outlets.length} အတွင်း ရိုက်ပါ`, "warn"); return; }
       closeModal();
       moveOutletToPosition(oid, nextPos);
     });
@@ -675,25 +619,19 @@
 
   function moveAreaToPosition(locId, targetPosNumber) {
     const data = ensureStructure(loadData());
-    const area = data.areas[NS.state.currentArea];
-    const way = area && area.ways.find(w => w.id === NS.state.currentWayId);
+    const way = data.areas[NS.state.currentArea] && data.areas[NS.state.currentArea].ways.find(w => w.id === NS.state.currentWayId);
     if (!way) return false;
-
     const locs = ensureWayLocations(way);
     const fromIdx = locs.findIndex(l => l && l.id === locId);
     if (fromIdx === -1) return false;
-
     const total = locs.length;
     const rawPos = parseInt(targetPosNumber, 10);
     if (Number.isNaN(rawPos)) return false;
-
     const clampedPos = Math.max(1, Math.min(total, rawPos));
     const toIdx = clampedPos - 1;
     if (fromIdx === toIdx) return true;
-
     const [moved] = locs.splice(fromIdx, 1);
     locs.splice(toIdx, 0, moved);
-
     if (saveData(data)) {
       renderLocations(NS.state.currentWayId, false);
       showNeonCard(`"${moved.name}" ကို #${clampedPos} နေရာသို့ ရွှေ့ပြီးပါပြီ`, `${way.name} အစီအစဉ် သိမ်းဆည်းပြီး`, "cyan");
@@ -706,19 +644,15 @@
     const data = ensureStructure(loadData());
     const area = data.areas[NS.state.currentArea];
     if (!area || !Array.isArray(area.ways)) return false;
-
     const srcWay = area.ways.find(w => w.id === NS.state.currentWayId);
     const dstWay = area.ways.find(w => w.id === targetWayId);
     if (!srcWay || !dstWay || srcWay.id === dstWay.id) return false;
-
     const srcLocs = ensureWayLocations(srcWay);
     const dstLocs = ensureWayLocations(dstWay);
     const idx = srcLocs.findIndex(l => l && l.id === locId);
     if (idx === -1) return false;
-
     const [movedLoc] = srcLocs.splice(idx, 1);
     dstLocs.push(movedLoc);
-
     if (saveData(data)) {
       renderLocations(NS.state.currentWayId, false);
       showNeonCard(`"${movedLoc.name}" ကို ${dstWay.name} သို့ ရွှေ့ပြီးပါပြီ`, `${srcWay.name} → ${dstWay.name} (ဒေတာမပျက်)`, "cyan");
@@ -737,13 +671,8 @@
     const area = data.areas[NS.state.currentArea];
     const way = area && area.ways.find(w => w.id === wayId);
     if (!way) return;
-
     const locs = ensureWayLocations(way);
-    if (!locs.length) {
-      showNeonCard("ရွှေ့ရန် Area မရှိသေးပါ", "", "warn");
-      return;
-    }
-
+    if (!locs.length) { showNeonCard("ရွှေ့ရန် Area မရှိသေးပါ", "", "warn"); return; }
     const otherWays = area.ways.filter(w => w.id !== way.id);
 
     const backdrop = document.createElement("div");
@@ -770,7 +699,7 @@
                   <small>${outCount} Outlets</small>
                 </div>
                 <div style="display:inline-flex;align-items:center;gap:5px;">
-                  <input type="number" min="1" max="${locs.length}" inputmode="numeric" class="shwo-pos-input" data-area-pos-input="${esc(loc.id)}" value="${posNum}" aria-label="Area order for ${esc(loc.name || "")}">
+                  <input type="number" min="1" max="${locs.length}" inputmode="numeric" class="shwo-pos-input" data-area-pos-input="${esc(loc.id)}" value="${posNum}">
                   <button type="button" class="shwo-btn" data-apply-area-order="${esc(loc.id)}" style="min-height:32px;padding:4px 9px;font-size:11.5px;">Order</button>
                 </div>
                 ${otherWays.length ? `
@@ -780,46 +709,34 @@
                       ${otherWays.map(w => `<option value="${esc(w.id)}">${esc(w.name)}</option>`).join("")}
                     </select>
                     <button type="button" class="shwo-btn secondary" data-apply-way-move="${esc(loc.id)}" style="min-height:32px;padding:4px 10px;font-size:11.5px;">Move Way</button>
-                  </div>
-                ` : ""}
-              </div>
-            `;
+                  </div>` : ""}
+              </div>`;
           }).join("")}
         </div>
-      </div>
-    `;
-
+      </div>`;
     root.appendChild(backdrop);
 
     const closeModal = () => backdrop.remove();
     backdrop.querySelector("[data-close-area-order]").addEventListener("click", closeModal);
-    backdrop.addEventListener("click", e => {
-      if (e.target === backdrop) closeModal();
-    });
-
+    backdrop.addEventListener("click", e => { if (e.target === backdrop) closeModal(); });
     backdrop.addEventListener("click", e => {
       const orderBtn = e.target.closest("[data-apply-area-order]");
       if (orderBtn) {
         const lid = orderBtn.dataset.applyAreaOrder;
         const inp = backdrop.querySelector(`[data-area-pos-input="${CSS.escape(lid)}"]`);
         const nextPos = inp ? parseInt(inp.value, 10) : NaN;
-        if (Number.isNaN(nextPos)) {
-          showNeonCard("နံပါတ် မှန်ကန်စွာ ထည့်ပါ", `1 မှ ${locs.length} အတွင်း ရိုက်ပါ`, "warn");
-          return;
-        }
+        if (Number.isNaN(nextPos)) { showNeonCard("နံပါတ် မှန်ကန်စွာ ထည့်ပါ", `1 မှ ${locs.length} အတွင်း ရိုက်ပါ`, "warn"); return; }
         closeModal();
         moveAreaToPosition(lid, nextPos);
         return;
       }
-
       const moveWayBtn = e.target.closest("[data-apply-way-move]");
       if (moveWayBtn) {
         const lid = moveWayBtn.dataset.applyWayMove;
         const sel = backdrop.querySelector(`[data-target-way-select="${CSS.escape(lid)}"]`);
-        const targetWayId = sel ? sel.value : "";
-        if (!targetWayId) return;
+        if (!sel || !sel.value) return;
         closeModal();
-        moveAreaToWay(lid, targetWayId);
+        moveAreaToWay(lid, sel.value);
       }
     });
   }
@@ -851,7 +768,6 @@
         flex: 0 0 auto;
       }
 
-      /* Shared Deep 3D Extruded Surface */
       #shWayOutletView .shwo-panel,
       #shWayOutletView .shwo-3d-surface {
         position: relative;
@@ -866,7 +782,6 @@
           inset 0 1.5px 0 rgba(186, 230, 253, 0.36) !important;
       }
 
-      /* Way List Horizontal Neon Bar Cards */
       #shWayOutletView .shwo-way-grid {
         display: grid !important;
         grid-template-columns: 1fr !important;
@@ -874,7 +789,6 @@
         padding-top: 4px !important;
       }
 
-      /* Home Area Cards — Separate Boxed Select Area Banner + Individual Cards (No Outer Group Frame) */
       #shWayOutletView .shwo-home-panel {
         background: transparent !important;
         border: none !important;
@@ -919,6 +833,19 @@
         outline: 1px solid rgba(125, 211, 252, 0.28);
         outline-offset: -5px;
       }
+      #shWayOutletView .shwo-area-3d-card::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: linear-gradient(180deg, rgba(2, 8, 20, 0.14) 0%, rgba(2, 8, 20, 0.36) 100%);
+        pointer-events: none;
+        z-index: 1;
+      }
+      #shWayOutletView .shwo-area-3d-card > * {
+        position: relative;
+        z-index: 2;
+      }
       #shWayOutletView .shwo-pop3d-wrap {
         position: relative;
         width: 78px;
@@ -949,7 +876,8 @@
         gap: 4px;
         font-size: 14.5px;
         font-weight: 900;
-        color: #f0f9ff;
+        color: #f8fafc;
+        text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
       }
       #shWayOutletView .shwo-area-3d-dbl {
         color: #38bdf8;
@@ -957,29 +885,49 @@
         font-weight: 900;
       }
 
-      /* Way Cards: Left Shop Icon, Right Data + Wrap Money Centered Below When Needed */
+      /* Way Cards (O1–O4 / A1–A4): 3D Shop Image Centered, Text Flanked on Both Sides */
       #shWayOutletView .shwo-route-card-3d {
-        display: flex !important;
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr) !important;
         align-items: center !important;
-        gap: 12px !important;
-        padding: 10px 24px 10px 11px !important;
-        min-height: 88px !important;
+        gap: 10px !important;
+        padding: 10px 26px 10px 12px !important;
+        min-height: 92px !important;
         text-align: left !important;
         overflow: hidden !important;
         border-radius: 16px !important;
         outline: 1px solid rgba(125, 211, 252, 0.24);
         outline-offset: -4px;
       }
+      #shWayOutletView .shwo-route-card-left {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5px;
+        min-width: 0;
+        grid-column: 1;
+      }
       #shWayOutletView .shwo-pop3d-shop-wrap {
         position: relative;
-        width: 70px;
-        height: 64px;
-        flex: 0 0 70px;
+        grid-column: 2;
+        width: 84px;
+        height: 70px;
+        justify-self: center;
         display: inline-grid;
         place-items: center;
         pointer-events: none;
-        border-radius: 12px;
-        background: radial-gradient(circle at 50% 60%, rgba(56, 189, 248, 0.20), transparent 72%);
+        border-radius: 14px;
+        background: radial-gradient(circle at 50% 60%, rgba(56, 189, 248, 0.24), transparent 72%);
+      }
+      #shWayOutletView .shwo-route-card-right {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 3px;
+        min-width: 0;
+        text-align: right;
+        grid-column: 3;
       }
       #shWayOutletView .shwo-pop3d-shop {
         width: 100%;
@@ -994,25 +942,44 @@
       #shWayOutletView .shwo-pop3d-shop-wrap.is-shop-a .shwo-pop3d-shop {
         animation: shwoFloatShopA 3.4s ease-in-out infinite;
       }
-      #shWayOutletView .shwo-route-card-body {
+      #shWayOutletView .shwo-pop3d-shop-wrap.is-way-1 .shwo-pop3d-shop {
+        animation: shwoFloatShopO 3.1s ease-in-out infinite;
+        transform: rotate(-3deg) scale(1.02);
+      }
+      #shWayOutletView .shwo-pop3d-shop-wrap.is-way-2 .shwo-pop3d-shop {
+        animation: shwoFloatShopA 3.3s ease-in-out infinite;
+        transform: rotate(2.5deg) scale(1.0);
+      }
+      #shWayOutletView .shwo-pop3d-shop-wrap.is-way-3 .shwo-pop3d-shop {
+        animation: shwoFloatShopO 3.5s ease-in-out infinite;
+        transform: rotate(-1.5deg) scale(1.03);
+      }
+      #shWayOutletView .shwo-pop3d-shop-wrap.is-way-4 .shwo-pop3d-shop {
+        animation: shwoFloatShopA 3.7s ease-in-out infinite;
+        transform: rotate(3.5deg) scale(1.01);
+      }
+      #shWayOutletView .shwo-pop3d-shop-wrap.is-shop-o {
+        box-shadow: 0 0 14px rgba(251, 146, 60, 0.24), inset 0 1px 0 rgba(254, 215, 170, 0.25);
+      }
+      #shWayOutletView .shwo-pop3d-shop-wrap.is-shop-a {
+        box-shadow: 0 0 14px rgba(129, 140, 248, 0.26), inset 0 1px 0 rgba(224, 231, 255, 0.25);
+      }
+      #shWayOutletView .shwo-route-card-3d .shwo-route-count {
+        display: block;
+        line-height: 1.3;
+        font-size: 11px;
+        word-break: keep-all;
+      }
+      #shWayOutletView .shwo-route-card-3d .shwo-way-brand-row {
         display: flex;
         flex-direction: column;
-        gap: 4px;
-        min-width: 0;
-        flex: 1 1 auto;
-      }
-      #shWayOutletView .shwo-way-brand-row {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 6px;
+        align-items: flex-end;
+        gap: 2px;
         font-weight: 700;
       }
-      #shWayOutletView .shwo-way-money-row {
-        display: flex;
-        justify-content: center;
-        align-items: center;
+      #shWayOutletView .shwo-route-card-3d .shwo-way-money-row {
         margin-top: 2px;
+        font-size: 11.5px;
       }
       #shWayOutletView .shwo-way-neon-pill {
         display: inline-flex;
@@ -1051,7 +1018,24 @@
         font-weight: 900;
       }
 
-      /* Storage Blur + Neon Bar Modal */
+      #shWayOutletView .shwo-outlet-toolbar {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        gap: 5px !important;
+        overflow-x: auto !important;
+        scrollbar-width: none !important;
+      }
+      #shWayOutletView .shwo-outlet-toolbar::-webkit-scrollbar { display: none; }
+      #shWayOutletView .shwo-outlet-toolbar .shwo-btn {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        white-space: nowrap !important;
+        font-size: 10.5px !important;
+        padding: 6px 5px !important;
+        min-height: 32px !important;
+      }
+
       .shwo-storage-backdrop {
         position: fixed;
         inset: 0;
@@ -1183,7 +1167,6 @@
       #shWayOutletView .shwo-route-card { padding-right: 24px !important; }
       #shWayOutletView .shwo-route-card .shwo-route-count { display: block; line-height: 1.35; word-break: keep-all; }
 
-      /* Area Card Single-Line Title + Compact 3 Action Buttons [✎] [🗺] [×] */
       #shWayOutletView .shwo-location-card {
         display: flex !important;
         align-items: center !important;
@@ -1247,7 +1230,6 @@
         flex: 0 0 28px !important;
       }
 
-      /* Compact Boxed Voucher Breakdown */
       #shWayOutletView .shwo-voucher-box {
         margin: 4px 0 2px;
         padding: 8px 9px;
@@ -1386,7 +1368,6 @@
       #shWayOutletView .shwo-icon-btn:active,
       #shWayOutletView .shwo-back-btn:active { transform: translateY(1.5px) scale(0.95) !important; border-bottom-width: 1px !important; }
 
-      /* Outlet Card: Separate Number Box on TOP + Separate Square Shop Box on BOTTOM */
       #shWayOutletView article.shwo-outlet {
         display: flex !important;
         align-items: flex-start !important;
@@ -1487,7 +1468,6 @@
         flex: 0 0 auto !important;
       }
 
-      /* Dedicated Outlet Snapshot Modal Cards */
       .shwo-snap-card {
         padding: 9px 11px;
         border-radius: 12px;
@@ -1498,18 +1478,12 @@
         flex-direction: column;
         gap: 5px;
       }
-      .shwo-snap-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-      }
+      .shwo-snap-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
       .shwo-snap-top strong { font-size: 13px; color: #e0f2fe; }
       .shwo-snap-top small { font-size: 10.5px; color: #94a3b8; }
       .shwo-snap-meta { font-size: 11.5px; font-weight: 750; color: #cbd5e1; }
       .shwo-snap-actions { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
 
-      /* Position Modal Rows */
       #shWayOutletView .shwo-pos-row {
         display: flex;
         align-items: center;
@@ -1586,71 +1560,34 @@
       }
       #shWayOutletView .shwo-totals-text { font-size:12px;font-weight:800;color:#e2e8f0; }
 
-      /* Neon Custom Scope Dropdown Button & Menu */
       #shWayOutletView .shwo-stock-scope-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 6px;
-        padding: 7px 12px;
-        border-radius: 10px;
-        font-size: 12.5px;
-        font-weight: 800;
-        color: #e0f2fe;
+        display: inline-flex; align-items: center; justify-content: space-between; gap: 6px;
+        padding: 7px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 800; color: #e0f2fe;
         background: linear-gradient(180deg, rgba(16, 54, 92, 0.96) 0%, rgba(7, 24, 48, 0.99) 100%);
-        border: 1px solid rgba(56, 189, 248, 0.65);
-        border-bottom: 3px solid rgba(2, 132, 199, 0.85);
+        border: 1px solid rgba(56, 189, 248, 0.65); border-bottom: 3px solid rgba(2, 132, 199, 0.85);
         box-shadow: 0 5px 12px rgba(0, 0, 0, 0.45), 0 0 10px rgba(56, 189, 248, 0.25), inset 0 1px 0 rgba(186, 230, 253, 0.3);
-        cursor: pointer;
-        white-space: nowrap;
+        cursor: pointer; white-space: nowrap;
       }
       #shWayOutletView .shwo-stock-scope-btn:active { transform: translateY(1px); }
       .shwo-neon-scope-menu {
-        position: fixed;
-        z-index: 99999;
-        max-height: 320px;
-        overflow-y: auto;
-        padding: 5px;
-        border-radius: 12px;
+        position: fixed; z-index: 99999; max-height: 320px; overflow-y: auto; padding: 5px; border-radius: 12px;
         background: linear-gradient(165deg, rgba(12, 38, 70, 0.99) 0%, rgba(5, 16, 34, 1) 100%);
         border: 1px solid rgba(56, 189, 248, 0.72);
         box-shadow: 0 14px 32px rgba(0, 0, 0, 0.72), 0 0 18px rgba(56, 189, 248, 0.35);
       }
       .shwo-neon-scope-item {
-        width: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        padding: 9px 11px;
-        margin-bottom: 2px;
-        border: 1px solid transparent;
-        border-radius: 8px;
-        background: transparent;
-        color: #e2e8f0;
-        font-size: 13px;
-        font-weight: 750;
-        text-align: left;
-        cursor: pointer;
+        width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        padding: 9px 11px; margin-bottom: 2px; border: 1px solid transparent; border-radius: 8px;
+        background: transparent; color: #e2e8f0; font-size: 13px; font-weight: 750; text-align: left; cursor: pointer;
       }
       .shwo-neon-scope-item:last-child { margin-bottom: 0; }
-      .shwo-neon-scope-item:hover,
-      .shwo-neon-scope-item:active { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.35); }
-      .shwo-neon-scope-item.is-selected {
-        color: #7dd3fc;
-        background: linear-gradient(90deg, rgba(14, 165, 233, 0.28), rgba(56, 189, 248, 0.10));
-        border-color: rgba(56, 189, 248, 0.65);
-        font-weight: 850;
-      }
+      .shwo-neon-scope-item:hover, .shwo-neon-scope-item:active { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.35); }
+      .shwo-neon-scope-item.is-selected { color: #7dd3fc; background: linear-gradient(90deg, rgba(14, 165, 233, 0.28), rgba(56, 189, 248, 0.10)); border-color: rgba(56, 189, 248, 0.65); font-weight: 850; }
       .shwo-scope-radio { font-size: 12px; color: #38bdf8; }
 
-      /* Live Stock Tracker */
       #shWayOutletView .shwo-stock-box {
-        margin-top: 4px;
-        padding: 13px;
-        border-radius: 15px;
-        border: 1px solid rgba(56, 189, 248, 0.48);
-        border-bottom: 3.5px solid rgba(14, 165, 233, 0.75);
+        margin-top: 4px; padding: 13px; border-radius: 15px;
+        border: 1px solid rgba(56, 189, 248, 0.48); border-bottom: 3.5px solid rgba(14, 165, 233, 0.75);
         background: linear-gradient(160deg, rgba(11, 34, 62, 0.96) 0%, rgba(5, 16, 33, 0.99) 100%);
         box-shadow: 0 10px 22px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(186, 230, 253, 0.26);
       }
@@ -1659,16 +1596,10 @@
       #shWayOutletView .shwo-stock-sub { font-size: 12px; color: #cbd5e1; margin-top: 3px; line-height: 1.35; }
       #shWayOutletView .shwo-stock-grid { display: grid; grid-template-columns: 1fr !important; gap: 12px !important; }
       #shWayOutletView .shwo-stock-card {
-        padding: 13px !important;
-        border-radius: 13px !important;
-        background: rgba(8, 24, 46, 0.92);
-        border: 1px solid rgba(148, 163, 184, 0.28);
-        border-bottom: 3px solid rgba(56, 189, 248, 0.42);
+        padding: 13px !important; border-radius: 13px !important; background: rgba(8, 24, 46, 0.92);
+        border: 1px solid rgba(148, 163, 184, 0.28); border-bottom: 3px solid rgba(56, 189, 248, 0.42);
         box-shadow: 0 6px 14px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 8px;
+        display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
       }
       #shWayOutletView .shwo-stock-card.tone-pg { border-color: rgba(253, 224, 71, 0.50); background: linear-gradient(160deg, rgba(50, 42, 12, 0.36), rgba(8, 24, 46, 0.95)); }
       #shWayOutletView .shwo-stock-card.tone-ruby { border-color: rgba(251, 113, 133, 0.50); background: linear-gradient(160deg, rgba(65, 16, 30, 0.36), rgba(8, 24, 46, 0.95)); }
@@ -1681,78 +1612,38 @@
       #shWayOutletView .badge-redemp { color: #c084fc; background: rgba(192, 132, 252, 0.16); border: 1px solid rgba(192, 132, 252, 0.50); }
       #shWayOutletView .badge-foc { color: #34d399; background: rgba(52, 211, 153, 0.16); border: 1px solid rgba(52, 211, 153, 0.50); }
       #shWayOutletView .shwo-box-inline { display: inline-flex; align-items: center; gap: 6px; font-size: 13px !important; font-weight: 800; color: #e2e8f0; }
-      #shWayOutletView .shwo-box-input {
-        width: 72px !important; height: 34px !important; padding: 3px 6px !important; border-radius: 8px;
-        border: 1px solid rgba(56, 189, 248, 0.52); background: rgba(4, 13, 28, 0.94);
-        color: #f8fafc; font-size: 14.5px !important; font-weight: 800; text-align: center; outline: none;
-      }
+      #shWayOutletView .shwo-box-input { width: 72px !important; height: 34px !important; padding: 3px 6px !important; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.52); background: rgba(4, 13, 28, 0.94); color: #f8fafc; font-size: 14.5px !important; font-weight: 800; text-align: center; outline: none; }
       #shWayOutletView .shwo-stock-metrics { display: flex !important; flex-direction: column !important; gap: 7px !important; text-align: left !important; }
       #shWayOutletView .shwo-stock-col { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; margin: 0; }
       #shWayOutletView .shwo-stock-col > span { font-size: 14px !important; font-weight: 800; color: #e2e8f0; flex: 1 1 auto; }
-      #shWayOutletView .shwo-stock-input {
-        width: 112px !important; min-width: 112px; height: 36px !important; padding: 3px 8px !important; border-radius: 8px;
-        border: 1px solid rgba(56, 189, 248, 0.48); background: rgba(4, 13, 28, 0.94);
-        color: #f8fafc; font-size: 15px !important; font-weight: 800; text-align: center; outline: none;
-      }
-      #shWayOutletView .shwo-stock-input:focus,
-      #shWayOutletView .shwo-box-input:focus,
-      #shWayOutletView .shwo-mini-input:focus { border-color: #38bdf8; box-shadow: 0 0 8px rgba(56, 189, 248, 0.38); }
-      #shWayOutletView .shwo-stock-val {
-        display: inline-flex; align-items: center; justify-content: center; min-width: 112px; height: 36px !important; padding: 0 10px;
-        border-radius: 8px; background: rgba(2, 12, 26, 0.65); border: 1px solid rgba(148, 163, 184, 0.22); font-size: 15.5px !important; font-weight: 900;
-      }
-      #shWayOutletView .shwo-dual-row {
-        display: grid !important; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1fr) 56px !important;
-        align-items: center !important; column-gap: 8px !important; row-gap: 6px !important; margin-top: 6px !important;
-      }
+      #shWayOutletView .shwo-stock-input { width: 112px !important; min-width: 112px; height: 36px !important; padding: 3px 8px !important; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.48); background: rgba(4, 13, 28, 0.94); color: #f8fafc; font-size: 15px !important; font-weight: 800; text-align: center; outline: none; }
+      #shWayOutletView .shwo-stock-input:focus, #shWayOutletView .shwo-box-input:focus, #shWayOutletView .shwo-mini-input:focus { border-color: #38bdf8; box-shadow: 0 0 8px rgba(56, 189, 248, 0.38); }
+      #shWayOutletView .shwo-stock-val { display: inline-flex; align-items: center; justify-content: center; min-width: 112px; height: 36px !important; padding: 0 10px; border-radius: 8px; background: rgba(2, 12, 26, 0.65); border: 1px solid rgba(148, 163, 184, 0.22); font-size: 15.5px !important; font-weight: 900; }
+      #shWayOutletView .shwo-dual-row { display: grid !important; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1fr) 56px !important; align-items: center !important; column-gap: 8px !important; row-gap: 6px !important; margin-top: 6px !important; }
       #shWayOutletView .shwo-sub-tag { font-size: 13px !important; font-weight: 900; text-align: left; line-height: 1.2; white-space: nowrap; }
       #shWayOutletView .tag-pg { color: #fde047; }
       #shWayOutletView .tag-ruby { color: #fb7185; }
-      #shWayOutletView .shwo-mini-input,
-      #shWayOutletView .shwo-action-pill {
-        width: 100%; min-width: 0; height: 34px !important; padding: 3px 6px !important; border-radius: 8px;
-        border: 1px solid rgba(148, 163, 184, 0.45); background: rgba(4, 13, 28, 0.94);
-        color: #f8fafc; font-size: 14px !important; font-weight: 800; text-align: center; outline: none;
-      }
+      #shWayOutletView .shwo-mini-input, #shWayOutletView .shwo-action-pill { width: 100%; min-width: 0; height: 34px !important; padding: 3px 6px !important; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.45); background: rgba(4, 13, 28, 0.94); color: #f8fafc; font-size: 14px !important; font-weight: 800; text-align: center; outline: none; }
       #shWayOutletView .shwo-mini-rem { display: flex; align-items: center; justify-content: flex-end; height: 34px !important; font-size: 14.5px !important; font-weight: 900; text-align: right; white-space: nowrap; line-height: 1; }
       #shWayOutletView .val-pg { color: #fde047; }
       #shWayOutletView .val-ruby { color: #fb7185; }
       #shWayOutletView .val-redemp { color: #c084fc; }
       #shWayOutletView .val-foc { color: #34d399; }
       #shWayOutletView .val-rem { color: #7dd3fc; }
-      #shWayOutletView .shwo-stock-val.is-negative,
-      #shWayOutletView .shwo-mini-rem.is-negative { color: #f43f5e !important; }
-      #shWayOutletView .shwo-stock-footer {
-        margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(56, 189, 248, 0.24);
-        display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-      }
+      #shWayOutletView .shwo-stock-val.is-negative, #shWayOutletView .shwo-mini-rem.is-negative { color: #f43f5e !important; }
+      #shWayOutletView .shwo-stock-footer { margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(56, 189, 248, 0.24); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
       #shWayOutletView .shwo-stock-saved-note { font-size: 12px !important; color: #cbd5e1; font-weight: 700; }
       #shWayOutletView .shwo-stock-actions { display: flex; align-items: center; gap: 8px; }
 
-      /* Compact Add/Edit Form + Sticky Header while Form Scrolls */
-      #shWayOutletView #shwoEditorScreen {
-        position: fixed !important; inset: 0 !important; z-index: 950 !important;
-        overflow-y: auto !important; -webkit-overflow-scrolling: touch; padding-bottom: 64px;
-      }
+      #shWayOutletView #shwoEditorScreen { position: fixed !important; inset: 0 !important; z-index: 950 !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch; padding-bottom: 64px; }
       #shWayOutletView #shwoEditorScreen > .shwo-shell { min-height: 100%; height: auto !important; overflow: visible !important; }
-      #shWayOutletView #shwoEditorScreen .shwo-header {
-        position: sticky !important; top: 0 !important; z-index: 30 !important;
-        background: linear-gradient(160deg, rgba(14, 42, 76, 0.99) 0%, rgba(5, 17, 36, 1) 100%) !important;
-        backdrop-filter: blur(10px);
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), 0 0 12px rgba(56, 189, 248, 0.25) !important;
-      }
+      #shWayOutletView #shwoEditorScreen .shwo-header { position: sticky !important; top: 0 !important; z-index: 30 !important; background: linear-gradient(160deg, rgba(14, 42, 76, 0.99) 0%, rgba(5, 17, 36, 1) 100%) !important; backdrop-filter: blur(10px); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), 0 0 12px rgba(56, 189, 248, 0.25) !important; }
       #shWayOutletView #shwoFormPanel { padding: 9px 10px !important; }
       #shWayOutletView #shwoDynamicForm { gap: 6px !important; }
       #shWayOutletView #shwoDynamicForm .shwo-field-wrap { gap: 3px !important; }
       #shWayOutletView #shwoDynamicForm .shwo-label { font-size: 11px !important; line-height: 1.2 !important; }
-      #shWayOutletView #shwoDynamicForm input.shwo-field,
-      #shWayOutletView #shwoDynamicForm select.shwo-field {
-        min-height: 33px !important; height: 33px !important; padding: 4px 8px !important;
-        font-size: 12.5px !important; border-radius: 8px !important;
-      }
-      #shWayOutletView #shwoDynamicForm textarea.shwo-field {
-        min-height: 46px !important; padding: 5px 8px !important; font-size: 12.5px !important; border-radius: 8px !important;
-      }
+      #shWayOutletView #shwoDynamicForm input.shwo-field, #shWayOutletView #shwoDynamicForm select.shwo-field { min-height: 33px !important; height: 33px !important; padding: 4px 8px !important; font-size: 12.5px !important; border-radius: 8px !important; }
+      #shWayOutletView #shwoDynamicForm textarea.shwo-field { min-height: 46px !important; padding: 5px 8px !important; font-size: 12.5px !important; border-radius: 8px !important; }
       #shWayOutletView #shwoDynamicForm .shwo-channel-auto-note { font-size: 10px !important; line-height: 1.25 !important; margin-top: 1px !important; }
       #shWayOutletView #shwoDynamicForm .shwo-form-actions { margin-top: 6px !important; gap: 8px !important; }
       #shWayOutletView #shwoDynamicForm .shwo-form-actions .shwo-btn { min-height: 36px !important; padding: 6px 12px !important; font-size: 13px !important; }
@@ -1770,10 +1661,7 @@
   function openTab() {
     closeStorageOverlay();
     const root = getRoot();
-    if (!root) {
-      console.error("SH Way & Outlet: #shWayOutletView element was not found.");
-      return;
-    }
+    if (!root) return;
     closeEditorScreen();
     inject3dNeonWayStyles();
     const salesRoot = document.getElementById("salesRepPage");
@@ -1910,10 +1798,12 @@
                 const wayMoney = getWayMoneyTotal(way);
                 return `
                 <button class="shwo-route-card shwo-route-card-3d" type="button" data-way="${esc(way.id)}">
-                  ${renderShop3dImgHtml(areaCode, idx)}
-                  <span class="shwo-route-card-body">
+                  <span class="shwo-route-card-left">
                     ${renderWayNeonPillHtml(way.name)}
                     <span class="shwo-route-count">${ws.locCount} Areas · ${ws.totalCount} Outlets</span>
+                  </span>
+                  ${renderShop3dImgHtml(areaCode, idx)}
+                  <span class="shwo-route-card-right">
                     <span class="shwo-route-count shwo-way-brand-row">${formatBrandOnlyHtml(ws)}</span>
                     <span class="shwo-route-count shwo-way-money-row">${formatMoneyOnlyHtml(wayMoney)}</span>
                   </span>
@@ -2015,29 +1905,15 @@
 
   function addLocation() {
     showForm("Add New Area / Location", [
-      {
-        type: "locationGps",
-        name: "name",
-        label: "Area / Location Name",
-        placeholder: "ဥပမာ - နေရာရိုက်ပါ သို့မဟုတ် 🕹 GPS နှိပ်ပါ",
-        required: true
-      }
+      { type: "locationGps", name: "name", label: "Area / Location Name", placeholder: "ဥပမာ - နေရာရိုက်ပါ သို့မဟုတ် 🕹 GPS နှိပ်ပါ", required: true }
     ], values => {
       const name = (values.name || "").trim();
       if (!name) return;
       const data = ensureStructure(loadData());
       const way = data.areas[NS.state.currentArea].ways.find(item => item.id === NS.state.currentWayId);
       if (!way) return;
-      ensureWayLocations(way).push({
-        id: makeId("loc"),
-        name,
-        outlets: [],
-        createdAt: new Date().toISOString()
-      });
-      if (saveData(data)) {
-        closeEditorScreen();
-        renderLocations(NS.state.currentWayId, false);
-      }
+      ensureWayLocations(way).push({ id: makeId("loc"), name, outlets: [], createdAt: new Date().toISOString() });
+      if (saveData(data)) { closeEditorScreen(); renderLocations(NS.state.currentWayId, false); }
     }, formEl => {
       NS.bindSingleGpsButton(formEl, {
         btnSelector: "#shwoLocGpsBtn",
@@ -2054,22 +1930,12 @@
     const loc = way && ensureWayLocations(way).find(item => item.id === locId);
     if (!loc) return;
     showForm("Edit Area / Location", [
-      {
-        type: "locationGps",
-        name: "name",
-        label: "Area / Location Name",
-        value: loc.name,
-        placeholder: "ဥပမာ - နေရာရိုက်ပါ သို့မဟုတ် 🕹 GPS နှိပ်ပါ",
-        required: true
-      }
+      { type: "locationGps", name: "name", label: "Area / Location Name", value: loc.name, placeholder: "ဥပမာ - နေရာရိုက်ပါ သို့မဟုတ် 🕹 GPS နှိပ်ပါ", required: true }
     ], values => {
       const name = (values.name || "").trim();
       if (!name) return;
       loc.name = name;
-      if (saveData(data)) {
-        closeEditorScreen();
-        renderLocations(NS.state.currentWayId, false);
-      }
+      if (saveData(data)) { closeEditorScreen(); renderLocations(NS.state.currentWayId, false); }
     }, formEl => {
       NS.bindSingleGpsButton(formEl, {
         btnSelector: "#shwoLocGpsBtn",
@@ -2088,9 +1954,7 @@
     const loc = locations.find(item => item.id === locId);
     if (!loc) return;
     const outletCount = Array.isArray(loc.outlets) ? loc.outlets.length : 0;
-    const msg = outletCount > 0
-      ? `"${loc.name}" ထဲတွင် Outlet ${outletCount} ခု ပါဝင်ပါသည်။ ဖျက်မှာ သေချာပါသလား။`
-      : `"${loc.name}" ကို ဖျက်မှာ သေချာပါသလား။`;
+    const msg = outletCount > 0 ? `"${loc.name}" ထဲတွင် Outlet ${outletCount} ခု ပါဝင်ပါသည်။ ဖျက်မှာ သေချာပါသလား။` : `"${loc.name}" ကို ဖျက်မှာ သေချာပါသလား။`;
     const ok = await shwoConfirm(msg, "နေရာ/မြို့ ဖျက်ရန်", "Delete");
     if (!ok) return;
     way.locations = locations.filter(item => item.id !== locId);
@@ -2103,8 +1967,7 @@
     const area = data.areas[NS.state.currentArea];
     const way = area && area.ways.find(item => item.id === NS.state.currentWayId);
     if (!way) return renderWays(NS.state.currentArea, false);
-    const locations = ensureWayLocations(way);
-    const loc = locations.find(item => item.id === locationId);
+    const loc = ensureWayLocations(way).find(item => item.id === locationId);
     if (!loc) return renderLocations(NS.state.currentWayId, false);
     if (pushHistory && NS.state.moduleOpen) pushModuleState({ type: "outlets", area: NS.state.currentArea, wayId: NS.state.currentWayId, locationId });
     NS.state.currentLocationId = locationId;
@@ -2138,12 +2001,12 @@
                 <button type="button" class="shwo-filter-pill ${NS.state.visitFilter === "visited" ? "is-active" : ""}" data-visit-filter="visited">✓ ဝင်ပြီး (${ls.visitedCount})</button>
                 <button type="button" class="shwo-filter-pill ${NS.state.visitFilter === "pending" ? "is-active" : ""}" data-visit-filter="pending">ကျန်သေး (${ls.pendingCount})</button>
               </div>
-              <div class="shwo-toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:6px;">
-                <button class="shwo-btn secondary" type="button" data-reset-location-pgruby="${esc(loc.id)}" style="font-size:11.5px;padding:6px 9px;">Reset PG/Ruby</button>
-                <button class="shwo-btn secondary" type="button" data-clear-location-visit="${esc(loc.id)}" style="font-size:11.5px;padding:6px 9px;">Clear Visit</button>
-                <button class="shwo-btn secondary" type="button" data-open-outlet-pos="${esc(loc.id)}" style="font-size:11.5px;padding:6px 9px;">⇅ Move</button>
-                <button class="shwo-btn" type="button" data-save-outlet-snap="${esc(loc.id)}" style="font-size:11.5px;padding:6px 10px;">Save</button>
-                <button class="shwo-btn secondary" type="button" data-open-outlet-snaps="${esc(loc.id)}" style="font-size:11.5px;padding:6px 9px;">Saved</button>
+              <div class="shwo-toolbar shwo-outlet-toolbar" style="margin-bottom:10px;">
+                <button class="shwo-btn secondary" type="button" data-reset-location-pgruby="${esc(loc.id)}">Reset PG/Ruby</button>
+                <button class="shwo-btn secondary" type="button" data-clear-location-visit="${esc(loc.id)}">Clear Visit</button>
+                <button class="shwo-btn secondary" type="button" data-open-outlet-pos="${esc(loc.id)}">⇅ Move</button>
+                <button class="shwo-btn" type="button" data-save-outlet-snap="${esc(loc.id)}">Save</button>
+                <button class="shwo-btn secondary" type="button" data-open-outlet-snaps="${esc(loc.id)}">Saved</button>
               </div>
               <div class="shwo-toolbar" style="margin-bottom:12px">
                 <input class="shwo-search" id="shwoOutletSearch" type="search" placeholder="Outlet Name / Channel / Address / Contact ရှာရန်">
@@ -2169,12 +2032,9 @@
       const visited = isOutletVisited(outlet);
       if (NS.state.visitFilter === "visited" && !visited) return false;
       if (NS.state.visitFilter === "pending" && visited) return false;
-
       const chCode = String(outlet.channel || "").trim();
       const chDesc = String(outlet.channelDesc || getChannelLabelForCode(chCode, data) || "").trim();
-      return [
-        outlet.name, chCode, chDesc, outlet.address, outlet.contact, outlet.pg, outlet.ruby, outlet.notes
-      ].join(" ").toLowerCase().includes(NS.state.searchText.toLowerCase());
+      return [outlet.name, chCode, chDesc, outlet.address, outlet.contact, outlet.pg, outlet.ruby, outlet.notes].join(" ").toLowerCase().includes(NS.state.searchText.toLowerCase());
     });
     if (!filtered.length) {
       let emptyMsg = "Outlet မရှိသေးပါ။ + Add Outlet ကိုနှိပ်ပြီး ထည့်ပါ။";
@@ -2234,34 +2094,27 @@
   }
 
   function stripCoordTextFromAddress(addr) {
-    return String(addr || "")
-      .replace(/\(?\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*\)?/g, " ")
-      .replace(/\s{2,}/g, " ")
-      .replace(/^[\s,|•·-]+|[\s,|•·-]+$/g, "")
-      .trim();
+    return String(addr || "").replace(/\(?\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*\)?/g, " ").replace(/\s{2,}/g, " ").replace(/^[\s,|•·-]+|[\s,|•·-]+$/g, "").trim();
   }
 
   function buildVoucherBoxHtml(pgValue, rubyValue) {
     const v = getOutletVoucherAmounts({ pg: pgValue, ruby: rubyValue });
     return `
       <div class="shwo-voucher-box" id="shwoOutletVoucherBox">
-        <div class="shwo-voucher-head">
-          <span>◈ VOUCHER BREAKDOWN</span>
-          <span>AUTO CALC</span>
-        </div>
+        <div class="shwo-voucher-head"><span>◈ VOUCHER BREAKDOWN</span><span>AUTO CALC</span></div>
         <div class="shwo-voucher-cols">
           <div class="shwo-voucher-col">
             <span class="shwo-voucher-top-label is-pg">${renderIconBadgeHtml("pg")}PG</span>
             <input class="shwo-field shwo-voucher-live-input is-pg" name="pg" type="text" inputmode="decimal" value="${esc(pgValue || "")}" placeholder="0">
-            <div class="shwo-voucher-amt-box is-pg ${v.pgQty > 0 ? "is-active" : "is-empty"}" id="shwoVoucherPgAmt" aria-readonly="true">${esc(formatKs(v.pgAmount))}</div>
+            <div class="shwo-voucher-amt-box is-pg ${v.pgQty > 0 ? "is-active" : "is-empty"}" id="shwoVoucherPgAmt">${esc(formatKs(v.pgAmount))}</div>
           </div>
           <div class="shwo-voucher-col">
             <span class="shwo-voucher-top-label is-ruby">${renderIconBadgeHtml("ruby")}Ruby</span>
             <input class="shwo-field shwo-voucher-live-input is-ruby" name="ruby" type="text" inputmode="decimal" value="${esc(rubyValue || "")}" placeholder="0">
-            <div class="shwo-voucher-amt-box is-ruby ${v.rubyQty > 0 ? "is-active" : "is-empty"}" id="shwoVoucherRubyAmt" aria-readonly="true">${esc(formatKs(v.rubyAmount))}</div>
+            <div class="shwo-voucher-amt-box is-ruby ${v.rubyQty > 0 ? "is-active" : "is-empty"}" id="shwoVoucherRubyAmt">${esc(formatKs(v.rubyAmount))}</div>
           </div>
         </div>
-        <div class="shwo-voucher-grand-grid" aria-readonly="true">
+        <div class="shwo-voucher-grand-grid">
           <div class="shwo-voucher-grand-box shwo-voucher-grand-label ${v.grandTotal > 0 ? "is-active" : "is-empty"}" id="shwoVoucherGrandLabel">${renderIconBadgeHtml("cash")}Grand Total</div>
           <div class="shwo-voucher-grand-box shwo-voucher-grand-val ${v.grandTotal > 0 ? "is-active" : "is-empty"}" id="shwoVoucherGrandTotal">${esc(formatKs(v.grandTotal))}</div>
         </div>
@@ -2279,27 +2132,11 @@
       const rubyAmtEl = formEl.querySelector("#shwoVoucherRubyAmt");
       const grandLblEl = formEl.querySelector("#shwoVoucherGrandLabel");
       const grandEl = formEl.querySelector("#shwoVoucherGrandTotal");
-
-      if (pgAmtEl) {
-        pgAmtEl.textContent = formatKs(v.pgAmount);
-        pgAmtEl.classList.toggle("is-active", v.pgQty > 0);
-        pgAmtEl.classList.toggle("is-empty", v.pgQty <= 0);
-      }
-      if (rubyAmtEl) {
-        rubyAmtEl.textContent = formatKs(v.rubyAmount);
-        rubyAmtEl.classList.toggle("is-active", v.rubyQty > 0);
-        rubyAmtEl.classList.toggle("is-empty", v.rubyQty <= 0);
-      }
+      if (pgAmtEl) { pgAmtEl.textContent = formatKs(v.pgAmount); pgAmtEl.classList.toggle("is-active", v.pgQty > 0); pgAmtEl.classList.toggle("is-empty", v.pgQty <= 0); }
+      if (rubyAmtEl) { rubyAmtEl.textContent = formatKs(v.rubyAmount); rubyAmtEl.classList.toggle("is-active", v.rubyQty > 0); rubyAmtEl.classList.toggle("is-empty", v.rubyQty <= 0); }
       const hasTotal = v.grandTotal > 0;
-      if (grandLblEl) {
-        grandLblEl.classList.toggle("is-active", hasTotal);
-        grandLblEl.classList.toggle("is-empty", !hasTotal);
-      }
-      if (grandEl) {
-        grandEl.textContent = formatKs(v.grandTotal);
-        grandEl.classList.toggle("is-active", hasTotal);
-        grandEl.classList.toggle("is-empty", !hasTotal);
-      }
+      if (grandLblEl) { grandLblEl.classList.toggle("is-active", hasTotal); grandLblEl.classList.toggle("is-empty", !hasTotal); }
+      if (grandEl) { grandEl.textContent = formatKs(v.grandTotal); grandEl.classList.toggle("is-active", hasTotal); grandEl.classList.toggle("is-empty", !hasTotal); }
     }
 
     pgInp.addEventListener("input", updateVoucher);
@@ -2312,23 +2149,12 @@
 
   function renderFieldHtml(field) {
     if (field.type === "split2") {
-      return `
-        <div class="shwo-split-2">
-          ${field.items.map(item => `
-            <label class="shwo-field-wrap">
-              <span class="shwo-label">${esc(item.label)}${item.required ? " *" : ""}</span>
-              <input class="shwo-field" name="${esc(item.name)}" type="${esc(item.type || "text")}" value="${esc(item.value || "")}" placeholder="${esc(item.placeholder || "")}" ${item.required ? "required" : ""}>
-            </label>`).join("")}
-        </div>`;
+      return `<div class="shwo-split-2">${field.items.map(item => `<label class="shwo-field-wrap"><span class="shwo-label">${esc(item.label)}${item.required ? " *" : ""}</span><input class="shwo-field" name="${esc(item.name)}" type="${esc(item.type || "text")}" value="${esc(item.value || "")}" placeholder="${esc(item.placeholder || "")}" ${item.required ? "required" : ""}></label>`).join("")}</div>`;
     }
     if (field.type === "channelBoxes") {
       const boxOptions = [
-        { value: "CC", label: "CC" },
-        { value: "CK", label: "CK" },
-        { value: "DT", label: "DT" },
-        { value: "GT", label: "GT" },
-        { value: "HO", label: "HO" },
-        { value: "CUSTOM", label: "Custom" }
+        { value: "CC", label: "CC" }, { value: "CK", label: "CK" }, { value: "DT", label: "DT" },
+        { value: "GT", label: "GT" }, { value: "HO", label: "HO" }, { value: "CUSTOM", label: "Custom" }
       ];
       return `
         <div class="shwo-field-wrap">
@@ -2343,52 +2169,19 @@
         </div>`;
     }
     if (field.type === "select") {
-      return `
-        <label class="shwo-field-wrap">
-          <span class="shwo-label">${esc(field.label)}${field.required ? " *" : ""}</span>
-          <select class="shwo-field" name="${esc(field.name)}" ${field.id ? `id="${esc(field.id)}"` : ""}>
-            ${(field.options || []).map(opt => {
-              const val = typeof opt === "object" ? opt.value : opt;
-              const txt = typeof opt === "object" ? opt.label : opt;
-              const selected = String(field.value || "") === String(val) ? "selected" : "";
-              return `<option value="${esc(val)}" ${selected}>${esc(txt)}</option>`;
-            }).join("")}
-          </select>
-        </label>`;
+      return `<label class="shwo-field-wrap"><span class="shwo-label">${esc(field.label)}${field.required ? " *" : ""}</span><select class="shwo-field" name="${esc(field.name)}" ${field.id ? `id="${esc(field.id)}"` : ""}>${(field.options || []).map(opt => {
+        const val = typeof opt === "object" ? opt.value : opt;
+        const txt = typeof opt === "object" ? opt.label : opt;
+        return `<option value="${esc(val)}" ${String(field.value || "") === String(val) ? "selected" : ""}>${esc(txt)}</option>`;
+      }).join("")}</select></label>`;
     }
     if (field.type === "locationGps") {
-      return `
-        <div class="shwo-field-wrap">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <span class="shwo-label" style="margin:0;">${esc(field.label)}${field.required ? " *" : ""}</span>
-            <button class="shwo-btn secondary" type="button" id="shwoLocGpsBtn" style="padding:3px 9px;font-size:11.5px;min-height:28px;">📍 GPS</button>
-          </div>
-          <input class="shwo-field" name="${esc(field.name)}" id="${esc(field.id || "shwoLocationInput")}" type="text" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""} style="margin-top:3px;">
-          <span class="shwo-channel-auto-note" id="shwoLocGpsStatusNote">📍 GPS နှိပ်ပြီး Full-Screen မြေပုံဖြင့် နေရာမှတ်နိုင်သည်။</span>
-        </div>`;
+      return `<div class="shwo-field-wrap"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span class="shwo-label" style="margin:0;">${esc(field.label)}${field.required ? " *" : ""}</span><button class="shwo-btn secondary" type="button" id="shwoLocGpsBtn" style="padding:3px 9px;font-size:11.5px;min-height:28px;">📍 GPS</button></div><input class="shwo-field" name="${esc(field.name)}" id="${esc(field.id || "shwoLocationInput")}" type="text" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""} style="margin-top:3px;"><span class="shwo-channel-auto-note" id="shwoLocGpsStatusNote">📍 GPS နှိပ်ပြီး Full-Screen မြေပုံဖြင့် နေရာမှတ်နိုင်သည်။</span></div>`;
     }
     if (field.type === "addressGps") {
-      return `
-        <div class="shwo-field-wrap">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-            <span class="shwo-label" style="margin:0;">${esc(field.label)}${field.required ? " *" : ""}</span>
-            <div style="display:inline-flex;align-items:center;gap:5px;">
-              ${field.showClearGps ? `<button class="shwo-clear-gps-btn" type="button" id="shwoClearGpsBtn">✕ Clear GPS</button>` : ""}
-              <button class="shwo-btn secondary" type="button" id="shwoGpsBtn" style="padding:3px 9px;font-size:11.5px;min-height:28px;">📍 GPS</button>
-            </div>
-          </div>
-          <input class="shwo-field" name="${esc(field.name)}" id="${esc(field.id || "shwoAddressInput")}" type="text" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""} style="margin-top:3px;">
-          <span class="shwo-channel-auto-note" id="shwoGpsStatusNote">📍 GPS နှိပ်ပြီး Full-Screen မြေပုံပေါ်မှ Blue Dot နှင့် Pin မှတ်နိုင်သည်။</span>
-        </div>`;
+      return `<div class="shwo-field-wrap"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><span class="shwo-label" style="margin:0;">${esc(field.label)}${field.required ? " *" : ""}</span><div style="display:inline-flex;align-items:center;gap:5px;">${field.showClearGps ? `<button class="shwo-clear-gps-btn" type="button" id="shwoClearGpsBtn">✕ Clear GPS</button>` : ""}<button class="shwo-btn secondary" type="button" id="shwoGpsBtn" style="padding:3px 9px;font-size:11.5px;min-height:28px;">📍 GPS</button></div></div><input class="shwo-field" name="${esc(field.name)}" id="${esc(field.id || "shwoAddressInput")}" type="text" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""} style="margin-top:3px;"><span class="shwo-channel-auto-note" id="shwoGpsStatusNote">📍 GPS နှိပ်ပြီး Full-Screen မြေပုံပေါ်မှ Blue Dot နှင့် Pin မှတ်နိုင်သည်။</span></div>`;
     }
-    return `
-      <label class="shwo-field-wrap">
-        <span class="shwo-label">${esc(field.label)}${field.required ? " *" : ""}</span>
-        ${field.type === "textarea"
-          ? `<textarea class="shwo-field" name="${esc(field.name)}" ${field.id ? `id="${esc(field.id)}"` : ""} placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""}>${esc(field.value || "")}</textarea>`
-          : `<input class="shwo-field" name="${esc(field.name)}" ${field.id ? `id="${esc(field.id)}"` : ""} type="${esc(field.type || "text")}" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""}>`}
-        ${field.helperText ? `<span class="shwo-channel-auto-note" ${field.helperId ? `id="${esc(field.helperId)}"` : ""}>${esc(field.helperText)}</span>` : ""}
-      </label>`;
+    return `<label class="shwo-field-wrap"><span class="shwo-label">${esc(field.label)}${field.required ? " *" : ""}</span>${field.type === "textarea" ? `<textarea class="shwo-field" name="${esc(field.name)}" ${field.id ? `id="${esc(field.id)}"` : ""} placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""}>${esc(field.value || "")}</textarea>` : `<input class="shwo-field" name="${esc(field.name)}" ${field.id ? `id="${esc(field.id)}"` : ""} type="${esc(field.type || "text")}" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""}>`}${field.helperText ? `<span class="shwo-channel-auto-note" ${field.helperId ? `id="${esc(field.helperId)}"` : ""}>${esc(field.helperText)}</span>` : ""}</label>`;
   }
 
   function bindChannelAutoForm(formEl, data, initialChannel, initialCustomCode, initialDesc) {
@@ -2402,8 +2195,7 @@
 
     function getActiveCode() {
       const sel = String(hiddenInput.value || "").toUpperCase();
-      if (sel === "CUSTOM") return String((customInput && customInput.value) || "").trim().toUpperCase();
-      return sel;
+      return sel === "CUSTOM" ? String((customInput && customInput.value) || "").trim().toUpperCase() : sel;
     }
 
     function paintBoxes(activeSel) {
@@ -2425,9 +2217,7 @@
       if (applySavedDesc) descInput.value = getChannelLabelForCode(code, data) || "";
       const descVal = String(descInput.value || "").trim();
       if (previewEl) {
-        previewEl.textContent = (!code && !descVal)
-          ? "Channel အကွက်ကို နှိပ်ပါ (သို့မဟုတ် ကိုယ်တိုင် ရိုက်ထည့်သိမ်းထားနိုင်တယ်)။"
-          : `Selected: [${code || "CHANNEL"}]${descVal ? " — " + descVal : ""}`;
+        previewEl.textContent = (!code && !descVal) ? "Channel အကွက်ကို နှိပ်ပါ (သို့မဟုတ် ကိုယ်တိုင် ရိုက်ထည့်သိမ်းထားနိုင်တယ်)။" : `Selected: [${code || "CHANNEL"}]${descVal ? " — " + descVal : ""}`;
       }
     }
 
@@ -2453,32 +2243,17 @@
     const isKnown = CHANNEL_OPTIONS.includes(rawCode) && rawCode !== "CUSTOM";
     const selectVal = !rawCode ? "CC" : (isKnown ? rawCode : "CUSTOM");
     const customVal = isKnown ? "" : rawCode;
-    const descVal = outlet
-      ? String(outlet.channelDesc || getChannelLabelForCode(rawCode, data) || "").trim()
-      : getChannelLabelForCode("CC", data);
+    const descVal = outlet ? String(outlet.channelDesc || getChannelLabelForCode(rawCode, data) || "").trim() : getChannelLabelForCode("CC", data);
 
     return [
       { type: "channelBoxes", name: "channelSelect", label: "Channel Type", value: selectVal },
-      `<div id="shwoCustomChannelWrap" style="display:none">
-        <label class="shwo-field-wrap">
-          <span class="shwo-label">Custom Channel Code</span>
-          <input class="shwo-field" name="customChannelCode" type="text" value="${esc(customVal)}" placeholder="ဥပမာ - MT / VIP">
-        </label>
-      </div>`,
-      {
-        name: "channelDesc",
-        label: "အရှည်ကောက် / Channel Description",
-        value: descVal,
-        placeholder: "ဥပမာ - Convenience Store",
-        helperId: "shwoChannelPreviewNote",
-        helperText: ""
-      }
+      `<div id="shwoCustomChannelWrap" style="display:none"><label class="shwo-field-wrap"><span class="shwo-label">Custom Channel Code</span><input class="shwo-field" name="customChannelCode" type="text" value="${esc(customVal)}" placeholder="ဥပမာ - MT / VIP"></label></div>`,
+      { name: "channelDesc", label: "အရှည်ကောက် / Channel Description", value: descVal, placeholder: "ဥပမာ - Convenience Store", helperId: "shwoChannelPreviewNote", helperText: "" }
     ];
   }
 
   function renderFormItem(item) {
-    if (typeof item === "string") return item;
-    return renderFieldHtml(item);
+    return typeof item === "string" ? item : renderFieldHtml(item);
   }
 
   function addOutlet() {
@@ -2501,12 +2276,10 @@
       const data = ensureStructure(loadData());
       const loc = getCurrentLocationObj(data);
       if (!loc) return;
-
       const sel = String(values.channelSelect || "CC").toUpperCase();
       const channelCode = sel === "CUSTOM" ? String(values.customChannelCode || "").trim().toUpperCase() : sel;
       const channelDesc = String(values.channelDesc || "").trim();
       if (channelCode && channelDesc) data.channelLabels[channelCode] = channelDesc;
-
       const addressStr = (values.address || "").trim();
       const parsedFromAddr = NS.parseLatLngFromText(addressStr);
       const latVal = values.lat !== "" && values.lat != null ? parseFloat(values.lat) : (parsedFromAddr ? parsedFromAddr.lat : null);
@@ -2516,25 +2289,14 @@
       const visitDateTrim = values.visitDate || "";
 
       loc.outlets.push({
-        id: makeId("outlet"),
-        name,
-        channel: channelCode,
-        channelDesc,
-        address: addressStr,
+        id: makeId("outlet"), name, channel: channelCode, channelDesc, address: addressStr,
         lat: latVal != null && !Number.isNaN(latVal) ? latVal : null,
         lng: lngVal != null && !Number.isNaN(lngVal) ? lngVal : null,
-        contact: (values.contact || "").trim(),
-        visitDate: visitDateTrim,
+        contact: (values.contact || "").trim(), visitDate: visitDateTrim,
         visited: Boolean(visitDateTrim || hasPositiveQty(pgTrim) || hasPositiveQty(rubyTrim)),
-        pg: pgTrim,
-        ruby: rubyTrim,
-        notes: (values.notes || "").trim(),
-        createdAt: new Date().toISOString()
+        pg: pgTrim, ruby: rubyTrim, notes: (values.notes || "").trim(), createdAt: new Date().toISOString()
       });
-      if (saveData(data)) {
-        closeEditorScreen();
-        renderOutlets(NS.state.currentLocationId, false);
-      }
+      if (saveData(data)) { closeEditorScreen(); renderOutlets(NS.state.currentLocationId, false); }
     }, formEl => {
       bindChannelAutoForm(formEl, currentData, "CC", "", getChannelLabelForCode("CC", currentData));
       NS.bindGpsAddressButton(formEl);
@@ -2547,13 +2309,11 @@
     const loc = getCurrentLocationObj(data);
     const outlet = loc && loc.outlets.find(item => item.id === id);
     if (!outlet) return;
-
     const rawCode = String(outlet.channel || "").trim().toUpperCase();
     const isKnown = CHANNEL_OPTIONS.includes(rawCode) && rawCode !== "CUSTOM";
     const selectVal = !rawCode ? "CC" : (isKnown ? rawCode : "CUSTOM");
     const customVal = isKnown ? "" : rawCode;
     const descVal = String(outlet.channelDesc || getChannelLabelForCode(rawCode, data) || "").trim();
-
     const parsedFallback = NS.parseLatLngFromText(outlet.address);
     const initLat = outlet.lat != null && !Number.isNaN(Number(outlet.lat)) ? outlet.lat : (parsedFallback ? parsedFallback.lat : "");
     const initLng = outlet.lng != null && !Number.isNaN(Number(outlet.lng)) ? outlet.lng : (parsedFallback ? parsedFallback.lng : "");
@@ -2573,28 +2333,21 @@
 
     showForm("Edit Outlet", fields, values => {
       const freshData = ensureStructure(loadData());
-      const freshLoc = getCurrentLocationObj(freshData);
-      const freshOutlet = freshLoc && freshLoc.outlets.find(item => item.id === id);
+      const freshOutlet = getCurrentLocationObj(freshData)?.outlets.find(item => item.id === id);
       if (!freshOutlet) return;
-
       const sel = String(values.channelSelect || "CC").toUpperCase();
       const channelCode = sel === "CUSTOM" ? String(values.customChannelCode || "").trim().toUpperCase() : sel;
       const channelDesc = String(values.channelDesc || "").trim();
       if (channelCode && channelDesc) freshData.channelLabels[channelCode] = channelDesc;
-
       const gpsCleared = String(values.gpsClearedFlag || "0") === "1";
       let addressStr = (values.address || "").trim();
-      let latVal = null;
-      let lngVal = null;
-
-      if (gpsCleared) {
-        addressStr = stripCoordTextFromAddress(addressStr);
-      } else {
+      let latVal = null, lngVal = null;
+      if (gpsCleared) { addressStr = stripCoordTextFromAddress(addressStr); }
+      else {
         const parsedFromAddr = NS.parseLatLngFromText(addressStr);
         latVal = values.lat !== "" && values.lat != null ? parseFloat(values.lat) : (parsedFromAddr ? parsedFromAddr.lat : null);
         lngVal = values.lng !== "" && values.lng != null ? parseFloat(values.lng) : (parsedFromAddr ? parsedFromAddr.lng : null);
       }
-
       const pgTrim = (values.pg || "").trim();
       const rubyTrim = (values.ruby || "").trim();
       const visitDateTrim = values.visitDate || "";
@@ -2609,13 +2362,8 @@
       freshOutlet.visitDate = visitDateTrim;
       freshOutlet.pg = pgTrim;
       freshOutlet.ruby = rubyTrim;
-
-      if (gpsCleared && !visitDateTrim && !hasPositiveQty(pgTrim) && !hasPositiveQty(rubyTrim)) {
-        freshOutlet.visited = false;
-      } else if (visitDateTrim || hasPositiveQty(pgTrim) || hasPositiveQty(rubyTrim)) {
-        freshOutlet.visited = true;
-      }
-
+      if (gpsCleared && !visitDateTrim && !hasPositiveQty(pgTrim) && !hasPositiveQty(rubyTrim)) freshOutlet.visited = false;
+      else if (visitDateTrim || hasPositiveQty(pgTrim) || hasPositiveQty(rubyTrim)) freshOutlet.visited = true;
       freshOutlet.notes = (values.notes || "").trim();
       if (saveData(freshData)) {
         closeEditorScreen();
@@ -2626,23 +2374,16 @@
       bindChannelAutoForm(formEl, data, selectVal, customVal, descVal);
       NS.bindGpsAddressButton(formEl);
       bindVoucherLiveCalc(formEl);
-
       const clearBtn = formEl.querySelector("#shwoClearGpsBtn");
       if (clearBtn) {
         clearBtn.addEventListener("click", async () => {
-          const ok = await shwoConfirm(
-            `"${outlet.name}" ရဲ့ GPS နေရာကို ဖျက်မှာ သေချာပါလား?\nSave နှိပ်ပြီးမှ GPS ပျက်သွားပါမည်။`,
-            "GPS ဖျက်ရန် အတည်ပြုချက်",
-            "Clear"
-          );
+          const ok = await shwoConfirm(`"${outlet.name}" ရဲ့ GPS နေရာကို ဖျက်မှာ သေချာပါလား?\nSave နှိပ်ပြီးမှ GPS ပျက်သွားပါမည်။`, "GPS ဖျက်ရန် အတည်ပြုချက်", "Clear");
           if (!ok) return;
-
           const latInp = formEl.querySelector('[name="lat"]');
           const lngInp = formEl.querySelector('[name="lng"]');
           const flagInp = formEl.querySelector('[name="gpsClearedFlag"]');
           const addrInp = formEl.querySelector('[name="address"]');
           const noteEl = formEl.querySelector("#shwoGpsStatusNote");
-
           if (latInp) latInp.value = "";
           if (lngInp) lngInp.value = "";
           if (flagInp) flagInp.value = "1";
@@ -2688,9 +2429,7 @@
     fitSingleLineTitles(screen);
     screen.scrollTop = 0;
 
-    try {
-      history.pushState({ shwoEditor: true, shwoModule: true, depth: Math.max(0, NS.state.viewStack.length - 1) }, "", location.href);
-    } catch (e) {}
+    try { history.pushState({ shwoEditor: true, shwoModule: true, depth: Math.max(0, NS.state.viewStack.length - 1) }, "", location.href); } catch (e) {}
 
     const formEl = $("#shwoDynamicForm", screen);
     if (typeof onReady === "function") onReady(formEl, screen);
@@ -2715,29 +2454,17 @@
 
   function toggleOutletVisited(outletId) {
     const data = ensureStructure(loadData());
-    const loc = getCurrentLocationObj(data);
-    const outlet = loc && loc.outlets.find(item => item.id === outletId);
+    const outlet = getCurrentLocationObj(data)?.outlets.find(item => item.id === outletId);
     if (!outlet) return;
-
-    const currentlyVisited = isOutletVisited(outlet);
-    if (!currentlyVisited) {
+    if (!isOutletVisited(outlet)) {
       outlet.visited = true;
       if (!String(outlet.visitDate || "").trim()) outlet.visitDate = getTodayDateString();
-      if (saveData(data)) {
-        renderOutlets(NS.state.currentLocationId, false);
-        showNeonCard(`${outlet.name} — ဝင်ပြီး မှတ်သားပြီးပါပြီ`, `Date: ${outlet.visitDate}`, "cyan");
-      }
+      if (saveData(data)) { renderOutlets(NS.state.currentLocationId, false); showNeonCard(`${outlet.name} — ဝင်ပြီး မှတ်သားပြီးပါပြီ`, `Date: ${outlet.visitDate}`, "cyan"); }
     } else {
       outlet.visited = false;
       outlet.visitDate = "";
-      if (hasPositiveQty(outlet.pg) || hasPositiveQty(outlet.ruby)) {
-        outlet.pg = "";
-        outlet.ruby = "";
-      }
-      if (saveData(data)) {
-        renderOutlets(NS.state.currentLocationId, false);
-        showNeonCard(`${outlet.name} — ကျန်သေး အခြေအနေ ပြန်ပြောင်းပြီး`, "", "cyan");
-      }
+      if (hasPositiveQty(outlet.pg) || hasPositiveQty(outlet.ruby)) { outlet.pg = ""; outlet.ruby = ""; }
+      if (saveData(data)) { renderOutlets(NS.state.currentLocationId, false); showNeonCard(`${outlet.name} — ကျန်သေး အခြေအနေ ပြန်ပြောင်းပြီး`, "", "cyan"); }
     }
   }
 
@@ -2750,50 +2477,25 @@
 
   async function resetLocationPgRuby(locationId) {
     const data = ensureStructure(loadData());
-    const area = data.areas[NS.state.currentArea];
-    const way = area && area.ways.find(w => w.id === NS.state.currentWayId);
+    const way = data.areas[NS.state.currentArea]?.ways.find(w => w.id === NS.state.currentWayId);
     const loc = way && ensureWayLocations(way).find(l => l.id === locationId);
     if (!loc) return;
-
     const outlets = Array.isArray(loc.outlets) ? loc.outlets : [];
-    const ok = await shwoConfirm(
-      `"${loc.name}" (${way.name}) ထဲက ဆိုင် ${outlets.length} ခုရဲ့ PG နဲ့ Ruby ဂဏန်းတွေကို 0 ပြန်လုပ်မှာ သေချာလား?\n(ဆိုင်အချက်အလက် နဲ့ ဝင်ပြီး အမှန်ခြစ်တွေ မပျက်ပါ)`,
-      `${loc.name} PG & Ruby Reset`,
-      "Reset PG/Ruby"
-    );
+    const ok = await shwoConfirm(`"${loc.name}" (${way.name}) ထဲက ဆိုင် ${outlets.length} ခုရဲ့ PG နဲ့ Ruby ဂဏန်းတွေကို 0 ပြန်လုပ်မှာ သေချာလား?\n(ဆိုင်အချက်အလက် နဲ့ ဝင်ပြီး အမှန်ခြစ်တွေ မပျက်ပါ)`, `${loc.name} PG & Ruby Reset`, "Reset PG/Ruby");
     if (!ok) return;
-
     outlets.forEach(outlet => clearOutletPgRubyFields(outlet));
-    if (saveData(data)) {
-      renderOutlets(locationId, false);
-      showNeonCard(`"${loc.name}" PG & Ruby ကို 0 ပြန်လုပ်ပြီးပါပြီ`, "", "cyan");
-    }
+    if (saveData(data)) { renderOutlets(locationId, false); showNeonCard(`"${loc.name}" PG & Ruby ကို 0 ပြန်လုပ်ပြီးပါပြီ`, "", "cyan"); }
   }
 
   async function resetAreaPgRuby(areaCode) {
     const data = ensureStructure(loadData());
-    const area = data.areas && data.areas[areaCode];
+    const area = data.areas?.[areaCode];
     if (!area || !Array.isArray(area.ways)) return;
-
     const summary = summarizeArea(data, areaCode);
-    const ok = await shwoConfirm(
-      `${areaCode} AREA (O1–O4 / A1–A4) ထဲက PG (${summary.pg}) နဲ့ Ruby (${summary.ruby}) ဂဏန်းတွေကို 0 ပြန်လုပ်မှာ သေချာလား?\n(ဆိုင်စာရင်း နဲ့ ဝင်ပြီး အမှန်ခြစ်တွေ လုံးဝ မပျက်ပါ)`,
-      `${areaCode} Area PG & Ruby Reset`,
-      "Reset PG/Ruby"
-    );
+    const ok = await shwoConfirm(`${areaCode} AREA (O1–O4 / A1–A4) ထဲက PG (${summary.pg}) နဲ့ Ruby (${summary.ruby}) ဂဏန်းတွေကို 0 ပြန်လုပ်မှာ သေချာလား?\n(ဆိုင်စာရင်း နဲ့ ဝင်ပြီး အမှန်ခြစ်တွေ လုံးဝ မပျက်ပါ)`, `${areaCode} Area PG & Ruby Reset`, "Reset PG/Ruby");
     if (!ok) return;
-
-    area.ways.forEach(way => {
-      ensureWayLocations(way).forEach(loc => {
-        if (!Array.isArray(loc.outlets)) return;
-        loc.outlets.forEach(outlet => clearOutletPgRubyFields(outlet));
-      });
-    });
-
-    if (saveData(data)) {
-      renderWays(areaCode, false);
-      showNeonCard(`${areaCode} Area PG & Ruby ကို 0 ပြန်လုပ်ပြီးပါပြီ`, "PG: 0 | Ruby: 0", "cyan");
-    }
+    area.ways.forEach(way => ensureWayLocations(way).forEach(loc => (loc.outlets || []).forEach(clearOutletPgRubyFields)));
+    if (saveData(data)) { renderWays(areaCode, false); showNeonCard(`${areaCode} Area PG & Ruby ကို 0 ပြန်လုပ်ပြီးပါပြီ`, "PG: 0 | Ruby: 0", "cyan"); }
   }
 
   function clearVisitOnlyFields(outlet) {
@@ -2808,68 +2510,36 @@
 
   async function clearWayVisitData(wayId) {
     const data = ensureStructure(loadData());
-    const area = data.areas[NS.state.currentArea];
-    const way = area && area.ways.find(w => w.id === wayId);
+    const way = data.areas[NS.state.currentArea]?.ways.find(w => w.id === wayId);
     if (!way) return;
-
     const locs = ensureWayLocations(way);
     let outletCount = 0;
-    locs.forEach(loc => { outletCount += (Array.isArray(loc.outlets) ? loc.outlets.length : 0); });
-
-    const ok = await shwoConfirm(
-      `${way.name} ထဲက Outlet ${outletCount} ခုရဲ့ Visit Date, PG, Ruby, Total တွေကို ရှင်းမှာ သေချာပါသလား။\n(ဆိုင်အမည်၊ Channel၊ Address၊ ဖုန်းနံပါတ်၊ Notes တွေ လုံးဝ မပျောက်ပါ)`,
-      `${way.name} Visit Data ရှင်းရန်`,
-      "Clear Visit Data"
-    );
+    locs.forEach(loc => { outletCount += (loc.outlets || []).length; });
+    const ok = await shwoConfirm(`${way.name} ထဲက Outlet ${outletCount} ခုရဲ့ Visit Date, PG, Ruby, Total တွေကို ရှင်းမှာ သေချာပါသလား။\n(ဆိုင်အမည်၊ Channel၊ Address၊ ဖုန်းနံပါတ်၊ Notes တွေ လုံးဝ မပျောက်ပါ)`, `${way.name} Visit Data ရှင်းရန်`, "Clear Visit Data");
     if (!ok) return;
-
     let cleared = 0;
-    locs.forEach(loc => {
-      if (!Array.isArray(loc.outlets)) return;
-      loc.outlets.forEach(outlet => { if (clearVisitOnlyFields(outlet)) cleared += 1; });
-    });
-
-    if (saveData(data)) {
-      await shwoAlert(`${way.name} ရှိ Outlet ${cleared} ခု၏ Visit Date, PG, Ruby, Total များကို ရှင်းပြီးပါပြီ။`, "ရှင်းလင်းပြီးပါပြီ");
-      renderLocations(wayId, false);
-    }
+    locs.forEach(loc => (loc.outlets || []).forEach(outlet => { if (clearVisitOnlyFields(outlet)) cleared += 1; }));
+    if (saveData(data)) { await shwoAlert(`${way.name} ရှိ Outlet ${cleared} ခု၏ Visit Date, PG, Ruby, Total များကို ရှင်းပြီးပါပြီ။`, "ရှင်းလင်းပြီးပါပြီ"); renderLocations(wayId, false); }
   }
 
   async function clearLocationVisitData(locationId) {
     const data = ensureStructure(loadData());
-    const area = data.areas[NS.state.currentArea];
-    const way = area && area.ways.find(w => w.id === NS.state.currentWayId);
+    const way = data.areas[NS.state.currentArea]?.ways.find(w => w.id === NS.state.currentWayId);
     const loc = way && ensureWayLocations(way).find(l => l.id === locationId);
     if (!loc) return;
-
-    const outlets = Array.isArray(loc.outlets) ? loc.outlets : [];
-    const ok = await shwoConfirm(
-      `"${loc.name}" (${way.name}) ထဲက Outlet ${outlets.length} ခုရဲ့ Visit Date, PG, Ruby, Total တွေကို ရှင်းမှာ သေချာပါသလား။\n(ဆိုင်အမည်၊ Channel၊ Address၊ ဖုန်းနံပါတ်၊ Notes တွေ လုံးဝ မပျောက်ပါ)`,
-      `${loc.name} Visit Data ရှင်းရန်`,
-      "Clear Visit Data"
-    );
+    const outlets = loc.outlets || [];
+    const ok = await shwoConfirm(`"${loc.name}" (${way.name}) ထဲက Outlet ${outlets.length} ခုရဲ့ Visit Date, PG, Ruby, Total တွေကို ရှင်းမှာ သေချာပါသလား။\n(ဆိုင်အမည်၊ Channel၊ Address၊ ဖုန်းနံပါတ်၊ Notes တွေ လုံးဝ မပျောက်ပါ)`, `${loc.name} Visit Data ရှင်းရန်`, "Clear Visit Data");
     if (!ok) return;
-
-    outlets.forEach(outlet => clearVisitOnlyFields(outlet));
-    if (saveData(data)) {
-      await shwoAlert(`"${loc.name}" ရှိ Outlet ${outlets.length} ခု၏ Visit Date, PG, Ruby, Total များကို ရှင်းပြီးပါပြီ။`, "ရှင်းလင်းပြီးပါပြီ");
-      renderOutlets(locationId, false);
-    }
+    outlets.forEach(clearVisitOnlyFields);
+    if (saveData(data)) { await shwoAlert(`"${loc.name}" ရှိ Outlet ${outlets.length} ခု၏ Visit Date, PG, Ruby, Total များကို ရှင်းပြီးပါပြီ။`, "ရှင်းလင်းပြီးပါပြီ"); renderOutlets(locationId, false); }
   }
 
   function renderView(view) {
     if (!view || view.type === "home") return renderHome(false);
     if (view.type === "stock") return renderStockView(false);
     if (view.type === "ways") return renderWays(view.area, false);
-    if (view.type === "locations") {
-      NS.state.currentArea = view.area;
-      return renderLocations(view.wayId, false);
-    }
-    if (view.type === "outlets") {
-      NS.state.currentArea = view.area;
-      NS.state.currentWayId = view.wayId;
-      return renderOutlets(view.locationId, false);
-    }
+    if (view.type === "locations") { NS.state.currentArea = view.area; return renderLocations(view.wayId, false); }
+    if (view.type === "outlets") { NS.state.currentArea = view.area; NS.state.currentWayId = view.wayId; return renderOutlets(view.locationId, false); }
     renderHome(false);
   }
 
@@ -2877,29 +2547,29 @@
     closeStorageOverlay();
     NS.closeFullScreenMap();
     NS.closeStockScopeMenu();
-    ["shwoPositionModal", "shwoAreaOrderModal", "shwoOutletSnapshotsModal"].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.remove();
-    });
+    ["shwoPositionModal", "shwoAreaOrderModal", "shwoOutletSnapshotsModal"].forEach(id => document.getElementById(id)?.remove());
     if (NS.state.editorOpen) {
       closeEditorScreen();
-      if (history.state && history.state.shwoEditor) {
-        try { history.back(); } catch (e) {}
-      }
+      if (history.state?.shwoEditor) { try { history.back(); } catch (e) {} }
       return;
     }
-    if (history.state && history.state.shwoModule) history.back();
-    else showSalesRepPage();
+    const stack = Array.isArray(NS.state.viewStack) ? NS.state.viewStack : [];
+    if (stack.length > 1) {
+      stack.pop();
+      const prevView = stack[stack.length - 1];
+      renderView(prevView);
+      if (history.state?.shwoModule) { try { history.replaceState({ shwoModule: true, depth: stack.length - 1 }, "", location.href); } catch (e) {} }
+      return;
+    }
+    if (history.state?.shwoModule) { try { history.back(); } catch (e) { showSalesRepPage(); } }
+    else { showSalesRepPage(); }
   }
 
   function showSalesRepPage() {
     closeStorageOverlay();
     NS.closeFullScreenMap();
     NS.closeStockScopeMenu();
-    ["shwoPositionModal", "shwoAreaOrderModal", "shwoOutletSnapshotsModal"].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.remove();
-    });
+    ["shwoPositionModal", "shwoAreaOrderModal", "shwoOutletSnapshotsModal"].forEach(id => document.getElementById(id)?.remove());
     closeEditorScreen();
     NS.state.moduleOpen = false;
     NS.state.viewStack = [];
@@ -2912,24 +2582,13 @@
 
   function handleClick(event) {
     const scopeBtn = event.target.closest("#shwoStockScopeBtn");
-    if (scopeBtn) {
-      event.stopPropagation();
-      NS.openStockScopeMenu(scopeBtn);
-      return;
-    }
-
+    if (scopeBtn) { event.stopPropagation(); NS.openStockScopeMenu(scopeBtn); return; }
     const root = getRoot();
     const target = event.target.closest("button, [data-location], [data-action]");
     if (!target) return;
 
     if (root && root.contains(target)) {
-      if (target.dataset.visitFilter) {
-        NS.state.visitFilter = target.dataset.visitFilter;
-        const data = ensureStructure(loadData());
-        const loc = getCurrentLocationObj(data);
-        if (loc) renderOutlets(loc.id, false);
-        return;
-      }
+      if (target.dataset.visitFilter) { NS.state.visitFilter = target.dataset.visitFilter; const loc = getCurrentLocationObj(ensureStructure(loadData())); if (loc) renderOutlets(loc.id, false); return; }
       if (target.dataset.saveOutletSnap) { saveCurrentLocationOutletSnapshot(target.dataset.saveOutletSnap); return; }
       if (target.dataset.openOutletSnaps) { openOutletSnapshotsModal(target.dataset.openOutletSnaps); return; }
       if (target.dataset.openAreaOrder) { openAreaOrderAndWayModal(target.dataset.openAreaOrder); return; }
@@ -2948,7 +2607,6 @@
       if (target.dataset.editLocation) return editLocation(target.dataset.editLocation);
       if (target.dataset.deleteLocation) return deleteLocation(target.dataset.deleteLocation);
       if (target.dataset.location) return renderOutlets(target.dataset.location, true);
-
       if (target.dataset.area) return renderWays(target.dataset.area, true);
       if (target.dataset.way) return renderLocations(target.dataset.way, true);
       if (target.dataset.editOutlet) return editOutlet(target.dataset.editOutlet);
@@ -2974,10 +2632,8 @@
     }
 
     if (target.hasAttribute("onclick")) return;
-
     const action = target.dataset.action || "";
     const text = (target.textContent || "").trim().toLowerCase();
-
     if (action === "open-sales" || text === "sales") showSalesRepPage();
     else if (action === "go-ways-home" || action === "open-way" || text === "way" || text === "ways" || text === "way & outlet") openTab();
     else if (text === "stock") openStockTab();
@@ -2988,8 +2644,7 @@
 
   function handleInput(event) {
     if (!event.target) return;
-
-    if (event.target.dataset && event.target.dataset.stockBoxes) {
+    if (event.target.dataset?.stockBoxes) {
       const kind = event.target.dataset.stockBoxes;
       const rawBox = String(event.target.value || "").trim();
       const stock = NS.loadStockState();
@@ -3012,39 +2667,31 @@
       NS.refreshLiveStockCardDOM();
       return;
     }
-
-    if (event.target.dataset && event.target.dataset.stockField) {
-      const field = event.target.dataset.stockField;
+    if (event.target.dataset?.stockField) {
       const stock = NS.loadStockState();
-      stock[field] = event.target.value;
+      stock[event.target.dataset.stockField] = event.target.value;
       NS.saveStockState(stock);
       NS.refreshLiveStockCardDOM();
       return;
     }
-
     if (event.target.id === "shwoLocationSearch") {
       NS.state.searchText = event.target.value || "";
-      const data = ensureStructure(loadData());
-      const way = data.areas[NS.state.currentArea] && data.areas[NS.state.currentArea].ways.find(item => item.id === NS.state.currentWayId);
-      if (!way) return;
-      const list = $("#shwoLocationList", getRoot());
+      const way = ensureStructure(loadData()).areas[NS.state.currentArea]?.ways.find(item => item.id === NS.state.currentWayId);
+      const list = way && $("#shwoLocationList", getRoot());
       if (list) list.innerHTML = locationMarkup(ensureWayLocations(way));
       return;
     }
     if (event.target.id === "shwoOutletSearch") {
       NS.state.searchText = event.target.value || "";
-      const data = ensureStructure(loadData());
-      const loc = getCurrentLocationObj(data);
-      if (!loc) return;
-      const list = $("#shwoOutletList", getRoot());
+      const loc = getCurrentLocationObj(ensureStructure(loadData()));
+      const list = loc && $("#shwoOutletList", getRoot());
       if (list) list.innerHTML = outletMarkup(loc.outlets);
     }
   }
 
   function handleChange(event) {
-    if (!event.target) return;
-    if (event.target.id === "shwoBackupFile") {
-      importBackup(event.target.files && event.target.files[0]);
+    if (event.target?.id === "shwoBackupFile") {
+      importBackup(event.target.files?.[0]);
       event.target.value = "";
     }
   }
@@ -3053,19 +2700,17 @@
     closeStorageOverlay();
     NS.closeFullScreenMap();
     NS.closeStockScopeMenu();
-    ["shwoPositionModal", "shwoAreaOrderModal", "shwoOutletSnapshotsModal"].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.remove();
-    });
-    if (NS.state.editorOpen) {
-      closeEditorScreen();
-      return;
-    }
-    if (event.state && event.state.shwoModule) {
+    ["shwoPositionModal", "shwoAreaOrderModal", "shwoOutletSnapshotsModal"].forEach(id => document.getElementById(id)?.remove());
+    if (NS.state.editorOpen) { closeEditorScreen(); return; }
+    if (event.state?.shwoModule) {
       NS.state.moduleOpen = true;
-      const depth = Math.max(0, Math.min(event.state.depth || 0, NS.state.viewStack.length - 1));
-      NS.state.viewStack = NS.state.viewStack.slice(0, depth + 1);
-      renderView(NS.state.viewStack[depth]);
+      const stack = Array.isArray(NS.state.viewStack) ? NS.state.viewStack : [];
+      if (stack.length > 1) { stack.pop(); renderView(stack[stack.length - 1]); }
+      else {
+        const depth = Math.max(0, Math.min(event.state.depth || 0, stack.length - 1));
+        NS.state.viewStack = stack.slice(0, depth + 1);
+        renderView(NS.state.viewStack[depth]);
+      }
     } else if (NS.state.moduleOpen) {
       showSalesRepPage();
     }
@@ -3075,7 +2720,6 @@
     const root = getRoot();
     if (!root || root.dataset.shwoInitialized === "yes") return;
     root.dataset.shwoInitialized = "yes";
-
     inject3dNeonWayStyles();
     NS.getBackupFileInput();
     document.addEventListener("click", handleClick);
@@ -3089,22 +2733,9 @@
   }
 
   Object.assign(NS, {
-    init,
-    openTab,
-    openStockTab,
-    renderStockView,
-    renderHome,
-    renderWays,
-    renderLocations,
-    renderOutlets,
-    backToSales: goBack,
-    exportBackup,
-    importBackup: triggerRestorePicker,
-    storageKey: STORAGE_KEY,
-    calcPgRubyAmount,
-    getLocationMoneyTotal,
-    getWayMoneyTotal,
-    getAreaMoneyTotal
+    init, openTab, openStockTab, renderStockView, renderHome, renderWays, renderLocations, renderOutlets,
+    backToSales: goBack, exportBackup, importBackup: triggerRestorePicker, storageKey: STORAGE_KEY,
+    calcPgRubyAmount, getLocationMoneyTotal, getWayMoneyTotal, getAreaMoneyTotal
   });
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
