@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet UI, Position Reorder & Forms (v3.6 Modular) */
+/* SH Sales Rep Pro — Way & Outlet UI, Position Reorder & Forms (v3.7 Neon 3D + Money Rollup) */
 (function () {
   "use strict";
 
@@ -49,6 +49,50 @@
       </span>`;
   }
 
+  function renderArea3dIconSvg(areaCode) {
+    if (String(areaCode).toUpperCase() === "O") {
+      return `
+        <svg class="shwo-3d-icon" viewBox="0 0 64 64" width="54" height="54" aria-hidden="true">
+          <defs>
+            <linearGradient id="shwoMapPad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.35"/>
+              <stop offset="100%" stop-color="#0284c7" stop-opacity="0.12"/>
+            </linearGradient>
+            <linearGradient id="shwoPinGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fde047"/>
+              <stop offset="100%" stop-color="#ea580c"/>
+            </linearGradient>
+          </defs>
+          <polygon points="32,46 56,34 32,22 8,34" fill="url(#shwoMapPad)" stroke="#38bdf8" stroke-width="1.8"/>
+          <path d="M32 7C23.7 7 17 13.7 17 22c0 11.2 15 24 15 24s15-12.8 15-24C47 13.7 40.3 7 32 7z" fill="url(#shwoPinGrad)" stroke="#fef08a" stroke-width="1.5"/>
+          <circle cx="32" cy="21.5" r="5.5" fill="#06162d"/>
+        </svg>`;
+    }
+    return renderShop3dIconSvg("shwoAreaShop");
+  }
+
+  function renderShop3dIconSvg(uid = "shwoShop") {
+    return `
+      <svg class="shwo-3d-icon" viewBox="0 0 64 64" width="48" height="48" aria-hidden="true">
+        <defs>
+          <linearGradient id="${uid}Roof" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="100%" stop-color="#0369a1"/>
+          </linearGradient>
+          <linearGradient id="${uid}Body" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1e3a5f"/>
+            <stop offset="100%" stop-color="#0b1d36"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="32" cy="55" rx="22" ry="5" fill="rgba(56,189,248,0.28)"/>
+        <rect x="11" y="25" width="42" height="27" rx="4" fill="url(#${uid}Body)" stroke="#7dd3fc" stroke-width="1.6"/>
+        <path d="M8 25L13 13h38l5 12z" fill="url(#${uid}Roof)" stroke="#bae6fd" stroke-width="1.5"/>
+        <rect x="17" y="32" width="13" height="11" rx="2" fill="#facc15" fill-opacity="0.9"/>
+        <rect x="34" y="32" width="13" height="19" rx="2" fill="#0ea5e9" fill-opacity="0.45" stroke="#7dd3fc" stroke-width="1.2"/>
+        <rect x="19" y="46" width="9" height="5" rx="1.5" fill="#34d399"/>
+      </svg>`;
+  }
+
   const NEON_BADGE_PALETTES = [
     { bg: "rgba(34, 211, 238, 0.16)", border: "rgba(34, 211, 238, 0.72)", color: "#67e8f9", glow: "rgba(34, 211, 238, 0.28)" },
     { bg: "rgba(250, 204, 21, 0.16)", border: "rgba(250, 204, 21, 0.72)", color: "#fde047", glow: "rgba(250, 204, 21, 0.28)" },
@@ -74,6 +118,10 @@
     return Math.round(Number(num) || 0).toLocaleString("en-US") + " Ks";
   }
 
+  function calcPgRubyAmount(pgCount, rubyCount) {
+    return (parseQtyNum(pgCount) * PG_UNIT_PRICE) + (parseQtyNum(rubyCount) * RUBY_UNIT_PRICE);
+  }
+
   function getOutletVoucherAmounts(outlet) {
     const pgQty = parseQtyNum(outlet && outlet.pg);
     const rubyQty = parseQtyNum(outlet && outlet.ruby);
@@ -84,10 +132,32 @@
     return { pgQty, rubyQty, pgAmount, rubyAmount, grandTotal, hasAnyInput };
   }
 
+  function getLocationMoneyTotal(loc) {
+    const outlets = loc && Array.isArray(loc.outlets) ? loc.outlets : [];
+    return outlets.reduce((sum, o) => sum + getOutletVoucherAmounts(o).grandTotal, 0);
+  }
+
+  function getWayMoneyTotal(way) {
+    const locs = ensureWayLocations(way);
+    return locs.reduce((sum, loc) => sum + getLocationMoneyTotal(loc), 0);
+  }
+
+  function getAreaMoneyTotal(data, areaCode) {
+    const area = data && data.areas && data.areas[areaCode];
+    if (!area || !Array.isArray(area.ways)) return 0;
+    return area.ways.reduce((sum, w) => sum + getWayMoneyTotal(w), 0);
+  }
+
   function formatBrandOnlyHtml(summaryObj) {
     const pg = Number(summaryObj && summaryObj.pg) || 0;
     const ruby = Number(summaryObj && summaryObj.ruby) || 0;
     return `<span class="shwo-pg-yellow">PG: ${pg}</span> <span class="shwo-sep">|</span> <span class="shwo-ruby-red">Ruby: ${ruby}</span>`;
+  }
+
+  function formatMoneySummaryHtml(summaryObj, moneyAmount) {
+    const pg = Number(summaryObj && summaryObj.pg) || 0;
+    const ruby = Number(summaryObj && summaryObj.ruby) || 0;
+    return `<span class="shwo-pg-yellow">PG: ${pg}</span> <span class="shwo-sep">|</span> <span class="shwo-ruby-red">Ruby: ${ruby}</span> <span class="shwo-sep">|</span> <span class="shwo-total-money">Total: ${esc(formatKs(moneyAmount))}</span>`;
   }
 
   function shwoAlert(message, title = "SH SALE REP PRO") {
@@ -538,6 +608,72 @@
         display: grid !important;
         grid-template-columns: 1fr !important;
         gap: 10px !important;
+      }
+
+      /* Home Area Cards with 3D/SVG Icon & Highway Glow Backdrop */
+      #shWayOutletView .shwo-home-panel {
+        position: relative;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 50% 92%, rgba(14, 165, 233, 0.24), transparent 58%),
+          linear-gradient(180deg, rgba(8, 25, 50, 0.96) 0%, rgba(3, 11, 24, 0.99) 100%) !important;
+      }
+      #shWayOutletView .shwo-home-panel::after {
+        content: "";
+        display: block;
+        height: 112px;
+        margin-top: 14px;
+        border-radius: 14px;
+        border: 1px solid rgba(56, 189, 248, 0.26);
+        background:
+          radial-gradient(ellipse 75% 55% at 50% 100%, rgba(56, 189, 248, 0.28), transparent 72%),
+          repeating-linear-gradient(90deg, rgba(56, 189, 248, 0.08) 0 1px, transparent 1px 28px),
+          linear-gradient(180deg, rgba(7, 22, 46, 0.25) 0%, rgba(14, 165, 233, 0.22) 100%);
+        box-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.22);
+        pointer-events: none;
+      }
+      #shWayOutletView .shwo-area-3d-card {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        text-align: center !important;
+        gap: 6px !important;
+        padding: 14px 10px 12px !important;
+        border-radius: 16px !important;
+      }
+      #shWayOutletView .shwo-3d-icon {
+        filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 10px rgba(56, 189, 248, 0.35));
+      }
+      #shWayOutletView .shwo-area-3d-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 14px;
+        font-weight: 900;
+        color: #f0f9ff;
+      }
+      #shWayOutletView .shwo-area-3d-dbl {
+        color: #38bdf8;
+        letter-spacing: -1px;
+        font-weight: 900;
+      }
+      #shWayOutletView .shwo-route-card-3d {
+        display: flex !important;
+        align-items: center !important;
+        gap: 11px !important;
+        padding: 10px 28px 10px 10px !important;
+        text-align: left !important;
+      }
+      #shWayOutletView .shwo-route-card-body {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+        flex: 1 1 auto;
+      }
+      #shWayOutletView .shwo-total-money {
+        color: #38bdf8 !important;
+        font-weight: 900;
       }
 
       /* Storage Blur + Neon Bar Modal */
@@ -1106,8 +1242,9 @@
       }
       #shWayOutletView .shwo-area-totals-box {
         margin-top:10px;padding:9px 11px;border-radius:12px;
-        border:1px solid rgba(56,189,248,0.34);
-        background:linear-gradient(135deg,rgba(10,33,60,0.92),rgba(5,17,34,0.96));
+        border:1px solid rgba(56,189,248,0.55);
+        background:linear-gradient(135deg,rgba(10,33,60,0.95),rgba(5,17,34,0.98));
+        box-shadow:0 0 12px rgba(56,189,248,0.22);
         display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
       }
       #shWayOutletView .shwo-totals-text { font-size:12px;font-weight:800;color:#e2e8f0; }
@@ -1541,20 +1678,20 @@
           <div class="shwo-mark">♛</div>
         </header>
         <div class="shwo-scroll-area">
-          <section class="shwo-panel">
+          <section class="shwo-panel shwo-home-panel">
             <div class="shwo-section-head">
               <div><h3 class="shwo-section-title">Select Area</h3><div class="shwo-muted">O Area သို့မဟုတ် A Area ကို ရွေးပါ</div></div>
             </div>
             <div class="shwo-grid">
               ${AREAS.map(areaCode => {
                 const s = summarizeArea(data, areaCode);
-                return `<button class="shwo-area" type="button" data-area="${areaCode}">
-                  <span>
-                    <strong>${areaCode} AREA</strong>
-                    <small>${s.wayCount} Ways · ${s.totalCount} Outlets</small>
-                    <small style="margin-top:3px;font-weight:700;">${formatBrandOnlyHtml(s)}</small>
-                  </span>
-                  <span class="shwo-arrow">›</span>
+                const moneyTotal = getAreaMoneyTotal(data, areaCode);
+                return `<button class="shwo-area shwo-area-3d-card" type="button" data-area="${areaCode}">
+                  ${renderArea3dIconSvg(areaCode)}
+                  <span class="shwo-area-3d-title">${areaCode} AREA <span class="shwo-area-3d-dbl">»</span></span>
+                  <small>${s.wayCount} Ways · ${s.totalCount} Outlets</small>
+                  <small style="margin-top:2px;font-weight:700;">${formatBrandOnlyHtml(s)}</small>
+                  <small class="shwo-total-money">${esc(formatKs(moneyTotal))}</small>
                 </button>`;
               }).join("")}
             </div>
@@ -1576,6 +1713,7 @@
     const data = ensureStructure(loadData());
     const area = data.areas[areaCode];
     const areaSummary = summarizeArea(data, areaCode);
+    const areaMoneyTotal = getAreaMoneyTotal(data, areaCode);
     const root = getRoot();
     if (!root) return;
     root.innerHTML = `
@@ -1597,19 +1735,23 @@
               <span class="shwo-count">4 Ways</span>
             </div>
             <div class="shwo-grid shwo-way-grid">
-              ${area.ways.map(way => {
+              ${area.ways.map((way, idx) => {
                 const ws = summarizeWay(way);
+                const wayMoney = getWayMoneyTotal(way);
                 return `
-                <button class="shwo-route-card" type="button" data-way="${esc(way.id)}">
-                  <span class="shwo-route-code">${esc(way.name)}</span>
-                  <span class="shwo-route-count">${ws.locCount} Areas · ${ws.totalCount} Outlets</span>
-                  <span class="shwo-route-count" style="font-weight:700;">${formatBrandOnlyHtml(ws)}</span>
+                <button class="shwo-route-card shwo-route-card-3d" type="button" data-way="${esc(way.id)}">
+                  ${renderShop3dIconSvg(`shwoWay${areaCode}${idx}`)}
+                  <span class="shwo-route-card-body">
+                    <span class="shwo-route-code">${esc(way.name)}</span>
+                    <span class="shwo-route-count">${ws.locCount} Areas · ${ws.totalCount} Outlets</span>
+                    <span class="shwo-route-count" style="font-weight:700;">${formatBrandOnlyHtml(ws)} · <span class="shwo-total-money">${esc(formatKs(wayMoney))}</span></span>
+                  </span>
                   <span class="shwo-arrow">›</span>
                 </button>`;
               }).join("")}
             </div>
             <div class="shwo-area-totals-box">
-              <span class="shwo-totals-text">${areaCode} Area Total · ${formatBrandOnlyHtml(areaSummary)}</span>
+              <span class="shwo-totals-text">${areaCode} Area Total · ${formatMoneySummaryHtml(areaSummary, areaMoneyTotal)}</span>
               <button class="shwo-btn secondary" type="button" data-reset-area-pgruby="${esc(areaCode)}" style="min-height:32px;padding:5px 11px;font-size:12px;">Reset PG/Ruby</button>
             </div>
           </section>
@@ -1631,6 +1773,7 @@
     NS.state.visitFilter = "all";
     const locations = ensureWayLocations(way);
     const waySummary = summarizeWay(way);
+    const wayMoneyTotal = getWayMoneyTotal(way);
     const root = getRoot();
     if (!root) return;
     root.innerHTML = `
@@ -1651,7 +1794,7 @@
               <div class="shwo-section-head">
                 <div>
                   <h3 class="shwo-section-title">${esc(way.name)} နေရာ/မြို့ စာရင်း</h3>
-                  <div class="shwo-muted">${formatSummaryHtml(waySummary)}</div>
+                  <div class="shwo-muted">${formatMoneySummaryHtml(waySummary, wayMoneyTotal)}</div>
                 </div>
                 <span class="shwo-count">${locations.length} Areas</span>
               </div>
@@ -1681,6 +1824,7 @@
     }
     return filtered.map(({ loc, orderIdx }) => {
       const ls = summarizeLocation(loc);
+      const locMoney = getLocationMoneyTotal(loc);
       return `
         <div class="shwo-location-card" role="button" tabindex="0" data-location="${esc(loc.id)}">
           <div class="shwo-location-main">
@@ -1689,7 +1833,7 @@
               <strong class="shwo-area-name-single" title="${esc(loc.name)}">${esc(loc.name)}</strong>
             </div>
             <small>${ls.totalCount} Outlets · ဝင်ပြီး ${ls.visitedCount} / ကျန်သေး ${ls.pendingCount}</small>
-            <small style="font-weight:700;margin-top:2px;">${formatSummaryHtml(ls)}</small>
+            <small style="font-weight:700;margin-top:2px;">${formatMoneySummaryHtml(ls, locMoney)}</small>
           </div>
           <span class="shwo-area-actions">
             <button class="shwo-icon-btn" type="button" title="Edit Area" data-edit-location="${esc(loc.id)}">✎</button>
@@ -1797,6 +1941,7 @@
     NS.state.currentLocationId = locationId;
     NS.state.searchText = "";
     const ls = summarizeLocation(loc);
+    const locMoney = getLocationMoneyTotal(loc);
     const root = getRoot();
     if (!root) return;
     root.innerHTML = `
@@ -1817,7 +1962,7 @@
               <div class="shwo-section-head">
                 <div>
                   <h3 class="shwo-section-title">${esc(loc.name)} Outlet List</h3>
-                  <div class="shwo-muted" style="font-weight:700;">${formatSummaryHtml(ls)}</div>
+                  <div class="shwo-muted" style="font-weight:700;">${formatMoneySummaryHtml(ls, locMoney)}</div>
                 </div>
                 <span class="shwo-count">${ls.totalCount} Outlets</span>
               </div>
@@ -2852,7 +2997,11 @@
     backToSales: goBack,
     exportBackup,
     importBackup: triggerRestorePicker,
-    storageKey: STORAGE_KEY
+    storageKey: STORAGE_KEY,
+    calcPgRubyAmount,
+    getLocationMoneyTotal,
+    getWayMoneyTotal,
+    getAreaMoneyTotal
   });
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
