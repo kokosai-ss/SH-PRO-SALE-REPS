@@ -41,6 +41,7 @@
   const RUBY_UNIT_PRICE = 28200;
   const LOGO_SRC = "./Logo.png";
   const BG_SRC = "./background.jpg";
+  const HEADER_A_SRC = "./Header%20a.jpg";
   const OUTLET_SNAPSHOTS_KEY = STORAGE_KEY + "_outlet_snapshots_v1";
 
   // Confirmed Repo Asset Mapping (Case-sensitive for GitHub Pages)
@@ -49,6 +50,7 @@
     shopA: "./img2a.png",
     pinO: "./img3o.png",
     pinA: "./img4a.png",
+    headerA: HEADER_A_SRC,
     selectAreaPin: "./select Area.png",
     areaBadgeO: "./O Area.png",
     areaBadgeA: "./A Area.png",
@@ -826,7 +828,7 @@
       }
       #shWayOutletView .shwo-nowrap { white-space: nowrap !important; }
 
-      /* Ways 3D Neon Header & Shell (matches 1000032664_2.png) */
+      /* Ways 3D Neon Header & Shell */
       #shWayOutletView .shwo-ways-shell {
         position: relative;
         background:
@@ -848,6 +850,55 @@
           0 0 22px rgba(56, 189, 248, 0.28),
           inset 0 1.5px 0 rgba(186, 230, 253, 0.45) !important;
       }
+
+      /* A AREA Image-Backed Header (back-removed art + square glow back button) */
+      #shWayOutletView .shwo-ways-header.is-area-a {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        min-height: 92px !important;
+        padding: 0 !important;
+        border-radius: 16px !important;
+        background:
+          url("${HEADER_A_SRC}") center / 100% 100% no-repeat,
+          linear-gradient(180deg, rgba(8, 36, 76, 0.9) 0%, rgba(4, 16, 38, 0.98) 100%) !important;
+        border: 1.5px solid rgba(56, 189, 248, 0.9) !important;
+        box-shadow:
+          0 12px 26px rgba(0, 0, 0, 0.76),
+          0 0 22px rgba(56, 189, 248, 0.34),
+          inset 0 0 14px rgba(56, 189, 248, 0.22) !important;
+      }
+      #shWayOutletView .shwo-ways-header.is-area-a .shwo-header-leading {
+        width: 24%;
+        min-width: 72px;
+        max-width: 112px;
+        height: 82px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding-left: 6px;
+        z-index: 2;
+      }
+      #shWayOutletView .shwo-ways-header.is-area-a .shwo-back-btn {
+        width: 48px !important;
+        height: 48px !important;
+        border-radius: 12px !important;
+        clip-path: none !important;
+        font-size: 20px !important;
+        font-weight: 900 !important;
+        color: #e0f2fe !important;
+        background: linear-gradient(180deg, rgba(24, 182, 246, 0.42) 0%, rgba(3, 105, 161, 0.72) 100%) !important;
+        border: 1.5px solid rgba(125, 211, 252, 0.95) !important;
+        box-shadow:
+          0 0 14px rgba(56, 189, 248, 0.78),
+          0 0 26px rgba(14, 165, 233, 0.45),
+          inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+      }
+      #shWayOutletView .shwo-ways-header.is-area-a .shwo-ways-brand-stack,
+      #shWayOutletView .shwo-ways-header.is-area-a .shwo-ways-bulb-frame {
+        display: none !important;
+      }
+
       #shWayOutletView .shwo-ways-header .shwo-back-btn {
         width: 46px !important;
         height: 44px !important;
@@ -1072,14 +1123,17 @@
       #shWayOutletView .shwo-area-3d-card > * { position: relative; z-index: 2; }
       #shWayOutletView .shwo-pop3d-wrap {
         position: relative;
-        width: 78px;
-        height: 68px;
+        width: 84px;
+        height: 74px;
         display: inline-grid;
         place-items: center;
         pointer-events: none;
       }
+      #shWayOutletView .shwo-pop3d-wrap.is-pin-o .shwo-pop3d-img {
+        transform: scale(1.04);
+      }
       #shWayOutletView .shwo-pop3d-wrap.is-pin-a .shwo-pop3d-img {
-        transform: scale(1.22);
+        transform: scale(1.04);
       }
       #shWayOutletView .shwo-pop3d-img {
         width: 100%;
@@ -1122,8 +1176,7 @@
         font-weight: 900;
       }
 
-      /* NEW STANDARDIZED WAY CARD LAYOUT:
-         Left: 3D Shop | Middle/Right: O1 + Areas/Outlets + 3 Lines (PG, Ruby, Ks) | Far Right: ">" Circle */
+      /* NEW STANDARDIZED WAY CARD LAYOUT */
       #shWayOutletView .shwo-route-card-3d {
         display: grid !important;
         grid-template-columns: 92px minmax(0, 1fr) 40px !important;
@@ -1705,11 +1758,12 @@
     const area = data.areas[areaCode];
     const areaSummary = summarizeArea(data, areaCode);
     const areaMoneyTotal = getAreaMoneyTotal(data, areaCode);
+    const isAreaA = String(areaCode || "").toUpperCase() === "A";
     const root = getRoot();
     if (!root) return;
     root.innerHTML = `
       <div class="shwo-shell shwo-ways-shell">
-        <header class="shwo-header shwo-ways-header">
+        <header class="shwo-header shwo-ways-header ${isAreaA ? "is-area-a" : ""}">
           <div class="shwo-header-leading"><button class="shwo-back-btn" type="button" data-action="back" aria-label="Back">←</button></div>
           <div class="shwo-brand shwo-ways-brand-stack">
             ${renderAreaHeaderBadgeHtml(areaCode)}
