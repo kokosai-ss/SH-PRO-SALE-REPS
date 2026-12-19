@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sh-sale-rep-offline-v40';
+const CACHE_NAME = 'sh-sale-rep-offline-v41';
 const BASE_URL = new URL('./', self.location.href);
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const HOME_URL = BASE_URL.href;
@@ -10,7 +10,24 @@ const APP_FILES = [
   new URL('js/way-outlet-core.js', BASE_URL).href,
   new URL('js/way-outlet-map.js', BASE_URL).href,
   new URL('js/way-outlet-stock.js', BASE_URL).href,
-  new URL('js/way-outlet-ui.js', BASE_URL).href
+  new URL('js/way-outlet-ui.js', BASE_URL).href,
+  new URL('Logo.png', BASE_URL).href,
+  new URL('background.jpg', BASE_URL).href,
+  new URL('img1o.png', BASE_URL).href,
+  new URL('img2a.png', BASE_URL).href,
+  new URL('img3o.png', BASE_URL).href,
+  new URL('img4a.png', BASE_URL).href,
+  new URL('select Area.png', BASE_URL).href,
+  new URL('O Area.png', BASE_URL).href,
+  new URL('A Area.png', BASE_URL).href,
+  new URL('O1 area.jpg', BASE_URL).href,
+  new URL('O2 area.jpg', BASE_URL).href,
+  new URL('O3 area.jpg', BASE_URL).href,
+  new URL('O4 area.jpg', BASE_URL).href,
+  new URL('A1 area.jpg', BASE_URL).href,
+  new URL('A2 area.jpg', BASE_URL).href,
+  new URL('A3 area.jpg', BASE_URL).href,
+  new URL('A4 area.jpg', BASE_URL).href
 ];
 
 self.addEventListener('install', event => {
