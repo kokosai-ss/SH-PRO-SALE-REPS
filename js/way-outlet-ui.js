@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet UI, Position Reorder & Forms (v4.0 Neon 3D Badge Edition) */
+/* SH Sales Rep Pro — Way & Outlet UI, Position Reorder & Forms (v4.1 Neon 3D Way Edition) */
 (function () {
   "use strict";
 
@@ -40,6 +40,7 @@
   const PG_UNIT_PRICE = 26200;
   const RUBY_UNIT_PRICE = 28200;
   const LOGO_SRC = "./Logo.png";
+  const BG_SRC = "./background.jpg";
   const OUTLET_SNAPSHOTS_KEY = STORAGE_KEY + "_outlet_snapshots_v1";
 
   // Confirmed Repo Asset Mapping (Case-sensitive for GitHub Pages)
@@ -121,6 +122,27 @@
       </span>`;
   }
 
+  function renderDecorativeBulbHtml() {
+    return `
+      <div class="shwo-ways-bulb-frame" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+          <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.85c.85.62 1.4 1.45 1.55 2.4h3.9c.15-.95.7-1.78 1.55-2.4A6 6 0 0 0 12 3Z" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>`;
+  }
+
+  function renderRobotBannerIconHtml() {
+    return `
+      <span class="shwo-robot-badge" aria-hidden="true">
+        <svg viewBox="0 0 28 24" width="24" height="20" fill="none">
+          <path d="M14 2v3M9 5h10a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4Z" stroke="#38bdf8" stroke-width="1.8" fill="rgba(14,165,233,0.18)"/>
+          <circle cx="10.5" cy="12.5" r="1.8" fill="#7dd3fc"/>
+          <circle cx="17.5" cy="12.5" r="1.8" fill="#7dd3fc"/>
+          <path d="M10.5 16.8h7" stroke="#bae6fd" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </span>`;
+  }
+
   function renderSelectArea3dPinHtml() {
     return `
       <span class="shwo-select-area-3d-wrap" aria-hidden="true">
@@ -133,7 +155,7 @@
     const src = isO ? ASSETS_3D.areaBadgeO : ASSETS_3D.areaBadgeA;
     const fallbackText = `${areaCode} AREA`;
     return `
-      <span class="shwo-hdr-badge-wrap">
+      <span class="shwo-hdr-badge-wrap ${isO ? "is-o" : "is-a"}">
         <img src="${esc(src)}" alt="${esc(fallbackText)}" class="shwo-hdr-badge-img" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
         <h2 class="shwo-title" style="display:none;">${esc(fallbackText)}</h2>
       </span>`;
@@ -776,7 +798,8 @@
   }
 
   function inject3dNeonWayStyles() {
-    if (document.getElementById("shwo3dNeonPolishStyle")) return;
+    const existing = document.getElementById("shwo3dNeonPolishStyle");
+    if (existing) existing.remove();
     const style = document.createElement("style");
     style.id = "shwo3dNeonPolishStyle";
     style.textContent = `
@@ -803,17 +826,93 @@
       }
       #shWayOutletView .shwo-nowrap { white-space: nowrap !important; }
 
+      /* Ways 3D Neon Header & Shell (matches 1000032664_2.png) */
+      #shWayOutletView .shwo-ways-shell {
+        position: relative;
+        background:
+          linear-gradient(180deg, rgba(6, 28, 62, 0.72) 0%, rgba(4, 15, 34, 0.94) 36%, rgba(3, 10, 24, 0.99) 100%),
+          url("${BG_SRC}") center top / cover no-repeat !important;
+      }
+      #shWayOutletView .shwo-ways-header {
+        position: relative;
+        overflow: hidden;
+        padding: 10px 10px !important;
+        border-radius: 16px !important;
+        border: 1.5px solid rgba(56, 189, 248, 0.85) !important;
+        border-bottom: 4px solid rgba(14, 165, 233, 0.95) !important;
+        background:
+          linear-gradient(180deg, rgba(8, 36, 76, 0.62) 0%, rgba(4, 16, 38, 0.88) 100%),
+          url("${BG_SRC}") center 22% / cover no-repeat !important;
+        box-shadow:
+          0 12px 26px rgba(0, 0, 0, 0.72),
+          0 0 22px rgba(56, 189, 248, 0.28),
+          inset 0 1.5px 0 rgba(186, 230, 253, 0.45) !important;
+      }
+      #shWayOutletView .shwo-ways-header .shwo-back-btn {
+        width: 46px !important;
+        height: 44px !important;
+        border-radius: 12px !important;
+        font-size: 20px !important;
+        font-weight: 900 !important;
+        color: #7dd3fc !important;
+        clip-path: polygon(16% 0%, 84% 0%, 100% 24%, 100% 76%, 84% 100%, 16% 100%, 0% 76%, 0% 24%);
+        background: linear-gradient(180deg, rgba(16, 58, 108, 0.96) 0%, rgba(5, 20, 44, 0.99) 100%) !important;
+        border: 1.5px solid rgba(56, 189, 248, 0.85) !important;
+        box-shadow: 0 0 14px rgba(56, 189, 248, 0.35), inset 0 1px 0 rgba(224, 242, 254, 0.45) !important;
+      }
+      #shWayOutletView .shwo-ways-brand-stack {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 4px !important;
+      }
+      #shWayOutletView .shwo-ways-sub-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2px 12px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 800;
+        color: #e0f2fe;
+        background: rgba(5, 19, 42, 0.92);
+        border: 1.2px solid rgba(56, 189, 248, 0.82);
+        box-shadow: 0 0 12px rgba(56, 189, 248, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        white-space: nowrap;
+      }
+      #shWayOutletView .shwo-ways-bulb-frame {
+        width: 46px;
+        height: 44px;
+        flex: 0 0 46px;
+        display: grid;
+        place-items: center;
+        pointer-events: none;
+        user-select: none;
+        clip-path: polygon(16% 0%, 84% 0%, 100% 24%, 100% 76%, 84% 100%, 16% 100%, 0% 76%, 0% 24%);
+        background: linear-gradient(180deg, rgba(120, 78, 12, 0.92) 0%, rgba(46, 28, 6, 0.98) 100%);
+        border: 1.5px solid rgba(250, 204, 21, 0.88);
+        box-shadow: 0 0 16px rgba(250, 204, 21, 0.42), inset 0 1px 0 rgba(254, 240, 138, 0.5);
+      }
+
       /* Header Badge Styling with mix-blend-mode & overflow clip */
       #shWayOutletView .shwo-hdr-badge-wrap,
       #shWayOutletView .shwo-hdr-way-badge-wrap {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        height: 34px;
-        max-width: 190px;
+        height: 36px;
+        max-width: 205px;
         overflow: hidden;
-        border-radius: 8px;
+        border-radius: 10px;
         margin: 0 auto;
+        padding: 0 6px;
+        border: 1.5px solid rgba(192, 132, 252, 0.85);
+        box-shadow: 0 0 16px rgba(168, 85, 247, 0.45);
+      }
+      #shWayOutletView .shwo-hdr-badge-wrap.is-o {
+        border-color: rgba(56, 189, 248, 0.88);
+        box-shadow: 0 0 16px rgba(56, 189, 248, 0.45);
       }
       #shWayOutletView .shwo-hdr-badge-img,
       #shWayOutletView .shwo-hdr-way-badge-img {
@@ -823,6 +922,68 @@
         object-fit: cover;
         mix-blend-mode: screen;
         display: block;
+      }
+
+      #shWayOutletView .shwo-ways-panel {
+        background:
+          radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.16), transparent 62%),
+          linear-gradient(180deg, rgba(7, 25, 54, 0.86) 0%, rgba(3, 12, 28, 0.96) 100%) !important;
+        border: 1.5px solid rgba(56, 189, 248, 0.65) !important;
+      }
+      #shWayOutletView .shwo-way-list-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 13px;
+        margin-bottom: 12px;
+        border-radius: 16px;
+        background: linear-gradient(160deg, rgba(14, 52, 96, 0.96) 0%, rgba(5, 19, 42, 0.99) 100%);
+        border: 1.5px solid rgba(56, 189, 248, 0.78);
+        border-bottom: 3.5px solid rgba(2, 132, 199, 0.95);
+        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(186, 230, 253, 0.35);
+      }
+      #shWayOutletView .shwo-way-list-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      #shWayOutletView .shwo-robot-badge {
+        width: 40px;
+        height: 36px;
+        flex: 0 0 40px;
+        display: grid;
+        place-items: center;
+        border-radius: 11px;
+        background: rgba(8, 30, 60, 0.95);
+        border: 1.2px solid rgba(56, 189, 248, 0.65);
+        box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+      }
+      #shWayOutletView .shwo-way-count-pill {
+        padding: 5px 12px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 850;
+        color: #e0f2fe;
+        background: rgba(6, 24, 52, 0.92);
+        border: 1.5px solid rgba(56, 189, 248, 0.85);
+        box-shadow: 0 0 12px rgba(56, 189, 248, 0.28);
+        white-space: nowrap;
+      }
+      #shWayOutletView .shwo-way-totals-box {
+        margin-top: 12px !important;
+        padding: 9px 12px !important;
+        border-radius: 16px !important;
+        border: 1.5px solid rgba(250, 204, 21, 0.82) !important;
+        border-bottom: 3.5px solid rgba(202, 138, 4, 0.92) !important;
+        background: linear-gradient(155deg, rgba(16, 40, 74, 0.96) 0%, rgba(5, 16, 34, 0.99) 100%) !important;
+        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.6), 0 0 14px rgba(250, 204, 21, 0.18) !important;
+      }
+      #shWayOutletView .shwo-way-reset-btn {
+        border-radius: 12px !important;
+        border: 1.5px solid rgba(56, 189, 248, 0.85) !important;
+        box-shadow: 0 0 14px rgba(56, 189, 248, 0.35) !important;
       }
 
       #shWayOutletView .shwo-panel,
@@ -917,7 +1078,6 @@
         place-items: center;
         pointer-events: none;
       }
-      /* Normalize A Area Icon Size to match O Area Pin */
       #shWayOutletView .shwo-pop3d-wrap.is-pin-a .shwo-pop3d-img {
         transform: scale(1.22);
       }
@@ -966,22 +1126,27 @@
          Left: 3D Shop | Middle/Right: O1 + Areas/Outlets + 3 Lines (PG, Ruby, Ks) | Far Right: ">" Circle */
       #shWayOutletView .shwo-route-card-3d {
         display: grid !important;
-        grid-template-columns: 88px minmax(0, 1fr) 36px !important;
+        grid-template-columns: 92px minmax(0, 1fr) 40px !important;
         align-items: center !important;
         gap: 12px !important;
         padding: 12px 14px !important;
-        min-height: 112px !important;
+        min-height: 114px !important;
         text-align: left !important;
         overflow: hidden !important;
         border-radius: 18px !important;
-        outline: 1px solid rgba(125, 211, 252, 0.28);
-        outline-offset: -4px;
+        border: 1.5px solid rgba(56, 189, 248, 0.88) !important;
+        border-bottom: 4px solid rgba(2, 132, 199, 0.98) !important;
+        box-shadow:
+          0 12px 24px rgba(0, 0, 0, 0.72),
+          0 0 14px rgba(56, 189, 248, 0.24),
+          inset 0 0 0 2px rgba(6, 24, 52, 0.88),
+          inset 0 1.5px 0 rgba(186, 230, 253, 0.45) !important;
       }
       #shWayOutletView .shwo-pop3d-shop-wrap {
         position: relative;
         grid-column: 1;
-        width: 88px;
-        height: 80px;
+        width: 92px;
+        height: 82px;
         display: inline-grid;
         place-items: center;
         pointer-events: none;
@@ -1007,8 +1172,8 @@
         justify-content: center;
         gap: 3px;
         min-width: 0;
-        padding-left: 10px;
-        border-left: 1.5px solid rgba(56, 189, 248, 0.32);
+        padding-left: 11px;
+        border-left: 1.5px solid rgba(56, 189, 248, 0.42);
       }
       #shWayOutletView .shwo-route-code-title {
         font-size: 20px;
@@ -1038,17 +1203,17 @@
         grid-column: 3;
         position: static !important;
         transform: none !important;
-        width: 34px;
-        height: 34px;
+        width: 38px;
+        height: 38px;
         border-radius: 50%;
         display: grid;
         place-items: center;
-        font-size: 20px;
+        font-size: 21px;
         font-weight: 900;
         color: #ffffff;
-        background: radial-gradient(circle at 35% 30%, rgba(56, 189, 248, 0.42), rgba(2, 132, 199, 0.25));
-        border: 1.5px solid rgba(125, 211, 252, 0.78);
-        box-shadow: 0 0 12px rgba(56, 189, 248, 0.38);
+        background: radial-gradient(circle at 35% 30%, rgba(56, 189, 248, 0.48), rgba(2, 132, 199, 0.25));
+        border: 1.5px solid rgba(125, 211, 252, 0.9);
+        box-shadow: 0 0 14px rgba(56, 189, 248, 0.48);
       }
 
       #shWayOutletView .shwo-total-money { color: #38bdf8 !important; font-weight: 900; }
@@ -1187,7 +1352,7 @@
       #shWayOutletView .shwo-location-card {
         position: relative;
         background:
-          radial-gradient(circle at 50% 10%, rgba(56, 189, 248, 0.14), transparent 68%),
+          radial-gradient(circle at 50% 10%, rgba(56, 189, 248, 0.16), transparent 68%),
           linear-gradient(155deg, rgba(18, 54, 96, 0.97) 0%, rgba(6, 20, 42, 0.99) 100%) !important;
         border: 1.2px solid rgba(56, 189, 248, 0.72) !important;
         border-bottom: 4px solid rgba(14, 165, 233, 0.95) !important;
@@ -1543,20 +1708,26 @@
     const root = getRoot();
     if (!root) return;
     root.innerHTML = `
-      <div class="shwo-shell">
-        <header class="shwo-header">
-          <div class="shwo-header-leading"><button class="shwo-back-btn" type="button" data-action="back">←</button></div>
-          <div class="shwo-brand">
+      <div class="shwo-shell shwo-ways-shell">
+        <header class="shwo-header shwo-ways-header">
+          <div class="shwo-header-leading"><button class="shwo-back-btn" type="button" data-action="back" aria-label="Back">←</button></div>
+          <div class="shwo-brand shwo-ways-brand-stack">
             ${renderAreaHeaderBadgeHtml(areaCode)}
-            <p class="shwo-subtitle">${areaCode}1 မှ ${areaCode}4 အထိ Way များ</p>
+            <span class="shwo-ways-sub-pill">${areaCode}1 မှ ${areaCode}4 အထိ Way များ</span>
           </div>
-          <div class="shwo-mark">♛</div>
+          ${renderDecorativeBulbHtml()}
         </header>
         <div class="shwo-scroll-area">
-          <section class="shwo-panel">
-            <div class="shwo-section-head">
-              <div><h3 class="shwo-section-title">${areaCode} Way List</h3><div class="shwo-muted">အသုံးပြုမည့် Way ကို ရွေးပါ</div></div>
-              <span class="shwo-count">4 Ways</span>
+          <section class="shwo-panel shwo-ways-panel">
+            <div class="shwo-way-list-banner">
+              <div class="shwo-way-list-left">
+                ${renderRobotBannerIconHtml()}
+                <div>
+                  <h3 class="shwo-section-title">${areaCode} Way List</h3>
+                  <div class="shwo-muted">အသုံးပြုမည့် Way ကို ရွေးပါ</div>
+                </div>
+              </div>
+              <span class="shwo-way-count-pill">4 Ways</span>
             </div>
             <div class="shwo-grid shwo-way-grid">
               ${area.ways.map((way, idx) => {
@@ -1576,9 +1747,9 @@
                 </button>`;
               }).join("")}
             </div>
-            <div class="shwo-area-totals-box">
+            <div class="shwo-area-totals-box shwo-way-totals-box">
               <span class="shwo-totals-text">${areaCode} Area · ${formatMoneySummaryHtml(areaSummary, areaMoneyTotal, true)}</span>
-              <button class="shwo-btn secondary" type="button" data-reset-area-pgruby="${esc(areaCode)}" style="min-height:32px;padding:5px 11px;font-size:12px;">Reset PG/Ruby</button>
+              <button class="shwo-btn secondary shwo-way-reset-btn" type="button" data-reset-area-pgruby="${esc(areaCode)}">Reset PG/Ruby</button>
             </div>
           </section>
         </div>
