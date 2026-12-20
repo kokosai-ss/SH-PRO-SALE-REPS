@@ -41,6 +41,7 @@
   const RUBY_UNIT_PRICE = 28200;
   const LOGO_SRC = "./Logo.png";
   const BG_SRC = "./background.jpg";
+  const CSS_BG_SRC = "./css%20bg.jpg";
   const HEADER_A_SRC = "./Header%20a.png";
   const HEADER_O_SRC = "./Header%20O.png";
   const WAY_LIST_O_SRC = "./O%20way%20list.png";
@@ -878,6 +879,16 @@
         100% { transform: rotate(360deg); }
       }
 
+      #shWayOutletView {
+        background-color: #040d1b !important;
+        background-image:
+          linear-gradient(180deg, rgba(4, 13, 27, 0.45) 0%, rgba(4, 13, 27, 0.25) 55%, rgba(4, 13, 27, 0.65) 100%),
+          url("${CSS_BG_SRC}") !important;
+        background-position: center top !important;
+        background-size: cover !important;
+        background-repeat: no-repeat !important;
+      }
+
       #shWayOutletView .shwo-inline-icon {
         display: inline-grid;
         place-items: center;
@@ -913,8 +924,8 @@
         min-height: 0;
         overflow: hidden;
         background:
-          linear-gradient(180deg, rgba(6, 28, 62, 0.72) 0%, rgba(4, 15, 34, 0.94) 36%, rgba(3, 10, 24, 0.99) 100%),
-          url("${BG_SRC}") center top / cover no-repeat !important;
+          linear-gradient(180deg, rgba(6, 28, 62, 0.52) 0%, rgba(4, 15, 34, 0.72) 45%, rgba(3, 10, 24, 0.85) 100%),
+          url("${CSS_BG_SRC}") center top / cover no-repeat !important;
       }
       #shWayOutletView .shwo-ways-fixed-top {
         flex: 0 0 auto;
@@ -931,7 +942,8 @@
         padding: 0 0 12px;
         background:
           radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.16), transparent 60%),
-          linear-gradient(180deg, rgba(7, 25, 54, 0.90) 0%, rgba(3, 12, 28, 0.98) 100%);
+          linear-gradient(180deg, rgba(7, 25, 54, 0.74) 0%, rgba(3, 12, 28, 0.84) 100%);
+        backdrop-filter: blur(6px);
         border: 1.5px solid rgba(56, 189, 248, 0.72);
         border-bottom: 4px solid rgba(2, 132, 199, 0.92);
         box-shadow:
@@ -943,7 +955,7 @@
         top: 0;
         z-index: 12;
         padding: 8px 8px 6px;
-        background: linear-gradient(180deg, rgba(5, 19, 44, 0.98) 0%, rgba(5, 19, 44, 0.94) 85%, rgba(5, 19, 44, 0) 100%);
+        background: linear-gradient(180deg, rgba(5, 19, 44, 0.92) 0%, rgba(5, 19, 44, 0.82) 85%, rgba(5, 19, 44, 0) 100%);
         backdrop-filter: blur(8px);
       }
       #shWayOutletView .shwo-ways-scroll-area {
@@ -1204,7 +1216,7 @@
         padding: 10px 13px;
         margin-bottom: 6px;
         border-radius: 16px;
-        background: linear-gradient(160deg, rgba(14, 52, 96, 0.96) 0%, rgba(5, 19, 42, 0.99) 100%);
+        background: linear-gradient(160deg, rgba(14, 52, 96, 0.90) 0%, rgba(5, 19, 42, 0.94) 100%);
         border: 1.5px solid rgba(56, 189, 248, 0.78);
         border-bottom: 3.5px solid rgba(2, 132, 199, 0.95);
         box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(186, 230, 253, 0.35);
@@ -1265,7 +1277,8 @@
         border-radius: 16px !important;
         border: 1.5px solid rgba(250, 204, 21, 0.82) !important;
         border-bottom: 3.5px solid rgba(202, 138, 4, 0.92) !important;
-        background: linear-gradient(155deg, rgba(16, 40, 74, 0.96) 0%, rgba(5, 16, 34, 0.99) 100%) !important;
+        background: linear-gradient(155deg, rgba(16, 40, 74, 0.82) 0%, rgba(5, 16, 34, 0.88) 100%) !important;
+        backdrop-filter: blur(6px);
         box-shadow: 0 10px 22px rgba(0, 0, 0, 0.6), 0 0 14px rgba(250, 204, 21, 0.18) !important;
       }
       #shWayOutletView .shwo-way-reset-btn {
@@ -1278,8 +1291,9 @@
       #shWayOutletView .shwo-3d-surface {
         position: relative;
         background:
-          radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.20), transparent 60%),
-          linear-gradient(175deg, rgba(11, 34, 64, 0.97) 0%, rgba(4, 14, 30, 0.99) 100%) !important;
+          radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.16), transparent 60%),
+          linear-gradient(175deg, rgba(11, 34, 64, 0.72) 0%, rgba(4, 14, 30, 0.80) 100%) !important;
+        backdrop-filter: blur(8px);
         border: 1.5px solid rgba(56, 189, 248, 0.62) !important;
         border-bottom: 4px solid rgba(2, 132, 199, 0.85) !important;
         box-shadow:
@@ -1297,6 +1311,7 @@
 
       #shWayOutletView .shwo-home-panel {
         background: transparent !important;
+        backdrop-filter: none !important;
         border: none !important;
         border-bottom: none !important;
         box-shadow: none !important;
@@ -1314,7 +1329,8 @@
         border-radius: 15px;
         background:
           radial-gradient(circle at 20% 0%, rgba(56, 189, 248, 0.20), transparent 65%),
-          linear-gradient(175deg, rgba(10, 32, 60, 0.97) 0%, rgba(4, 12, 26, 0.99) 100%);
+          linear-gradient(175deg, rgba(10, 32, 60, 0.76) 0%, rgba(4, 12, 26, 0.84) 100%);
+        backdrop-filter: blur(8px);
         border: 1.5px solid rgba(56, 189, 248, 0.72);
         border-bottom: 3.5px solid rgba(2, 132, 199, 0.9);
         box-shadow:
@@ -1387,7 +1403,7 @@
         margin-top: 2px;
         padding: 8px 8px 9px;
         border-radius: 12px;
-        background: rgba(2, 8, 18, 0.68);
+        background: rgba(2, 8, 18, 0.72);
         border: 1px solid rgba(148, 163, 184, 0.24);
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
         display: flex;
@@ -1425,7 +1441,7 @@
         box-shadow:
           0 12px 24px rgba(0, 0, 0, 0.72),
           0 0 14px rgba(56, 189, 248, 0.24),
-          inset 0 0 0 2px rgba(6, 24, 52, 0.88),
+          inset 0 0 0 2px rgba(6, 24, 52, 0.75),
           inset 0 1.5px 0 rgba(186, 230, 253, 0.45) !important;
       }
       #shWayOutletView .shwo-pop3d-shop-wrap {
@@ -1611,6 +1627,8 @@
 
       #shWayOutletView .shwo-header {
         padding: 8px 10px !important; margin-bottom: 8px !important; border-radius: 14px !important;
+        background: linear-gradient(135deg, rgba(14, 42, 72, 0.88), rgba(6, 20, 38, 0.92)) !important;
+        backdrop-filter: blur(8px);
         border-bottom: 3px solid rgba(14, 165, 233, 0.82) !important;
         box-shadow: 0 8px 18px rgba(0, 0, 0, 0.58), inset 0 1.5px 0 rgba(186, 230, 253, 0.34) !important;
       }
@@ -1637,8 +1655,9 @@
       #shWayOutletView .shwo-location-card {
         position: relative;
         background:
-          radial-gradient(circle at 50% 10%, rgba(56, 189, 248, 0.16), transparent 68%),
-          linear-gradient(155deg, rgba(18, 54, 96, 0.97) 0%, rgba(6, 20, 42, 0.99) 100%) !important;
+          radial-gradient(circle at 50% 10%, rgba(56, 189, 248, 0.14), transparent 68%),
+          linear-gradient(155deg, rgba(18, 54, 96, 0.76) 0%, rgba(6, 20, 42, 0.84) 100%) !important;
+        backdrop-filter: blur(6px);
         border: 1.2px solid rgba(56, 189, 248, 0.72) !important;
         border-bottom: 4px solid rgba(14, 165, 233, 0.95) !important;
         box-shadow: 0 12px 22px rgba(0, 0, 0, 0.65), inset 0 1.5px 0 rgba(186, 230, 253, 0.45) !important;
@@ -1681,7 +1700,7 @@
       #shWayOutletView .shwo-voucher-box {
         margin: 4px 0 2px; padding: 8px 9px; border-radius: 12px;
         border: 1px solid rgba(56, 189, 248, 0.58); border-bottom: 3px solid rgba(14, 165, 233, 0.80);
-        background: linear-gradient(155deg, rgba(11, 34, 62, 0.96) 0%, rgba(5, 15, 32, 0.99) 100%);
+        background: linear-gradient(155deg, rgba(11, 34, 62, 0.90) 0%, rgba(5, 15, 32, 0.95) 100%);
       }
       #shWayOutletView .shwo-voucher-head {
         display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;
@@ -1749,7 +1768,8 @@
         gap: 9px !important; padding: 9px 10px !important; min-height: 0 !important; border-radius: 15px !important;
         overflow: hidden !important; border: 1.2px solid rgba(56, 189, 248, 0.58) !important;
         border-bottom: 3.5px solid rgba(14, 165, 233, 0.88) !important;
-        background: linear-gradient(155deg, rgba(17, 51, 90, 0.96) 0%, rgba(7, 22, 42, 0.99) 100%) !important;
+        background: linear-gradient(155deg, rgba(17, 51, 90, 0.80) 0%, rgba(7, 22, 42, 0.88) 100%) !important;
+        backdrop-filter: blur(6px);
       }
       #shWayOutletView .shwo-outlet-left-stack { width: 58px; flex: 0 0 58px; display: flex; flex-direction: column; align-items: center; gap: 5px; margin-top: 1px; }
       #shWayOutletView .shwo-outlet-num-box {
@@ -1797,7 +1817,7 @@
       #shWayOutletView .shwo-area-totals-box {
         margin-top: 10px; padding: 9px 11px; border-radius: 12px;
         border: 1.2px solid rgba(250,204,21,0.45); border-bottom: 3px solid rgba(56,189,248,0.85);
-        background: linear-gradient(135deg,rgba(12,38,68,0.96),rgba(5,17,34,0.99));
+        background: linear-gradient(135deg,rgba(12,38,68,0.88),rgba(5,17,34,0.94));
         display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
       }
       #shWayOutletView .shwo-totals-text { font-size: 11.5px; font-weight: 800; color: #e2e8f0; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
@@ -1809,7 +1829,7 @@
       .shwo-neon-scope-item.is-selected { color: #7dd3fc; background: linear-gradient(90deg, rgba(14, 165, 233, 0.28), rgba(56, 189, 248, 0.10)); border-color: rgba(56, 189, 248, 0.65); font-weight: 850; }
       .shwo-scope-radio { font-size: 12px; color: #38bdf8; }
 
-      #shWayOutletView .shwo-stock-box { margin-top: 4px; padding: 13px; border-radius: 15px; border: 1px solid rgba(56, 189, 248, 0.48); border-bottom: 3.5px solid rgba(14, 165, 233, 0.75); background: linear-gradient(160deg, rgba(11, 34, 62, 0.96) 0%, rgba(5, 15, 33, 0.99) 100%); }
+      #shWayOutletView .shwo-stock-box { margin-top: 4px; padding: 13px; border-radius: 15px; border: 1px solid rgba(56, 189, 248, 0.48); border-bottom: 3.5px solid rgba(14, 165, 233, 0.75); background: linear-gradient(160deg, rgba(11, 34, 62, 0.88) 0%, rgba(5, 15, 33, 0.94) 100%); }
       #shWayOutletView .shwo-stock-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 11px; }
       #shWayOutletView .shwo-stock-title { margin: 0; font-size: 14.5px; font-weight: 900; letter-spacing: 0.4px; color: #7dd3fc; }
       #shWayOutletView .shwo-stock-sub { font-size: 12px; color: #cbd5e1; margin-top: 3px; line-height: 1.35; }
