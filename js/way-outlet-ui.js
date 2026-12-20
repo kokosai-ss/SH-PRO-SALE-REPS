@@ -869,6 +869,10 @@
         0% { stroke-dashoffset: 1000; }
         100% { stroke-dashoffset: 0; }
       }
+      @keyframes shwoGoldBorderSpin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
 
       #shWayOutletView .shwo-inline-icon {
         display: inline-grid;
@@ -883,7 +887,7 @@
       /* 3D Gold Embossed Subtitle for O Area */
       #shWayOutletView .shwo-gold-3d-sub {
         display: inline-block;
-        margin-top: 2px;
+        margin-top: 3px;
         font-size: 11.5px;
         font-weight: 900;
         letter-spacing: 0.6px;
@@ -1014,33 +1018,101 @@
       }
 
       /* Header Badge Styling */
-      #shWayOutletView .shwo-hdr-badge-wrap,
-      #shWayOutletView .shwo-hdr-way-badge-wrap {
+      #shWayOutletView .shwo-hdr-badge-wrap {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        height: 40px;
-        max-width: 220px;
+        height: 36px;
+        max-width: 196px;
         overflow: hidden;
-        border-radius: 11px;
+        border-radius: 9px;
         margin: 0 auto;
-        padding: 2px 7px;
-        border: 1.5px dashed rgba(250, 204, 21, 0.92);
-        outline: 1.5px solid rgba(245, 158, 11, 0.72);
-        outline-offset: -4px;
-        background: rgba(24, 16, 4, 0.55);
-        box-shadow: 0 0 16px rgba(250, 204, 21, 0.42), inset 0 0 8px rgba(250, 204, 21, 0.18);
-      }
-      #shWayOutletView .shwo-hdr-badge-wrap.is-a,
-      #shWayOutletView .shwo-hdr-way-badge-wrap.is-way-a {
-        border-style: solid;
-        border-color: rgba(192, 132, 252, 0.85);
+        padding: 0;
+        border: none;
         outline: none;
         background: transparent;
-        box-shadow: 0 0 16px rgba(168, 85, 247, 0.45);
       }
-      #shWayOutletView .shwo-hdr-badge-img,
-      #shWayOutletView .shwo-hdr-way-badge-img {
+      #shWayOutletView .shwo-hdr-badge-img {
+        height: 100%;
+        width: auto;
+        max-width: 100%;
+        object-fit: contain;
+        mix-blend-mode: screen;
+        display: block;
+      }
+
+      /* O Way Header Badge: exact border fit + animated light beam on the border */
+      #shWayOutletView .shwo-hdr-way-badge-wrap.is-way-o {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 224px;
+        max-width: 100%;
+        height: 54px;
+        margin: 0 auto;
+        padding: 2.5px;
+        border-radius: 14px;
+        overflow: hidden;
+        border: none !important;
+        outline: none !important;
+        background: transparent !important;
+        box-shadow: 0 0 14px rgba(250, 204, 21, 0.35);
+      }
+      #shWayOutletView .shwo-hdr-way-badge-wrap.is-way-o::before {
+        content: "";
+        position: absolute;
+        inset: -140% -40%;
+        background: conic-gradient(
+          from 0deg,
+          transparent 0deg,
+          transparent 260deg,
+          rgba(250, 204, 21, 0.25) 295deg,
+          #fffbeb 325deg,
+          #fde047 345deg,
+          transparent 360deg
+        );
+        animation: shwoGoldBorderSpin 3.4s linear infinite;
+        z-index: 1;
+        pointer-events: none;
+      }
+      #shWayOutletView .shwo-hdr-way-badge-wrap.is-way-o::after {
+        content: "";
+        position: absolute;
+        inset: 2.5px;
+        border-radius: 11.5px;
+        background: #061326;
+        z-index: 2;
+        pointer-events: none;
+      }
+      #shWayOutletView .shwo-hdr-way-badge-wrap.is-way-o .shwo-hdr-way-badge-img {
+        position: relative;
+        z-index: 3;
+        width: 100%;
+        height: 100%;
+        border-radius: 11px;
+        object-fit: cover;
+        object-position: center;
+        mix-blend-mode: normal;
+        display: block;
+      }
+
+      /* A Way Header Badge: untouched original style */
+      #shWayOutletView .shwo-hdr-way-badge-wrap.is-way-a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 36px;
+        max-width: 196px;
+        overflow: hidden;
+        border-radius: 9px;
+        margin: 0 auto;
+        padding: 0;
+        border: none;
+        outline: none;
+        background: transparent;
+      }
+      #shWayOutletView .shwo-hdr-way-badge-wrap.is-way-a .shwo-hdr-way-badge-img {
         height: 100%;
         width: auto;
         max-width: 100%;
