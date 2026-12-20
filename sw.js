@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sh-sale-rep-offline-v59';
+const CACHE_NAME = 'sh-sale-rep-offline-v60';
 const BASE_URL = new URL('./', self.location.href);
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const HOME_URL = BASE_URL.href;
@@ -13,6 +13,7 @@ const APP_FILES = [
   new URL('js/way-outlet-ui.js', BASE_URL).href,
   new URL('Logo.png', BASE_URL).href,
   new URL('background.jpg', BASE_URL).href,
+  new URL('css%20bg.jpg', BASE_URL).href,
   new URL('Header%20a.png', BASE_URL).href,
   new URL('Header%20O.png', BASE_URL).href,
   new URL('O%20way%20list.png', BASE_URL).href,
