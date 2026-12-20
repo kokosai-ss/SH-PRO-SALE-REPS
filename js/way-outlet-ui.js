@@ -889,23 +889,6 @@
         background-repeat: no-repeat !important;
       }
 
-      #shWayOutletView .shwo-header.shwo-locations-header {
-        background:
-          linear-gradient(135deg, rgba(6, 22, 48, 0.62) 0%, rgba(4, 14, 32, 0.72) 100%),
-          url("${CSS_BG_SRC}") center / cover no-repeat !important;
-        backdrop-filter: blur(6px);
-        border: 1.5px solid rgba(56, 189, 248, 0.78) !important;
-        border-bottom: 3.5px solid rgba(14, 165, 233, 0.95) !important;
-      }
-      #shWayOutletView .shwo-header.shwo-locations-header .shwo-subtitle {
-        position: relative;
-        z-index: 2;
-        display: inline-block;
-        padding: 1px 8px;
-        border-radius: 999px;
-        background: rgba(2, 10, 24, 0.62);
-      }
-
       #shWayOutletView .shwo-inline-icon {
         display: inline-grid;
         place-items: center;
@@ -1897,6 +1880,44 @@
       #shWayOutletView #shwoDynamicForm .shwo-channel-auto-note { font-size: 10px !important; line-height: 1.25 !important; margin-top: 1px !important; }
       #shWayOutletView #shwoDynamicForm .shwo-form-actions { margin-top: 6px !important; gap: 8px !important; }
       #shWayOutletView #shwoDynamicForm .shwo-form-actions .shwo-btn { min-height: 36px !important; padding: 6px 12px !important; font-size: 13px !important; }
+
+      /* A & O နှစ်ဘက်လုံးအတွက် Locations Header Background (css bg.jpg) + Pill အမည်း ဖြုတ်ခြင်း */
+      #shWayOutletView .shwo-header.shwo-locations-header {
+        position: relative !important;
+        background-color: #061630 !important;
+        background-image:
+          linear-gradient(135deg, rgba(6, 22, 48, 0.20) 0%, rgba(4, 14, 32, 0.30) 100%),
+          url("${CSS_BG_SRC}") !important;
+        background-position: center center !important;
+        background-size: cover !important;
+        background-repeat: no-repeat !important;
+        backdrop-filter: none !important;
+        border: 1.5px solid rgba(56, 189, 248, 0.85) !important;
+        border-bottom: 3.5px solid rgba(14, 165, 233, 0.98) !important;
+        overflow: hidden !important;
+      }
+      #shWayOutletView .shwo-header.shwo-locations-header .shwo-header-leading,
+      #shWayOutletView .shwo-header.shwo-locations-header .shwo-brand,
+      #shWayOutletView .shwo-header.shwo-locations-header .shwo-header-trailing,
+      #shWayOutletView .shwo-header.shwo-locations-header .shwo-mark {
+        position: relative;
+        z-index: 3;
+      }
+      #shWayOutletView .shwo-header.shwo-locations-header .shwo-back-btn,
+      #shWayOutletView .shwo-header.shwo-locations-header .shwo-mark {
+        background: rgba(3, 12, 28, 0.72) !important;
+        backdrop-filter: blur(4px);
+      }
+      #shWayOutletView .shwo-header.shwo-locations-header .shwo-subtitle {
+        position: relative;
+        z-index: 3;
+        display: inline-block;
+        padding: 0 !important;
+        margin-top: 3px !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+      }
     `;
     document.head.appendChild(style);
   }
@@ -2121,12 +2142,13 @@
     const locations = ensureWayLocations(way);
     const waySummary = summarizeWay(way);
     const wayMoneyTotal = getWayMoneyTotal(way);
-    const isOArea = String(NS.state.currentArea || "").toUpperCase() === "O";
+    const areaUpper = String(NS.state.currentArea || "").toUpperCase();
+    const isOArea = areaUpper === "O";
     const root = getRoot();
     if (!root) return;
     root.innerHTML = `
       <div class="shwo-shell">
-        <header class="shwo-header shwo-locations-header">
+        <header class="shwo-header shwo-locations-header" data-area-code="${esc(areaUpper)}">
           <div class="shwo-header-leading"><button class="shwo-back-btn" type="button" data-action="back">←</button></div>
           <div class="shwo-brand">
             ${renderWayHeaderBadgeHtml(way.name)}
