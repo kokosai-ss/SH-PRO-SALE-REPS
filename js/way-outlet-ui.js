@@ -125,6 +125,31 @@
       </svg>`;
   }
 
+  /* ဘောင်အပြင်ကနေ ချိန်အုပ်တဲ့ O Way List / A Way List SVG Frame */
+  function renderWayListContouredFrameHtml(areaCode) {
+    const isO = String(areaCode || "").toUpperCase() === "O";
+    const strokeOuter = isO ? "rgba(56, 189, 248, 0.92)" : "rgba(192, 132, 252, 0.92)";
+    const strokeInner = isO ? "rgba(250, 204, 21, 0.78)" : "rgba(56, 189, 248, 0.82)";
+    return `
+      <svg class="shwo-way-frame-svg" viewBox="0 0 1000 220" preserveAspectRatio="none" aria-hidden="true">
+        <polygon
+          points="26,5 974,5 995,38 995,182 974,215 26,215 5,182 5,38"
+          fill="none"
+          stroke="${strokeOuter}"
+          stroke-width="5"
+          stroke-linejoin="round"
+        />
+        <polygon
+          points="36,15 964,15 983,44 983,176 964,205 36,205 17,176 17,44"
+          fill="none"
+          stroke="${strokeInner}"
+          stroke-width="2.2"
+          stroke-linejoin="round"
+          opacity="0.72"
+        />
+      </svg>`;
+  }
+
   function renderIconBadgeHtml(kind, extraClass = "") {
     const k = String(kind || "").toLowerCase();
     if (k === "pg") {
@@ -923,7 +948,6 @@
           0 12px 26px rgba(0, 0, 0, 0.78),
           0 0 20px rgba(56, 189, 248, 0.34) !important;
       }
-      /* A AREA & O AREA: full-bleed PNG inside the 4px-bottom rounded frame, no dark overlay */
       #shWayOutletView .shwo-ways-header.is-area-a {
         background: url("${HEADER_A_SRC}") center / 100% 100% no-repeat !important;
       }
@@ -1027,16 +1051,14 @@
         display: block;
       }
 
-      /* Fixed Top Banner Frame (O & A) — completely locked while bottom list scrolls */
+      /* Fixed Top Banner Frame (O & A) — clean edge-to-edge frame without dark cover */
       #shWayOutletView .shwo-ways-banner-frame {
-        padding: 8px 8px 2px !important;
-        border-radius: 18px !important;
-        background:
-          radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.16), transparent 65%),
-          linear-gradient(180deg, rgba(7, 25, 54, 0.92) 0%, rgba(3, 12, 28, 0.98) 100%) !important;
-        border: 1.5px solid rgba(56, 189, 248, 0.72) !important;
-        border-bottom: 3.5px solid rgba(2, 132, 199, 0.92) !important;
-        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.72) !important;
+        padding: 0 !important;
+        border-radius: 16px !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        overflow: visible !important;
       }
 
       /* Scrollable List Frame (O1–O4 / A1–A4) */
@@ -1064,83 +1086,51 @@
         box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(186, 230, 253, 0.35);
       }
 
-      /* Shared Fixed Banner Style for O way list.png & A way list.png */
+      /* Seamless Edge-to-Edge Banner for O way list.png & A way list.png (No dark overlay / No zoom) */
       #shWayOutletView .shwo-way-list-banner.is-way-list-o,
       #shWayOutletView .shwo-way-list-banner.is-way-list-a {
         position: relative !important;
-        display: flex !important;
-        flex-direction: column !important;
-        justify-content: flex-end !important;
-        align-items: stretch !important;
+        display: block !important;
         height: 104px !important;
         min-height: 104px !important;
         padding: 0 !important;
-        margin-bottom: 6px !important;
-        border-radius: 15px !important;
+        margin-bottom: 0 !important;
+        border: none !important;
+        border-radius: 16px !important;
+        background: transparent !important;
         overflow: hidden !important;
-        box-shadow:
-          0 12px 24px rgba(0, 0, 0, 0.82),
-          0 0 18px rgba(56, 189, 248, 0.28) !important;
-      }
-      #shWayOutletView .shwo-way-list-banner.is-way-list-o {
-        border: 1.5px solid rgba(56, 189, 248, 0.86) !important;
-        border-bottom: 3.5px solid rgba(250, 204, 21, 0.88) !important;
-        background:
-          radial-gradient(circle at 0% 0%, rgba(2, 8, 20, 0.88) 0%, rgba(2, 8, 20, 0.25) 34%, transparent 56%),
-          radial-gradient(circle at 100% 0%, rgba(2, 8, 20, 0.88) 0%, rgba(2, 8, 20, 0.25) 34%, transparent 56%),
-          linear-gradient(180deg, rgba(2, 8, 20, 0.72) 0%, rgba(4, 18, 42, 0.04) 32%, rgba(4, 18, 42, 0.12) 60%, rgba(2, 8, 20, 0.96) 100%),
-          url("${WAY_LIST_O_SRC}") center / 108% 108% no-repeat !important;
-      }
-      #shWayOutletView .shwo-way-list-banner.is-way-list-a {
-        border: 1.5px solid rgba(192, 132, 252, 0.86) !important;
-        border-bottom: 3.5px solid rgba(56, 189, 248, 0.92) !important;
-        background:
-          radial-gradient(circle at 0% 0%, rgba(2, 8, 20, 0.88) 0%, rgba(2, 8, 20, 0.25) 34%, transparent 56%),
-          radial-gradient(circle at 100% 0%, rgba(2, 8, 20, 0.88) 0%, rgba(2, 8, 20, 0.25) 34%, transparent 56%),
-          linear-gradient(180deg, rgba(2, 8, 20, 0.72) 0%, rgba(4, 18, 42, 0.04) 32%, rgba(4, 18, 42, 0.12) 60%, rgba(2, 8, 20, 0.96) 100%),
-          url("${WAY_LIST_A_SRC}") center / 108% 108% no-repeat !important;
+        clip-path: polygon(
+          2.6% 2.2%,
+          97.4% 2.2%,
+          99.5% 17.2%,
+          99.5% 82.8%,
+          97.4% 97.8%,
+          2.6% 97.8%,
+          0.5% 82.8%,
+          0.5% 17.2%
+        );
+        box-shadow: none !important;
       }
       #shWayOutletView .shwo-way-list-banner.is-way-list-o::after,
       #shWayOutletView .shwo-way-list-banner.is-way-list-a::after {
-        content: "";
+        display: none !important;
+        content: none !important;
+      }
+      #shWayOutletView .shwo-way-list-img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        filter: none;
+      }
+      #shWayOutletView .shwo-way-frame-svg {
         position: absolute;
         inset: 0;
-        pointer-events: none;
-        border-radius: 15px;
-        background:
-          linear-gradient(90deg, rgba(2, 8, 20, 0.78) 0%, transparent 14%, transparent 86%, rgba(2, 8, 20, 0.78) 100%),
-          linear-gradient(180deg, rgba(2, 8, 20, 0.68) 0%, transparent 24%, transparent 64%, rgba(2, 8, 20, 0.94) 100%);
-        box-shadow: inset 0 0 16px 5px rgba(2, 8, 20, 0.88);
-      }
-      #shWayOutletView .shwo-way-list-subline {
-        position: relative;
-        z-index: 2;
         width: 100%;
-        padding: 5px 12px 9px;
-        text-align: center;
-        font-size: 16px;
-        font-weight: 950;
-        letter-spacing: 2px;
-        text-transform: uppercase;
-        color: #fef08a;
-        background: linear-gradient(180deg, rgba(2, 8, 20, 0) 0%, rgba(2, 8, 20, 0.92) 42%, rgba(2, 8, 20, 0.99) 100%);
-        text-shadow:
-          0 1px 0 #ca8a04,
-          0 2px 0 #a16207,
-          0 3px 0 #713f12,
-          0 4px 0 #422006,
-          0 7px 14px rgba(0, 0, 0, 0.98),
-          0 0 14px rgba(250, 204, 21, 0.45);
-      }
-      #shWayOutletView .shwo-way-list-subline.is-subline-a {
-        color: #e0f2fe;
-        text-shadow:
-          0 1px 0 #0284c7,
-          0 2px 0 #0369a1,
-          0 3px 0 #1e3a8a,
-          0 4px 0 #0f172a,
-          0 7px 14px rgba(0, 0, 0, 0.98),
-          0 0 14px rgba(56, 189, 248, 0.55);
+        height: 100%;
+        pointer-events: none;
+        z-index: 4;
       }
 
       #shWayOutletView .shwo-way-list-left {
@@ -1920,11 +1910,13 @@
           <section class="shwo-panel shwo-ways-banner-frame">
             ${isAreaO ? `
               <div class="shwo-way-list-banner is-way-list-o" aria-label="O Way List">
-                <span class="shwo-way-list-subline">O PRIMARY ZONE</span>
+                <img src="${esc(WAY_LIST_O_SRC)}" alt="O Way List" class="shwo-way-list-img">
+                ${renderWayListContouredFrameHtml("O")}
               </div>
             ` : isAreaA ? `
               <div class="shwo-way-list-banner is-way-list-a" aria-label="A Way List">
-                <span class="shwo-way-list-subline is-subline-a">A PRIMARY ZONE</span>
+                <img src="${esc(WAY_LIST_A_SRC)}" alt="A Way List" class="shwo-way-list-img">
+                ${renderWayListContouredFrameHtml("A")}
               </div>
             ` : `
               <div class="shwo-way-list-banner">
