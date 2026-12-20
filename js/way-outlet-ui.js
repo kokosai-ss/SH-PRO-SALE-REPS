@@ -1032,7 +1032,7 @@
         box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(186, 230, 253, 0.35);
       }
 
-      /* O AREA: Full-bleed blended O way list.png + sticky + bottom caption */
+      /* O AREA: Full-bleed blended O way list.png + 3-corner dark overlay + sticky */
       #shWayOutletView .shwo-way-list-banner.is-way-list-o {
         position: sticky !important;
         top: 0 !important;
@@ -1041,8 +1041,8 @@
         flex-direction: column !important;
         justify-content: flex-end !important;
         align-items: stretch !important;
-        height: 112px !important;
-        min-height: 112px !important;
+        height: 108px !important;
+        min-height: 108px !important;
         padding: 0 !important;
         margin-bottom: 12px !important;
         border-radius: 16px !important;
@@ -1050,11 +1050,13 @@
         border: 1.5px solid rgba(56, 189, 248, 0.86) !important;
         border-bottom: 3.5px solid rgba(250, 204, 21, 0.88) !important;
         background:
-          linear-gradient(180deg, rgba(4, 18, 42, 0.04) 0%, rgba(4, 18, 42, 0.10) 64%, rgba(3, 12, 28, 0.92) 100%),
+          radial-gradient(circle at 0% 0%, rgba(2, 8, 20, 0.88) 0%, rgba(2, 8, 20, 0.25) 34%, transparent 56%),
+          radial-gradient(circle at 100% 0%, rgba(2, 8, 20, 0.88) 0%, rgba(2, 8, 20, 0.25) 34%, transparent 56%),
+          linear-gradient(180deg, rgba(2, 8, 20, 0.72) 0%, rgba(4, 18, 42, 0.04) 32%, rgba(4, 18, 42, 0.12) 60%, rgba(2, 8, 20, 0.96) 100%),
           url("${WAY_LIST_O_SRC}") center / 108% 108% no-repeat !important;
         box-shadow:
-          0 12px 24px rgba(0, 0, 0, 0.78),
-          0 0 18px rgba(56, 189, 248, 0.30) !important;
+          0 12px 24px rgba(0, 0, 0, 0.82),
+          0 0 18px rgba(56, 189, 248, 0.28) !important;
       }
       #shWayOutletView .shwo-way-list-banner.is-way-list-o::after {
         content: "";
@@ -1062,20 +1064,30 @@
         inset: 0;
         pointer-events: none;
         border-radius: 16px;
-        box-shadow: inset 0 0 14px 4px rgba(4, 15, 34, 0.78);
+        background:
+          linear-gradient(90deg, rgba(2, 8, 20, 0.78) 0%, transparent 14%, transparent 86%, rgba(2, 8, 20, 0.78) 100%),
+          linear-gradient(180deg, rgba(2, 8, 20, 0.68) 0%, transparent 24%, transparent 64%, rgba(2, 8, 20, 0.94) 100%);
+        box-shadow: inset 0 0 16px 5px rgba(2, 8, 20, 0.88);
       }
       #shWayOutletView .shwo-way-list-subline {
         position: relative;
         z-index: 2;
         width: 100%;
-        padding: 5px 12px 7px;
+        padding: 4px 12px 7px;
         text-align: center;
-        font-size: 11px;
-        font-weight: 800;
-        letter-spacing: 0.4px;
-        color: #bae6fd;
-        text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
-        background: linear-gradient(180deg, rgba(3, 12, 28, 0) 0%, rgba(3, 12, 28, 0.88) 45%, rgba(3, 12, 28, 0.96) 100%);
+        font-size: 16px;
+        font-weight: 950;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: #fef08a;
+        background: linear-gradient(180deg, rgba(2, 8, 20, 0) 0%, rgba(2, 8, 20, 0.92) 42%, rgba(2, 8, 20, 0.99) 100%);
+        text-shadow:
+          0 1px 0 #ca8a04,
+          0 2px 0 #a16207,
+          0 3px 0 #713f12,
+          0 4px 0 #422006,
+          0 7px 14px rgba(0, 0, 0, 0.98),
+          0 0 14px rgba(250, 204, 21, 0.45);
       }
 
       #shWayOutletView .shwo-way-list-left {
@@ -1855,7 +1867,7 @@
           <section class="shwo-panel shwo-ways-panel">
             ${isAreaO ? `
               <div class="shwo-way-list-banner is-way-list-o" aria-label="O Way List">
-                <span class="shwo-way-list-subline">O1 – O4 · 4 Routes</span>
+                <span class="shwo-way-list-subline">O PRIMARY ZONE</span>
               </div>
             ` : `
               <div class="shwo-way-list-banner">
