@@ -60,7 +60,7 @@
     areaBadgeO: "./O Area.png",
     areaBadgeA: "./A Area.png",
     wayBadges: {
-      O1: "./O1 area.jpg",
+      O1: "./O1%20area.png",
       O2: "./O2 area.jpg",
       O3: "./O3 area.jpg",
       O4: "./O4 area.jpg",
@@ -222,6 +222,16 @@
         <img src="${esc(src)}" alt="${esc(fallbackText)}" class="shwo-hdr-way-badge-img" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
         <h2 class="shwo-title" style="display:none;">${esc(fallbackText)}</h2>
       </span>`;
+  }
+
+  function renderWayBannerHtml(wayName) {
+    const code = String(wayName || "").trim().toUpperCase();
+    if (code !== "O1") return "";
+    const src = ASSETS_3D.wayBadges.O1;
+    return `
+      <div class="shwo-way-list-banner is-way-list-o" style="margin-bottom:10px;" aria-label="O1 Areas Banner">
+        <img src="${esc(src)}" alt="O1 AREAS" class="shwo-way-list-img" onerror="this.parentElement.style.display='none';">
+      </div>`;
   }
 
   function renderArea3dImgHtml(areaCode) {
@@ -1950,6 +1960,7 @@
           <div class="shwo-mark">♛</div>
         </header>
         <div class="shwo-scroll-area">
+          ${renderWayBannerHtml(way.name)}
           <section class="shwo-panel">
             <div class="shwo-panel-fixed-head">
               <div class="shwo-section-head">
