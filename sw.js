@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sh-sale-rep-offline-v51';
+const CACHE_NAME = 'sh-sale-rep-offline-v52';
 const BASE_URL = new URL('./', self.location.href);
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const HOME_URL = BASE_URL.href;
@@ -15,6 +15,8 @@ const APP_FILES = [
   new URL('background.jpg', BASE_URL).href,
   new URL('Header%20a.png', BASE_URL).href,
   new URL('Header%20O.png', BASE_URL).href,
+  new URL('O%20way%20list.png', BASE_URL).href,
+  new URL('A%20way%20list.png', BASE_URL).href,
   new URL('img1o.png', BASE_URL).href,
   new URL('img2a.png', BASE_URL).href,
   new URL('img3o.png', BASE_URL).href,
