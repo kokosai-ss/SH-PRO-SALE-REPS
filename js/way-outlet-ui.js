@@ -44,7 +44,7 @@
   const HEADER_A_SRC = "./Header%20a.png";
   const HEADER_O_SRC = "./Header%20O.png";
   const WAY_LIST_O_SRC = "./O%20way%20list.png";
-  const WAY_LIST_A_SRC = "./A%20way%20list.png";
+  const WAY_LIST_A_SRC = "./A%20way%20list.jpg";
   const OUTLET_SNAPSHOTS_KEY = STORAGE_KEY + "_outlet_snapshots_v1";
 
   const ASSETS_3D = {
