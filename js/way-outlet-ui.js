@@ -70,36 +70,44 @@
       <svg class="shwo-area-a-svg-frame" viewBox="0 0 1000 260" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <linearGradient id="shwoAreaACyanSweep" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="#0284c7" stop-opacity="0.1"/>
-            <stop offset="30%" stop-color="#38bdf8" stop-opacity="0.95"/>
-            <stop offset="50%" stop-color="#ffffff" stop-opacity="1"/>
-            <stop offset="70%" stop-color="#c084fc" stop-opacity="0.95"/>
-            <stop offset="100%" stop-color="#0284c7" stop-opacity="0.12"/>
+            <stop offset="0%" stop-color="#0284c7" stop-opacity="0"/>
+            <stop offset="28%" stop-color="#38bdf8" stop-opacity="0.92"/>
+            <stop offset="50%" stop-color="#e0f2fe" stop-opacity="1"/>
+            <stop offset="72%" stop-color="#c084fc" stop-opacity="0.92"/>
+            <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
           </linearGradient>
-          <filter id="shwoAreaAGlow" x="-15%" y="-25%" width="130%" height="150%">
-            <feGaussianBlur stdDeviation="5" result="blur"/>
+          <filter id="shwoAreaAGlow" x="-12%" y="-18%" width="124%" height="136%">
+            <feGaussianBlur stdDeviation="4.5" result="blur"/>
             <feMerge>
               <feMergeNode in="blur"/>
               <feMergeNode in="SourceGraphic"/>
             </feMerge>
           </filter>
         </defs>
-        <path
+        <rect
           class="shwo-area-a-border-base"
-          d="M 55,6 L 235,6 L 278,44 L 722,44 L 765,6 L 945,6 L 994,62 L 994,198 L 945,254 L 765,254 L 722,216 L 278,216 L 235,254 L 55,254 L 6,198 L 6,62 Z"
+          x="6"
+          y="6"
+          width="988"
+          height="248"
+          rx="42"
+          ry="42"
           fill="none"
-          stroke="rgba(56, 189, 248, 0.55)"
+          stroke="rgba(56, 189, 248, 0.34)"
           stroke-width="3"
-          stroke-linejoin="round"
         />
-        <path
+        <rect
           class="shwo-area-a-border-sweep"
-          d="M 55,6 L 235,6 L 278,44 L 722,44 L 765,6 L 945,6 L 994,62 L 994,198 L 945,254 L 765,254 L 722,216 L 278,216 L 235,254 L 55,254 L 6,198 L 6,62 Z"
+          x="6"
+          y="6"
+          width="988"
+          height="248"
+          rx="42"
+          ry="42"
           fill="none"
           stroke="url(#shwoAreaACyanSweep)"
-          stroke-width="6.5"
+          stroke-width="7.5"
           stroke-linecap="round"
-          stroke-linejoin="round"
           filter="url(#shwoAreaAGlow)"
           pathLength="1000"
         />
@@ -891,12 +899,13 @@
         grid-template-columns: 64px minmax(0, 1fr) 64px !important;
         align-items: center !important;
         gap: 6px !important;
-        height: 98px !important;
-        min-height: 98px !important;
+        height: 104px !important;
+        min-height: 104px !important;
         padding: 0 8px !important;
         overflow: hidden !important;
-        border: none !important;
-        border-radius: 14px !important;
+        border: 1.5px solid rgba(56, 189, 248, 0.85) !important;
+        border-bottom: 4px solid rgba(14, 165, 233, 0.96) !important;
+        border-radius: 18px !important;
         background:
           linear-gradient(180deg, rgba(8, 36, 76, 0.56) 0%, rgba(4, 16, 38, 0.84) 100%),
           url("${BG_SRC}") center 22% / cover no-repeat !important;
@@ -905,14 +914,18 @@
           0 0 24px rgba(56, 189, 248, 0.34),
           inset 0 0 16px rgba(56, 189, 248, 0.22) !important;
       }
-      /* A AREA: seamless full-bleed banner with contour beam */
+      /* A AREA: contained inside the same rounded 4px-bottom frame so background never bleeds out */
       #shWayOutletView .shwo-ways-header.is-area-a {
         background:
-          radial-gradient(circle at 50% 50%, transparent 56%, rgba(3, 12, 28, 0.72) 100%),
+          linear-gradient(180deg, rgba(3, 12, 28, 0.96) 0%, rgba(5, 19, 44, 0.98) 100%),
           url("${HEADER_A_SRC}") center / 100% 100% no-repeat !important;
+        border: 1.5px solid rgba(56, 189, 248, 0.88) !important;
+        border-bottom: 4px solid rgba(14, 165, 233, 0.98) !important;
+        border-radius: 18px !important;
         box-shadow:
-          0 10px 24px rgba(0, 0, 0, 0.72),
-          0 0 18px rgba(56, 189, 248, 0.28) !important;
+          0 12px 26px rgba(0, 0, 0, 0.78),
+          0 0 20px rgba(56, 189, 248, 0.34),
+          inset 0 0 0 2px rgba(3, 12, 28, 0.92) !important;
       }
       #shWayOutletView .shwo-area-a-svg-frame {
         display: none;
@@ -921,15 +934,14 @@
         width: 100%;
         height: 100%;
         pointer-events: none;
-        z-index: 4;
-        overflow: visible;
+        z-index: 6;
       }
       #shWayOutletView .shwo-ways-header.is-area-a .shwo-area-a-svg-frame {
         display: block;
       }
       #shWayOutletView .shwo-area-a-border-sweep {
-        stroke-dasharray: 180 820;
-        animation: shwoFrameBeamLoop 3.4s linear infinite;
+        stroke-dasharray: 220 780;
+        animation: shwoFrameBeamLoop 3.2s linear infinite;
       }
       #shWayOutletView .shwo-ways-header .shwo-header-leading,
       #shWayOutletView .shwo-ways-header .shwo-header-trailing {
