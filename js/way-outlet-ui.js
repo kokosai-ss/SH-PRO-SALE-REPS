@@ -64,10 +64,10 @@
       O2: "./O2%20area.png",
       O3: "./O3%20area.png",
       O4: "./O4%20area.png",
-      A1: "./A1%20area.png",
-      A2: "./A2%20area.png",
-      A3: "./A3%20area.png",
-      A4: "./A4%20area.png"
+      A1: "./A1%20area.jpg",
+      A2: "./A2%20area.jpg",
+      A3: "./A3%20area.jpg",
+      A4: "./A4%20area.jpg"
     }
   };
 
