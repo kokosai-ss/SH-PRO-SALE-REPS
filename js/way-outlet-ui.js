@@ -41,7 +41,6 @@
   const RUBY_UNIT_PRICE = 28200;
   const LOGO_SRC = "./Logo.png";
   const BG_SRC = "./background.jpg";
-  const HEADER_A_SRC = "./Header%20a.jpg";
   const OUTLET_SNAPSHOTS_KEY = STORAGE_KEY + "_outlet_snapshots_v1";
 
   const ASSETS_3D = {
@@ -49,7 +48,6 @@
     shopA: "./img2a.png",
     pinO: "./img3o.png",
     pinA: "./img4a.png",
-    headerA: HEADER_A_SRC,
     selectAreaPin: "./select Area.png",
     areaBadgeO: "./O Area.png",
     areaBadgeA: "./A Area.png",
@@ -67,6 +65,66 @@
 
   function renderAreaAContouredFrameHtml() {
     return `
+      <div class="sh-neon-cyber-city-bg">
+        <svg viewBox="0 0 1000 180" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="citySky" x2="0" y2="1">
+              <stop offset="0" stop-color="#031b48"/>
+              <stop offset="1" stop-color="#06132c"/>
+            </linearGradient>
+            <linearGradient id="cityGlass" x2="0" y2="1">
+              <stop offset="0" stop-color="#0878c9"/>
+              <stop offset="0.5" stop-color="#073b78"/>
+              <stop offset="1" stop-color="#03132c"/>
+            </linearGradient>
+            <linearGradient id="cityGlow" x2="0" y2="1">
+              <stop offset="0" stop-color="#00eaff"/>
+              <stop offset="1" stop-color="#0756ff"/>
+            </linearGradient>
+            <filter id="cityLight">
+              <feGaussianBlur stdDeviation="3"/>
+            </filter>
+          </defs>
+          <rect width="1000" height="180" fill="url(#citySky)"/>
+          <g fill="#092a57" stroke="#0876c9" stroke-width="1.5">
+            <path d="M0 125 V75 L28 58 L50 75 V125Z"/>
+            <path d="M45 125 V42 L70 22 L95 42 V125Z"/>
+            <path d="M90 125 V65 L115 48 L140 65 V125Z"/>
+            <path d="M140 125 V55 L165 35 L190 55 V125Z"/>
+            <path d="M185 125 V75 L215 55 L245 75 V125Z"/>
+            <path d="M755 125 V70 L780 50 L805 70 V125Z"/>
+            <path d="M800 125 V42 L830 20 L860 42 V125Z"/>
+            <path d="M855 125 V60 L885 40 L915 60 V125Z"/>
+            <path d="M910 125 V35 L940 15 L970 35 V125Z"/>
+            <path d="M955 125 V70 L980 55 L1000 70 V125Z"/>
+          </g>
+          <g fill="#00eaff">
+            <path d="M55 52h8v5h-8z M75 52h8v5h-8z
+                     M55 70h8v5h-8z M75 70h8v5h-8z
+                     M150 65h7v5h-7z M170 65h7v5h-7z
+                     M815 52h8v5h-8z M840 52h8v5h-8z
+                     M815 72h8v5h-8z M840 72h8v5h-8z
+                     M925 48h8v5h-8z M950 48h8v5h-8z"/>
+          </g>
+          <g fill="#ffc94a">
+            <path d="M20 90h7v9h-7z M35 90h7v9h-7z
+                     M60 90h7v9h-7z M80 90h7v9h-7z
+                     M200 90h7v9h-7z M225 90h7v9h-7z
+                     M775 90h7v9h-7z M795 90h7v9h-7z
+                     M875 85h7v9h-7z M895 85h7v9h-7z
+                     M930 75h7v9h-7z M955 75h7v9h-7z"/>
+          </g>
+          <path d="M0 127 Q250 118 500 128 T1000 125" fill="none" stroke="#00dfff" stroke-width="5" filter="url(#cityLight)"/>
+          <path d="M0 127 Q250 118 500 128 T1000 125" fill="none" stroke="url(#cityGlow)" stroke-width="2.5"/>
+          <path d="M0 145 H1000" stroke="#087aff" stroke-width="2" opacity=".6"/>
+          <g fill="#00eaff">
+            <circle cx="45" cy="130" r="2"/>
+            <circle cx="180" cy="125" r="2"/>
+            <circle cx="820" cy="125" r="2"/>
+            <circle cx="950" cy="130" r="2"/>
+          </g>
+        </svg>
+      </div>
       <svg class="shwo-area-a-svg-frame" viewBox="0 0 1000 180" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <linearGradient id="shwoAreaACyanSweep" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -865,6 +923,23 @@
         50% { filter: drop-shadow(0 0 15px rgba(125, 211, 252, 0.98)); }
       }
 
+      /* SH Neon Cyber City Background v1.0 */
+      .sh-neon-cyber-city-bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 0;
+        background: #04152e;
+      }
+      .sh-neon-cyber-city-bg svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
       #shWayOutletView .shwo-inline-icon {
         display: inline-grid;
         place-items: center;
@@ -892,7 +967,7 @@
         gap: 8px !important;
         min-height: 92px !important;
         padding: 10px 12px !important;
-        overflow: visible !important;
+        overflow: hidden !important;
         border: none !important;
         border-radius: 0 !important;
         clip-path: polygon(28px 0%, calc(100% - 28px) 0%, 100% 24px, 100% calc(100% - 24px), calc(100% - 28px) 100%, 28px 100%, 0% calc(100% - 24px), 0% 24px) !important;
@@ -905,9 +980,7 @@
           inset 0 0 16px rgba(56, 189, 248, 0.22) !important;
       }
       #shWayOutletView .shwo-ways-header.is-area-a {
-        background:
-          linear-gradient(180deg, rgba(8, 36, 76, 0.22) 0%, rgba(4, 16, 38, 0.42) 100%),
-          url("${HEADER_A_SRC}") center / 100% 100% no-repeat !important;
+        background: #04152e !important;
       }
       #shWayOutletView .shwo-area-a-svg-frame {
         position: absolute;
