@@ -61,9 +61,9 @@
     areaBadgeA: "./A Area.png",
     wayBadges: {
       O1: "./O1%20area.png",
-      O2: "./O2 area.jpg",
-      O3: "./O3 area.jpg",
-      O4: "./O4 area.jpg",
+      O2: "./O2%20area.png",
+      O3: "./O3%20area.png",
+      O4: "./O4%20area.png",
       A1: "./A1 area.jpg",
       A2: "./A2 area.jpg",
       A3: "./A3 area.jpg",
@@ -212,26 +212,17 @@
 
   function renderWayHeaderBadgeHtml(wayName) {
     const code = String(wayName || "").trim().toUpperCase();
+    const isO = code.startsWith("O");
     const src = ASSETS_3D.wayBadges[code] || "";
     const fallbackText = `${wayName} AREAS`;
     if (!src) {
       return `<h2 class="shwo-title">${esc(fallbackText)}</h2>`;
     }
     return `
-      <span class="shwo-hdr-way-badge-wrap">
+      <span class="shwo-hdr-way-badge-wrap ${isO ? "is-way-o" : "is-way-a"}">
         <img src="${esc(src)}" alt="${esc(fallbackText)}" class="shwo-hdr-way-badge-img" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
         <h2 class="shwo-title" style="display:none;">${esc(fallbackText)}</h2>
       </span>`;
-  }
-
-  function renderWayBannerHtml(wayName) {
-    const code = String(wayName || "").trim().toUpperCase();
-    if (code !== "O1") return "";
-    const src = ASSETS_3D.wayBadges.O1;
-    return `
-      <div class="shwo-way-list-banner is-way-list-o" style="margin-bottom:10px;" aria-label="O1 Areas Banner">
-        <img src="${esc(src)}" alt="O1 AREAS" class="shwo-way-list-img" onerror="this.parentElement.style.display='none';">
-      </div>`;
   }
 
   function renderArea3dImgHtml(areaCode) {
@@ -889,7 +880,23 @@
       }
       #shWayOutletView .shwo-nowrap { white-space: nowrap !important; }
 
-      /* Ways 3D Neon Header & Shell (Tighter top stack + shops moved up) */
+      /* 3D Gold Embossed Subtitle for O Area */
+      #shWayOutletView .shwo-gold-3d-sub {
+        display: inline-block;
+        margin-top: 2px;
+        font-size: 11.5px;
+        font-weight: 900;
+        letter-spacing: 0.6px;
+        background: linear-gradient(180deg, #fffbeb 0%, #fde047 36%, #eab308 72%, #a16207 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        filter:
+          drop-shadow(0 1px 0 rgba(120, 53, 15, 0.95))
+          drop-shadow(0 2px 6px rgba(250, 204, 21, 0.45));
+      }
+
+      /* Ways 3D Neon Header & Shell */
       #shWayOutletView .shwo-ways-shell {
         position: relative;
         display: flex;
@@ -915,7 +922,6 @@
         padding-bottom: 14px;
       }
 
-      /* Shared Chamfered Outer Frame for both O AREA & A AREA */
       #shWayOutletView .shwo-ways-header {
         position: relative !important;
         display: grid !important;
@@ -974,7 +980,6 @@
         min-width: 0;
       }
 
-      /* Invisible/Seamless Back Hit-Area aligned over A & O hex buttons */
       #shWayOutletView .shwo-ways-header.is-area-a .shwo-back-btn,
       #shWayOutletView .shwo-ways-header.is-area-o .shwo-back-btn {
         width: 62px !important;
@@ -1014,30 +1019,36 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        height: 36px;
-        max-width: 205px;
+        height: 40px;
+        max-width: 220px;
         overflow: hidden;
-        border-radius: 10px;
+        border-radius: 11px;
         margin: 0 auto;
-        padding: 0 6px;
-        border: 1.5px solid rgba(192, 132, 252, 0.85);
-        box-shadow: 0 0 16px rgba(168, 85, 247, 0.45);
+        padding: 2px 7px;
+        border: 1.5px dashed rgba(250, 204, 21, 0.92);
+        outline: 1.5px solid rgba(245, 158, 11, 0.72);
+        outline-offset: -4px;
+        background: rgba(24, 16, 4, 0.55);
+        box-shadow: 0 0 16px rgba(250, 204, 21, 0.42), inset 0 0 8px rgba(250, 204, 21, 0.18);
       }
-      #shWayOutletView .shwo-hdr-badge-wrap.is-o {
-        border-color: rgba(250, 204, 21, 0.88);
-        box-shadow: 0 0 16px rgba(250, 204, 21, 0.45);
+      #shWayOutletView .shwo-hdr-badge-wrap.is-a,
+      #shWayOutletView .shwo-hdr-way-badge-wrap.is-way-a {
+        border-style: solid;
+        border-color: rgba(192, 132, 252, 0.85);
+        outline: none;
+        background: transparent;
+        box-shadow: 0 0 16px rgba(168, 85, 247, 0.45);
       }
       #shWayOutletView .shwo-hdr-badge-img,
       #shWayOutletView .shwo-hdr-way-badge-img {
         height: 100%;
         width: auto;
         max-width: 100%;
-        object-fit: cover;
+        object-fit: contain;
         mix-blend-mode: screen;
         display: block;
       }
 
-      /* Fixed Top Banner Frame (O & A) — no inner clip/frame */
       #shWayOutletView .shwo-ways-banner-frame {
         padding: 0 !important;
         border-radius: 18px !important;
@@ -1047,7 +1058,6 @@
         overflow: visible !important;
       }
 
-      /* Scrollable List Frame (O1–O4 / A1–A4) — shifted slightly up */
       #shWayOutletView .shwo-ways-panel {
         position: relative;
         margin-top: 2px !important;
@@ -1059,7 +1069,6 @@
         border: 1.5px solid rgba(56, 189, 248, 0.65) !important;
       }
 
-      /* Way List Banner (default fallback) */
       #shWayOutletView .shwo-way-list-banner {
         display: flex;
         align-items: center;
@@ -1074,7 +1083,6 @@
         box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(186, 230, 253, 0.35);
       }
 
-      /* Single-layer Edge-to-Edge Banner for O way list.png & A way list.jpg (No clip-path, no SVG border) */
       #shWayOutletView .shwo-way-list-banner.is-way-list-o,
       #shWayOutletView .shwo-way-list-banner.is-way-list-a {
         position: relative !important;
@@ -1275,7 +1283,6 @@
         font-weight: 900;
       }
 
-      /* NEW STANDARDIZED WAY CARD LAYOUT */
       #shWayOutletView .shwo-route-card-3d {
         display: grid !important;
         grid-template-columns: 92px minmax(0, 1fr) 40px !important;
@@ -1370,7 +1377,6 @@
 
       #shWayOutletView .shwo-total-money { color: #38bdf8 !important; font-weight: 900; }
 
-      /* Outlet Toolbar */
       #shWayOutletView .shwo-outlet-toolbar {
         display: flex !important;
         flex-wrap: nowrap !important;
@@ -1947,6 +1953,7 @@
     const locations = ensureWayLocations(way);
     const waySummary = summarizeWay(way);
     const wayMoneyTotal = getWayMoneyTotal(way);
+    const isOArea = String(NS.state.currentArea || "").toUpperCase() === "O";
     const root = getRoot();
     if (!root) return;
     root.innerHTML = `
@@ -1955,12 +1962,11 @@
           <div class="shwo-header-leading"><button class="shwo-back-btn" type="button" data-action="back">←</button></div>
           <div class="shwo-brand">
             ${renderWayHeaderBadgeHtml(way.name)}
-            <p class="shwo-subtitle">${esc(NS.state.currentArea)} Area · နေရာ/မြို့ ခွဲများ</p>
+            <p class="shwo-subtitle ${isOArea ? "shwo-gold-3d-sub" : ""}">${esc(NS.state.currentArea)} Area · Area List</p>
           </div>
           <div class="shwo-mark">♛</div>
         </header>
         <div class="shwo-scroll-area">
-          ${renderWayBannerHtml(way.name)}
           <section class="shwo-panel">
             <div class="shwo-panel-fixed-head">
               <div class="shwo-section-head">
