@@ -889,6 +889,23 @@
         background-repeat: no-repeat !important;
       }
 
+      #shWayOutletView .shwo-header.shwo-locations-header {
+        background:
+          linear-gradient(135deg, rgba(6, 22, 48, 0.62) 0%, rgba(4, 14, 32, 0.72) 100%),
+          url("${CSS_BG_SRC}") center / cover no-repeat !important;
+        backdrop-filter: blur(6px);
+        border: 1.5px solid rgba(56, 189, 248, 0.78) !important;
+        border-bottom: 3.5px solid rgba(14, 165, 233, 0.95) !important;
+      }
+      #shWayOutletView .shwo-header.shwo-locations-header .shwo-subtitle {
+        position: relative;
+        z-index: 2;
+        display: inline-block;
+        padding: 1px 8px;
+        border-radius: 999px;
+        background: rgba(2, 10, 24, 0.62);
+      }
+
       #shWayOutletView .shwo-inline-icon {
         display: inline-grid;
         place-items: center;
@@ -2109,7 +2126,7 @@
     if (!root) return;
     root.innerHTML = `
       <div class="shwo-shell">
-        <header class="shwo-header">
+        <header class="shwo-header shwo-locations-header">
           <div class="shwo-header-leading"><button class="shwo-back-btn" type="button" data-action="back">←</button></div>
           <div class="shwo-brand">
             ${renderWayHeaderBadgeHtml(way.name)}
