@@ -125,31 +125,6 @@
       </svg>`;
   }
 
-  /* ဘောင်အပြင်ကနေ ချိန်အုပ်တဲ့ O Way List / A Way List SVG Frame */
-  function renderWayListContouredFrameHtml(areaCode) {
-    const isO = String(areaCode || "").toUpperCase() === "O";
-    const strokeOuter = isO ? "rgba(56, 189, 248, 0.92)" : "rgba(192, 132, 252, 0.92)";
-    const strokeInner = isO ? "rgba(250, 204, 21, 0.78)" : "rgba(56, 189, 248, 0.82)";
-    return `
-      <svg class="shwo-way-frame-svg" viewBox="0 0 1000 220" preserveAspectRatio="none" aria-hidden="true">
-        <polygon
-          points="26,5 974,5 995,38 995,182 974,215 26,215 5,182 5,38"
-          fill="none"
-          stroke="${strokeOuter}"
-          stroke-width="5"
-          stroke-linejoin="round"
-        />
-        <polygon
-          points="36,15 964,15 983,44 983,176 964,205 36,205 17,176 17,44"
-          fill="none"
-          stroke="${strokeInner}"
-          stroke-width="2.2"
-          stroke-linejoin="round"
-          opacity="0.72"
-        />
-      </svg>`;
-  }
-
   function renderIconBadgeHtml(kind, extraClass = "") {
     const k = String(kind || "").toLowerCase();
     if (k === "pg") {
@@ -904,7 +879,7 @@
       }
       #shWayOutletView .shwo-nowrap { white-space: nowrap !important; }
 
-      /* Ways 3D Neon Header & Shell (Split Fixed Top Frame + Scrollable List Frame) */
+      /* Ways 3D Neon Header & Shell (Tighter top stack + shops moved up) */
       #shWayOutletView .shwo-ways-shell {
         position: relative;
         display: flex;
@@ -919,13 +894,14 @@
       #shWayOutletView .shwo-ways-fixed-top {
         flex: 0 0 auto;
         z-index: 25;
-        padding: 0 0 8px;
+        padding: 0 0 2px !important;
       }
       #shWayOutletView .shwo-ways-scroll-area {
         flex: 1 1 auto;
         min-height: 0;
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
+        padding-top: 0 !important;
         padding-bottom: 14px;
       }
 
@@ -939,7 +915,7 @@
         height: 104px !important;
         min-height: 104px !important;
         padding: 0 8px !important;
-        margin-bottom: 8px !important;
+        margin-bottom: 5px !important;
         overflow: hidden !important;
         border: 1.5px solid rgba(56, 189, 248, 0.88) !important;
         border-bottom: 4px solid rgba(14, 165, 233, 0.98) !important;
@@ -1022,7 +998,7 @@
         pointer-events: none;
       }
 
-      /* Header Badge Styling with mix-blend-mode & overflow clip */
+      /* Header Badge Styling */
       #shWayOutletView .shwo-hdr-badge-wrap,
       #shWayOutletView .shwo-hdr-way-badge-wrap {
         display: inline-flex;
@@ -1051,19 +1027,21 @@
         display: block;
       }
 
-      /* Fixed Top Banner Frame (O & A) — clean edge-to-edge frame without dark cover */
+      /* Fixed Top Banner Frame (O & A) — no inner clip/frame */
       #shWayOutletView .shwo-ways-banner-frame {
         padding: 0 !important;
-        border-radius: 16px !important;
+        border-radius: 18px !important;
         background: transparent !important;
         border: none !important;
         box-shadow: none !important;
         overflow: visible !important;
       }
 
-      /* Scrollable List Frame (O1–O4 / A1–A4) */
+      /* Scrollable List Frame (O1–O4 / A1–A4) — shifted slightly up */
       #shWayOutletView .shwo-ways-panel {
         position: relative;
+        margin-top: 2px !important;
+        padding: 8px 9px 10px !important;
         overflow: visible !important;
         background:
           radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.16), transparent 62%),
@@ -1078,7 +1056,7 @@
         justify-content: space-between;
         gap: 10px;
         padding: 10px 13px;
-        margin-bottom: 8px;
+        margin-bottom: 6px;
         border-radius: 16px;
         background: linear-gradient(160deg, rgba(14, 52, 96, 0.96) 0%, rgba(5, 19, 42, 0.99) 100%);
         border: 1.5px solid rgba(56, 189, 248, 0.78);
@@ -1086,7 +1064,7 @@
         box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(186, 230, 253, 0.35);
       }
 
-      /* Seamless Edge-to-Edge Banner for O way list.png & A way list.png (No dark overlay / No zoom) */
+      /* Single-layer Edge-to-Edge Banner for O way list.png & A way list.jpg (No clip-path, no SVG border) */
       #shWayOutletView .shwo-way-list-banner.is-way-list-o,
       #shWayOutletView .shwo-way-list-banner.is-way-list-a {
         position: relative !important;
@@ -1095,21 +1073,15 @@
         min-height: 104px !important;
         padding: 0 !important;
         margin-bottom: 0 !important;
-        border: none !important;
-        border-radius: 16px !important;
+        border: 1.5px solid rgba(56, 189, 248, 0.88) !important;
+        border-bottom: 4px solid rgba(14, 165, 233, 0.98) !important;
+        border-radius: 18px !important;
         background: transparent !important;
         overflow: hidden !important;
-        clip-path: polygon(
-          2.6% 2.2%,
-          97.4% 2.2%,
-          99.5% 17.2%,
-          99.5% 82.8%,
-          97.4% 97.8%,
-          2.6% 97.8%,
-          0.5% 82.8%,
-          0.5% 17.2%
-        );
-        box-shadow: none !important;
+        clip-path: none !important;
+        box-shadow:
+          0 10px 22px rgba(0, 0, 0, 0.72),
+          0 0 16px rgba(56, 189, 248, 0.28) !important;
       }
       #shWayOutletView .shwo-way-list-banner.is-way-list-o::after,
       #shWayOutletView .shwo-way-list-banner.is-way-list-a::after {
@@ -1123,14 +1095,6 @@
         object-fit: cover;
         object-position: center;
         filter: none;
-      }
-      #shWayOutletView .shwo-way-frame-svg {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        pointer-events: none;
-        z-index: 4;
       }
 
       #shWayOutletView .shwo-way-list-left {
@@ -1151,7 +1115,7 @@
         white-space: nowrap;
       }
       #shWayOutletView .shwo-way-totals-box {
-        margin-top: 12px !important;
+        margin-top: 10px !important;
         padding: 9px 12px !important;
         border-radius: 16px !important;
         border: 1.5px solid rgba(250, 204, 21, 0.82) !important;
@@ -1182,8 +1146,8 @@
       #shWayOutletView .shwo-way-grid {
         display: grid !important;
         grid-template-columns: 1fr !important;
-        gap: 12px !important;
-        padding-top: 4px !important;
+        gap: 9px !important;
+        padding-top: 0 !important;
       }
 
       #shWayOutletView .shwo-home-panel {
@@ -1307,8 +1271,8 @@
         grid-template-columns: 92px minmax(0, 1fr) 40px !important;
         align-items: center !important;
         gap: 12px !important;
-        padding: 12px 14px !important;
-        min-height: 114px !important;
+        padding: 10px 14px !important;
+        min-height: 106px !important;
         text-align: left !important;
         overflow: hidden !important;
         border-radius: 18px !important;
@@ -1702,7 +1666,7 @@
       .shwo-neon-scope-item.is-selected { color: #7dd3fc; background: linear-gradient(90deg, rgba(14, 165, 233, 0.28), rgba(56, 189, 248, 0.10)); border-color: rgba(56, 189, 248, 0.65); font-weight: 850; }
       .shwo-scope-radio { font-size: 12px; color: #38bdf8; }
 
-      #shWayOutletView .shwo-stock-box { margin-top: 4px; padding: 13px; border-radius: 15px; border: 1px solid rgba(56, 189, 248, 0.48); border-bottom: 3.5px solid rgba(14, 165, 233, 0.75); background: linear-gradient(160deg, rgba(11, 34, 62, 0.96) 0%, rgba(5, 16, 33, 0.99) 100%); }
+      #shWayOutletView .shwo-stock-box { margin-top: 4px; padding: 13px; border-radius: 15px; border: 1px solid rgba(56, 189, 248, 0.48); border-bottom: 3.5px solid rgba(14, 165, 233, 0.75); background: linear-gradient(160deg, rgba(11, 34, 62, 0.96) 0%, rgba(5, 15, 33, 0.99) 100%); }
       #shWayOutletView .shwo-stock-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 11px; }
       #shWayOutletView .shwo-stock-title { margin: 0; font-size: 14.5px; font-weight: 900; letter-spacing: 0.4px; color: #7dd3fc; }
       #shWayOutletView .shwo-stock-sub { font-size: 12px; color: #cbd5e1; margin-top: 3px; line-height: 1.35; }
@@ -1911,12 +1875,10 @@
             ${isAreaO ? `
               <div class="shwo-way-list-banner is-way-list-o" aria-label="O Way List">
                 <img src="${esc(WAY_LIST_O_SRC)}" alt="O Way List" class="shwo-way-list-img">
-                ${renderWayListContouredFrameHtml("O")}
               </div>
             ` : isAreaA ? `
               <div class="shwo-way-list-banner is-way-list-a" aria-label="A Way List">
                 <img src="${esc(WAY_LIST_A_SRC)}" alt="A Way List" class="shwo-way-list-img">
-                ${renderWayListContouredFrameHtml("A")}
               </div>
             ` : `
               <div class="shwo-way-list-banner">
