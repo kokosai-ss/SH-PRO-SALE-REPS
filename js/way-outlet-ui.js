@@ -42,6 +42,7 @@
   const LOGO_SRC = "./Logo.png";
   const BG_SRC = "./background.jpg";
   const HEADER_A_SRC = "./Header%20a.png";
+  const HEADER_O_SRC = "./Header%20O.png";
   const OUTLET_SNAPSHOTS_KEY = STORAGE_KEY + "_outlet_snapshots_v1";
 
   const ASSETS_3D = {
@@ -50,6 +51,7 @@
     pinO: "./img3o.png",
     pinA: "./img4a.png",
     headerA: HEADER_A_SRC,
+    headerO: HEADER_O_SRC,
     selectAreaPin: "./select Area.png",
     areaBadgeO: "./O Area.png",
     areaBadgeA: "./A Area.png",
@@ -65,18 +67,23 @@
     }
   };
 
-  function renderAreaAContouredFrameHtml() {
+  function renderAreaContouredFrameHtml(areaCode) {
+    const isO = String(areaCode || "").toUpperCase() === "O";
+    const prefix = isO ? "shwoAreaO" : "shwoAreaA";
+    const stopMid = isO ? "#facc15" : "#e0f2fe";
+    const stopSide = isO ? "#f59e0b" : "#c084fc";
+    const strokeBase = isO ? "rgba(250, 204, 21, 0.34)" : "rgba(56, 189, 248, 0.34)";
     return `
-      <svg class="shwo-area-a-svg-frame" viewBox="0 0 1000 260" preserveAspectRatio="none" aria-hidden="true">
+      <svg class="shwo-area-svg-frame" viewBox="0 0 1000 260" preserveAspectRatio="none" aria-hidden="true">
         <defs>
-          <linearGradient id="shwoAreaACyanSweep" x1="0%" y1="0%" x2="100%" y2="0%">
+          <linearGradient id="${prefix}Sweep" x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stop-color="#0284c7" stop-opacity="0"/>
             <stop offset="28%" stop-color="#38bdf8" stop-opacity="0.92"/>
-            <stop offset="50%" stop-color="#e0f2fe" stop-opacity="1"/>
-            <stop offset="72%" stop-color="#c084fc" stop-opacity="0.92"/>
+            <stop offset="50%" stop-color="${stopMid}" stop-opacity="1"/>
+            <stop offset="72%" stop-color="${stopSide}" stop-opacity="0.92"/>
             <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
           </linearGradient>
-          <filter id="shwoAreaAGlow" x="-12%" y="-18%" width="124%" height="136%">
+          <filter id="${prefix}Glow" x="-12%" y="-18%" width="124%" height="136%">
             <feGaussianBlur stdDeviation="4.5" result="blur"/>
             <feMerge>
               <feMergeNode in="blur"/>
@@ -85,7 +92,7 @@
           </filter>
         </defs>
         <rect
-          class="shwo-area-a-border-base"
+          class="shwo-area-border-base"
           x="6"
           y="6"
           width="988"
@@ -93,11 +100,11 @@
           rx="42"
           ry="42"
           fill="none"
-          stroke="rgba(56, 189, 248, 0.34)"
+          stroke="${strokeBase}"
           stroke-width="3"
         />
         <rect
-          class="shwo-area-a-border-sweep"
+          class="shwo-area-border-sweep"
           x="6"
           y="6"
           width="988"
@@ -105,10 +112,10 @@
           rx="42"
           ry="42"
           fill="none"
-          stroke="url(#shwoAreaACyanSweep)"
+          stroke="url(#${prefix}Sweep)"
           stroke-width="7.5"
           stroke-linecap="round"
-          filter="url(#shwoAreaAGlow)"
+          filter="url(#${prefix}Glow)"
           pathLength="1000"
         />
       </svg>`;
@@ -869,10 +876,6 @@
         0% { stroke-dashoffset: 1000; }
         100% { stroke-dashoffset: 0; }
       }
-      @keyframes shwoHexPulse {
-        0%, 100% { filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.72)); }
-        50% { filter: drop-shadow(0 0 15px rgba(125, 211, 252, 0.98)); }
-      }
 
       #shWayOutletView .shwo-inline-icon {
         display: inline-grid;
@@ -903,20 +906,6 @@
         min-height: 104px !important;
         padding: 0 8px !important;
         overflow: hidden !important;
-        border: 1.5px solid rgba(56, 189, 248, 0.85) !important;
-        border-bottom: 4px solid rgba(14, 165, 233, 0.96) !important;
-        border-radius: 18px !important;
-        background:
-          linear-gradient(180deg, rgba(8, 36, 76, 0.56) 0%, rgba(4, 16, 38, 0.84) 100%),
-          url("${BG_SRC}") center 22% / cover no-repeat !important;
-        box-shadow:
-          0 12px 26px rgba(0, 0, 0, 0.76),
-          0 0 24px rgba(56, 189, 248, 0.34),
-          inset 0 0 16px rgba(56, 189, 248, 0.22) !important;
-      }
-      /* A AREA: full-bleed PNG inside the 4px-bottom rounded frame, no dark overlay */
-      #shWayOutletView .shwo-ways-header.is-area-a {
-        background: url("${HEADER_A_SRC}") center / 100% 100% no-repeat !important;
         border: 1.5px solid rgba(56, 189, 248, 0.88) !important;
         border-bottom: 4px solid rgba(14, 165, 233, 0.98) !important;
         border-radius: 18px !important;
@@ -924,7 +913,14 @@
           0 12px 26px rgba(0, 0, 0, 0.78),
           0 0 20px rgba(56, 189, 248, 0.34) !important;
       }
-      #shWayOutletView .shwo-area-a-svg-frame {
+      /* A AREA & O AREA: full-bleed PNG inside the 4px-bottom rounded frame, no dark overlay */
+      #shWayOutletView .shwo-ways-header.is-area-a {
+        background: url("${HEADER_A_SRC}") center / 100% 100% no-repeat !important;
+      }
+      #shWayOutletView .shwo-ways-header.is-area-o {
+        background: url("${HEADER_O_SRC}") center / 100% 100% no-repeat !important;
+      }
+      #shWayOutletView .shwo-area-svg-frame {
         display: none;
         position: absolute;
         inset: 0;
@@ -933,10 +929,11 @@
         pointer-events: none;
         z-index: 6;
       }
-      #shWayOutletView .shwo-ways-header.is-area-a .shwo-area-a-svg-frame {
+      #shWayOutletView .shwo-ways-header.is-area-a .shwo-area-svg-frame,
+      #shWayOutletView .shwo-ways-header.is-area-o .shwo-area-svg-frame {
         display: block;
       }
-      #shWayOutletView .shwo-area-a-border-sweep {
+      #shWayOutletView .shwo-area-border-sweep {
         stroke-dasharray: 220 780;
         animation: shwoFrameBeamLoop 3.2s linear infinite;
       }
@@ -957,8 +954,9 @@
         min-width: 0;
       }
 
-      /* Invisible/Seamless Back Hit-Area aligned over A Area hex button */
-      #shWayOutletView .shwo-ways-header.is-area-a .shwo-back-btn {
+      /* Invisible/Seamless Back Hit-Area aligned over A & O hex buttons */
+      #shWayOutletView .shwo-ways-header.is-area-a .shwo-back-btn,
+      #shWayOutletView .shwo-ways-header.is-area-o .shwo-back-btn {
         width: 62px !important;
         height: 76px !important;
         flex: 0 0 62px !important;
@@ -973,76 +971,21 @@
         animation: none !important;
         cursor: pointer;
       }
-      #shWayOutletView .shwo-ways-header.is-area-a .shwo-hex-arrow {
+      #shWayOutletView .shwo-ways-header.is-area-a .shwo-hex-arrow,
+      #shWayOutletView .shwo-ways-header.is-area-o .shwo-hex-arrow {
         display: none;
       }
-      #shWayOutletView .shwo-ways-header.is-area-a .shwo-back-btn:active {
+      #shWayOutletView .shwo-ways-header.is-area-a .shwo-back-btn:active,
+      #shWayOutletView .shwo-ways-header.is-area-o .shwo-back-btn:active {
         transform: scale(0.94) !important;
         background: rgba(56, 189, 248, 0.14) !important;
       }
       #shWayOutletView .shwo-ways-header.is-area-a .shwo-ways-brand-stack,
-      #shWayOutletView .shwo-ways-header.is-area-a .shwo-header-trailing {
+      #shWayOutletView .shwo-ways-header.is-area-a .shwo-header-trailing,
+      #shWayOutletView .shwo-ways-header.is-area-o .shwo-ways-brand-stack,
+      #shWayOutletView .shwo-ways-header.is-area-o .shwo-header-trailing {
         opacity: 0;
         pointer-events: none;
-      }
-
-      /* O Area buttons keep their hex/bulb styling */
-      #shWayOutletView .shwo-ways-header.is-area-o .shwo-back-btn,
-      #shWayOutletView .shwo-ways-header.is-area-o .shwo-ways-bulb-frame {
-        width: 50px !important;
-        height: 48px !important;
-        flex: 0 0 50px !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        border: none !important;
-        border-radius: 0 !important;
-        display: grid !important;
-        place-items: center !important;
-        clip-path: polygon(24% 3%, 76% 3%, 98% 28%, 98% 72%, 76% 97%, 24% 97%, 2% 72%, 2% 28%) !important;
-        box-sizing: border-box !important;
-      }
-      #shWayOutletView .shwo-ways-header.is-area-o .shwo-back-btn {
-        color: #f0f9ff !important;
-        font-size: 21px !important;
-        font-weight: 900 !important;
-        background:
-          radial-gradient(circle at 50% 25%, rgba(186, 230, 253, 0.42), rgba(14, 165, 233, 0.78) 62%, rgba(3, 105, 161, 0.96) 100%) !important;
-        box-shadow:
-          inset 0 1.5px 0 rgba(224, 242, 254, 0.75),
-          inset 0 -3px 6px rgba(2, 62, 115, 0.85) !important;
-        text-shadow: 0 0 10px rgba(224, 242, 254, 0.95);
-        animation: shwoHexPulse 2.8s ease-in-out infinite;
-      }
-      #shWayOutletView .shwo-ways-brand-stack {
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: center !important;
-        justify-content: center !important;
-        gap: 4px !important;
-      }
-      #shWayOutletView .shwo-ways-sub-pill {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 2px 12px;
-        border-radius: 999px;
-        font-size: 11px;
-        font-weight: 800;
-        color: #e0f2fe;
-        background: rgba(5, 19, 42, 0.92);
-        border: 1.2px solid rgba(56, 189, 248, 0.82);
-        box-shadow: 0 0 12px rgba(56, 189, 248, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-        white-space: nowrap;
-      }
-      #shWayOutletView .shwo-ways-header.is-area-o .shwo-ways-bulb-frame {
-        pointer-events: none;
-        user-select: none;
-        background:
-          radial-gradient(circle at 50% 25%, rgba(254, 249, 195, 0.35), rgba(161, 98, 7, 0.82) 65%, rgba(56, 32, 4, 0.98) 100%) !important;
-        box-shadow:
-          inset 0 1.5px 0 rgba(254, 240, 138, 0.72),
-          inset 0 -3px 6px rgba(40, 20, 2, 0.88) !important;
-        filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.55));
       }
 
       /* Header Badge Styling with mix-blend-mode & overflow clip */
@@ -1061,8 +1004,8 @@
         box-shadow: 0 0 16px rgba(168, 85, 247, 0.45);
       }
       #shWayOutletView .shwo-hdr-badge-wrap.is-o {
-        border-color: rgba(56, 189, 248, 0.88);
-        box-shadow: 0 0 16px rgba(56, 189, 248, 0.45);
+        border-color: rgba(250, 204, 21, 0.88);
+        box-shadow: 0 0 16px rgba(250, 204, 21, 0.45);
       }
       #shWayOutletView .shwo-hdr-badge-img,
       #shWayOutletView .shwo-hdr-way-badge-img {
@@ -1854,13 +1797,16 @@
     const area = data.areas[areaCode];
     const areaSummary = summarizeArea(data, areaCode);
     const areaMoneyTotal = getAreaMoneyTotal(data, areaCode);
-    const isAreaA = String(areaCode || "").toUpperCase() === "A";
+    const codeUpper = String(areaCode || "").toUpperCase();
+    const isAreaA = codeUpper === "A";
+    const isAreaO = codeUpper === "O";
+    const areaClass = isAreaA ? "is-area-a" : (isAreaO ? "is-area-o" : "");
     const root = getRoot();
     if (!root) return;
     root.innerHTML = `
       <div class="shwo-shell shwo-ways-shell">
-        <header class="shwo-header shwo-ways-header ${isAreaA ? "is-area-a" : "is-area-o"}">
-          ${isAreaA ? renderAreaAContouredFrameHtml() : ""}
+        <header class="shwo-header shwo-ways-header ${areaClass}">
+          ${(isAreaA || isAreaO) ? renderAreaContouredFrameHtml(codeUpper) : ""}
           <div class="shwo-header-leading">
             <button class="shwo-back-btn shwo-neon-hex-btn is-back" type="button" data-action="back" aria-label="Back">
               <span class="shwo-hex-arrow" aria-hidden="true">←</span>
