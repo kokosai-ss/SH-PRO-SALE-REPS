@@ -43,6 +43,7 @@
   const BG_SRC = "./background.jpg";
   const HEADER_A_SRC = "./Header%20a.png";
   const HEADER_O_SRC = "./Header%20O.png";
+  const WAY_LIST_O_SRC = "./O%20way%20list.png";
   const OUTLET_SNAPSHOTS_KEY = STORAGE_KEY + "_outlet_snapshots_v1";
 
   const ASSETS_3D = {
@@ -52,6 +53,7 @@
     pinA: "./img4a.png",
     headerA: HEADER_A_SRC,
     headerO: HEADER_O_SRC,
+    wayListO: WAY_LIST_O_SRC,
     selectAreaPin: "./select Area.png",
     areaBadgeO: "./O Area.png",
     areaBadgeA: "./A Area.png",
@@ -186,18 +188,6 @@
           <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.85c.85.62 1.4 1.45 1.55 2.4h3.9c.15-.95.7-1.78 1.55-2.4A6 6 0 0 0 12 3Z" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </div>`;
-  }
-
-  function renderRobotBannerIconHtml() {
-    return `
-      <span class="shwo-robot-badge" aria-hidden="true">
-        <svg viewBox="0 0 28 24" width="24" height="20" fill="none">
-          <path d="M14 2v3M9 5h10a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4Z" stroke="#38bdf8" stroke-width="1.8" fill="rgba(14,165,233,0.18)"/>
-          <circle cx="10.5" cy="12.5" r="1.8" fill="#7dd3fc"/>
-          <circle cx="17.5" cy="12.5" r="1.8" fill="#7dd3fc"/>
-          <path d="M10.5 16.8h7" stroke="#bae6fd" stroke-width="1.8" stroke-linecap="round"/>
-        </svg>
-      </span>`;
   }
 
   function renderSelectArea3dPinHtml() {
@@ -1017,12 +1007,17 @@
         display: block;
       }
 
+      /* MUST stay overflow: visible so position: sticky works inside shwo-scroll-area */
       #shWayOutletView .shwo-ways-panel {
+        position: relative;
+        overflow: visible !important;
         background:
           radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.16), transparent 62%),
           linear-gradient(180deg, rgba(7, 25, 54, 0.86) 0%, rgba(3, 12, 28, 0.96) 100%) !important;
         border: 1.5px solid rgba(56, 189, 248, 0.65) !important;
       }
+
+      /* Way List Banner (default + sticky O Way List) */
       #shWayOutletView .shwo-way-list-banner {
         display: flex;
         align-items: center;
@@ -1036,22 +1031,58 @@
         border-bottom: 3.5px solid rgba(2, 132, 199, 0.95);
         box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(186, 230, 253, 0.35);
       }
+
+      /* O AREA: Full-bleed blended O way list.png + sticky + bottom caption */
+      #shWayOutletView .shwo-way-list-banner.is-way-list-o {
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 22 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-end !important;
+        align-items: stretch !important;
+        height: 112px !important;
+        min-height: 112px !important;
+        padding: 0 !important;
+        margin-bottom: 12px !important;
+        border-radius: 16px !important;
+        overflow: hidden !important;
+        border: 1.5px solid rgba(56, 189, 248, 0.86) !important;
+        border-bottom: 3.5px solid rgba(250, 204, 21, 0.88) !important;
+        background:
+          linear-gradient(180deg, rgba(4, 18, 42, 0.04) 0%, rgba(4, 18, 42, 0.10) 64%, rgba(3, 12, 28, 0.92) 100%),
+          url("${WAY_LIST_O_SRC}") center / 108% 108% no-repeat !important;
+        box-shadow:
+          0 12px 24px rgba(0, 0, 0, 0.78),
+          0 0 18px rgba(56, 189, 248, 0.30) !important;
+      }
+      #shWayOutletView .shwo-way-list-banner.is-way-list-o::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        border-radius: 16px;
+        box-shadow: inset 0 0 14px 4px rgba(4, 15, 34, 0.78);
+      }
+      #shWayOutletView .shwo-way-list-subline {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        padding: 5px 12px 7px;
+        text-align: center;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.4px;
+        color: #bae6fd;
+        text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+        background: linear-gradient(180deg, rgba(3, 12, 28, 0) 0%, rgba(3, 12, 28, 0.88) 45%, rgba(3, 12, 28, 0.96) 100%);
+      }
+
       #shWayOutletView .shwo-way-list-left {
         display: flex;
         align-items: center;
         gap: 10px;
         min-width: 0;
-      }
-      #shWayOutletView .shwo-robot-badge {
-        width: 40px;
-        height: 36px;
-        flex: 0 0 40px;
-        display: grid;
-        place-items: center;
-        border-radius: 11px;
-        background: rgba(8, 30, 60, 0.95);
-        border: 1.2px solid rgba(56, 189, 248, 0.65);
-        box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
       }
       #shWayOutletView .shwo-way-count-pill {
         padding: 5px 12px;
@@ -1822,16 +1853,21 @@
         </header>
         <div class="shwo-scroll-area">
           <section class="shwo-panel shwo-ways-panel">
-            <div class="shwo-way-list-banner">
-              <div class="shwo-way-list-left">
-                ${renderRobotBannerIconHtml()}
-                <div>
-                  <h3 class="shwo-section-title">${areaCode} Way List</h3>
-                  <div class="shwo-muted">အသုံးပြုမည့် Way ကို ရွေးပါ</div>
-                </div>
+            ${isAreaO ? `
+              <div class="shwo-way-list-banner is-way-list-o" aria-label="O Way List">
+                <span class="shwo-way-list-subline">O1 – O4 · 4 Routes</span>
               </div>
-              <span class="shwo-way-count-pill">4 Ways</span>
-            </div>
+            ` : `
+              <div class="shwo-way-list-banner">
+                <div class="shwo-way-list-left">
+                  <div>
+                    <h3 class="shwo-section-title">${areaCode} Way List</h3>
+                    <div class="shwo-muted">အသုံးပြုမည့် Way ကို ရွေးပါ</div>
+                  </div>
+                </div>
+                <span class="shwo-way-count-pill">4 Ways</span>
+              </div>
+            `}
             <div class="shwo-grid shwo-way-grid">
               ${area.ways.map((way, idx) => {
                 const ws = summarizeWay(way);
