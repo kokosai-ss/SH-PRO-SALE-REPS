@@ -1,4 +1,4 @@
-/* SH Sales Rep Pro — Way & Outlet UI, Position Reorder & Forms (v4.1 Neon 3D Way Edition) */
+/* SH Sales Rep Pro — Way & Outlet UI, Position Reorder & Forms (v4.2 Neon 3D Way Edition) */
 (function () {
   "use strict";
 
@@ -44,6 +44,7 @@
   const HEADER_A_SRC = "./Header%20a.png";
   const HEADER_O_SRC = "./Header%20O.png";
   const WAY_LIST_O_SRC = "./O%20way%20list.png";
+  const WAY_LIST_A_SRC = "./A%20way%20list.png";
   const OUTLET_SNAPSHOTS_KEY = STORAGE_KEY + "_outlet_snapshots_v1";
 
   const ASSETS_3D = {
@@ -54,6 +55,7 @@
     headerA: HEADER_A_SRC,
     headerO: HEADER_O_SRC,
     wayListO: WAY_LIST_O_SRC,
+    wayListA: WAY_LIST_A_SRC,
     selectAreaPin: "./select Area.png",
     areaBadgeO: "./O Area.png",
     areaBadgeA: "./A Area.png",
@@ -877,12 +879,29 @@
       }
       #shWayOutletView .shwo-nowrap { white-space: nowrap !important; }
 
-      /* Ways 3D Neon Header & Shell */
+      /* Ways 3D Neon Header & Shell (Split Fixed Top Frame + Scrollable List Frame) */
       #shWayOutletView .shwo-ways-shell {
         position: relative;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
         background:
           linear-gradient(180deg, rgba(6, 28, 62, 0.72) 0%, rgba(4, 15, 34, 0.94) 36%, rgba(3, 10, 24, 0.99) 100%),
           url("${BG_SRC}") center top / cover no-repeat !important;
+      }
+      #shWayOutletView .shwo-ways-fixed-top {
+        flex: 0 0 auto;
+        z-index: 25;
+        padding: 0 0 8px;
+      }
+      #shWayOutletView .shwo-ways-scroll-area {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 14px;
       }
 
       /* Shared Chamfered Outer Frame for both O AREA & A AREA */
@@ -895,6 +914,7 @@
         height: 104px !important;
         min-height: 104px !important;
         padding: 0 8px !important;
+        margin-bottom: 8px !important;
         overflow: hidden !important;
         border: 1.5px solid rgba(56, 189, 248, 0.88) !important;
         border-bottom: 4px solid rgba(14, 165, 233, 0.98) !important;
@@ -1007,7 +1027,19 @@
         display: block;
       }
 
-      /* MUST stay overflow: visible so position: sticky works inside shwo-scroll-area */
+      /* Fixed Top Banner Frame (O & A) — completely locked while bottom list scrolls */
+      #shWayOutletView .shwo-ways-banner-frame {
+        padding: 8px 8px 2px !important;
+        border-radius: 18px !important;
+        background:
+          radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.16), transparent 65%),
+          linear-gradient(180deg, rgba(7, 25, 54, 0.92) 0%, rgba(3, 12, 28, 0.98) 100%) !important;
+        border: 1.5px solid rgba(56, 189, 248, 0.72) !important;
+        border-bottom: 3.5px solid rgba(2, 132, 199, 0.92) !important;
+        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.72) !important;
+      }
+
+      /* Scrollable List Frame (O1–O4 / A1–A4) */
       #shWayOutletView .shwo-ways-panel {
         position: relative;
         overflow: visible !important;
@@ -1017,14 +1049,14 @@
         border: 1.5px solid rgba(56, 189, 248, 0.65) !important;
       }
 
-      /* Way List Banner (default + sticky O Way List) */
+      /* Way List Banner (default fallback) */
       #shWayOutletView .shwo-way-list-banner {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 10px;
         padding: 10px 13px;
-        margin-bottom: 12px;
+        margin-bottom: 8px;
         border-radius: 16px;
         background: linear-gradient(160deg, rgba(14, 52, 96, 0.96) 0%, rgba(5, 19, 42, 0.99) 100%);
         border: 1.5px solid rgba(56, 189, 248, 0.78);
@@ -1032,21 +1064,25 @@
         box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(186, 230, 253, 0.35);
       }
 
-      /* O AREA: Full-bleed blended O way list.png + 3-corner dark overlay + sticky */
-      #shWayOutletView .shwo-way-list-banner.is-way-list-o {
-        position: sticky !important;
-        top: 0 !important;
-        z-index: 22 !important;
+      /* Shared Fixed Banner Style for O way list.png & A way list.png */
+      #shWayOutletView .shwo-way-list-banner.is-way-list-o,
+      #shWayOutletView .shwo-way-list-banner.is-way-list-a {
+        position: relative !important;
         display: flex !important;
         flex-direction: column !important;
         justify-content: flex-end !important;
         align-items: stretch !important;
-        height: 108px !important;
-        min-height: 108px !important;
+        height: 104px !important;
+        min-height: 104px !important;
         padding: 0 !important;
-        margin-bottom: 12px !important;
-        border-radius: 16px !important;
+        margin-bottom: 6px !important;
+        border-radius: 15px !important;
         overflow: hidden !important;
+        box-shadow:
+          0 12px 24px rgba(0, 0, 0, 0.82),
+          0 0 18px rgba(56, 189, 248, 0.28) !important;
+      }
+      #shWayOutletView .shwo-way-list-banner.is-way-list-o {
         border: 1.5px solid rgba(56, 189, 248, 0.86) !important;
         border-bottom: 3.5px solid rgba(250, 204, 21, 0.88) !important;
         background:
@@ -1054,16 +1090,23 @@
           radial-gradient(circle at 100% 0%, rgba(2, 8, 20, 0.88) 0%, rgba(2, 8, 20, 0.25) 34%, transparent 56%),
           linear-gradient(180deg, rgba(2, 8, 20, 0.72) 0%, rgba(4, 18, 42, 0.04) 32%, rgba(4, 18, 42, 0.12) 60%, rgba(2, 8, 20, 0.96) 100%),
           url("${WAY_LIST_O_SRC}") center / 108% 108% no-repeat !important;
-        box-shadow:
-          0 12px 24px rgba(0, 0, 0, 0.82),
-          0 0 18px rgba(56, 189, 248, 0.28) !important;
       }
-      #shWayOutletView .shwo-way-list-banner.is-way-list-o::after {
+      #shWayOutletView .shwo-way-list-banner.is-way-list-a {
+        border: 1.5px solid rgba(192, 132, 252, 0.86) !important;
+        border-bottom: 3.5px solid rgba(56, 189, 248, 0.92) !important;
+        background:
+          radial-gradient(circle at 0% 0%, rgba(2, 8, 20, 0.88) 0%, rgba(2, 8, 20, 0.25) 34%, transparent 56%),
+          radial-gradient(circle at 100% 0%, rgba(2, 8, 20, 0.88) 0%, rgba(2, 8, 20, 0.25) 34%, transparent 56%),
+          linear-gradient(180deg, rgba(2, 8, 20, 0.72) 0%, rgba(4, 18, 42, 0.04) 32%, rgba(4, 18, 42, 0.12) 60%, rgba(2, 8, 20, 0.96) 100%),
+          url("${WAY_LIST_A_SRC}") center / 108% 108% no-repeat !important;
+      }
+      #shWayOutletView .shwo-way-list-banner.is-way-list-o::after,
+      #shWayOutletView .shwo-way-list-banner.is-way-list-a::after {
         content: "";
         position: absolute;
         inset: 0;
         pointer-events: none;
-        border-radius: 16px;
+        border-radius: 15px;
         background:
           linear-gradient(90deg, rgba(2, 8, 20, 0.78) 0%, transparent 14%, transparent 86%, rgba(2, 8, 20, 0.78) 100%),
           linear-gradient(180deg, rgba(2, 8, 20, 0.68) 0%, transparent 24%, transparent 64%, rgba(2, 8, 20, 0.94) 100%);
@@ -1073,7 +1116,7 @@
         position: relative;
         z-index: 2;
         width: 100%;
-        padding: 4px 12px 7px;
+        padding: 5px 12px 9px;
         text-align: center;
         font-size: 16px;
         font-weight: 950;
@@ -1088,6 +1131,16 @@
           0 4px 0 #422006,
           0 7px 14px rgba(0, 0, 0, 0.98),
           0 0 14px rgba(250, 204, 21, 0.45);
+      }
+      #shWayOutletView .shwo-way-list-subline.is-subline-a {
+        color: #e0f2fe;
+        text-shadow:
+          0 1px 0 #0284c7,
+          0 2px 0 #0369a1,
+          0 3px 0 #1e3a8a,
+          0 4px 0 #0f172a,
+          0 7px 14px rgba(0, 0, 0, 0.98),
+          0 0 14px rgba(56, 189, 248, 0.55);
       }
 
       #shWayOutletView .shwo-way-list-left {
@@ -1848,26 +1901,30 @@
     if (!root) return;
     root.innerHTML = `
       <div class="shwo-shell shwo-ways-shell">
-        <header class="shwo-header shwo-ways-header ${areaClass}">
-          ${(isAreaA || isAreaO) ? renderAreaContouredFrameHtml(codeUpper) : ""}
-          <div class="shwo-header-leading">
-            <button class="shwo-back-btn shwo-neon-hex-btn is-back" type="button" data-action="back" aria-label="Back">
-              <span class="shwo-hex-arrow" aria-hidden="true">←</span>
-            </button>
-          </div>
-          <div class="shwo-brand shwo-ways-brand-stack">
-            ${renderAreaHeaderBadgeHtml(areaCode)}
-            <span class="shwo-ways-sub-pill">${areaCode}1 မှ ${areaCode}4 အထိ Way များ</span>
-          </div>
-          <div class="shwo-header-trailing">
-            ${renderDecorativeBulbHtml()}
-          </div>
-        </header>
-        <div class="shwo-scroll-area">
-          <section class="shwo-panel shwo-ways-panel">
+        <div class="shwo-ways-fixed-top">
+          <header class="shwo-header shwo-ways-header ${areaClass}">
+            ${(isAreaA || isAreaO) ? renderAreaContouredFrameHtml(codeUpper) : ""}
+            <div class="shwo-header-leading">
+              <button class="shwo-back-btn shwo-neon-hex-btn is-back" type="button" data-action="back" aria-label="Back">
+                <span class="shwo-hex-arrow" aria-hidden="true">←</span>
+              </button>
+            </div>
+            <div class="shwo-brand shwo-ways-brand-stack">
+              ${renderAreaHeaderBadgeHtml(areaCode)}
+              <span class="shwo-ways-sub-pill">${areaCode}1 မှ ${areaCode}4 အထိ Way များ</span>
+            </div>
+            <div class="shwo-header-trailing">
+              ${renderDecorativeBulbHtml()}
+            </div>
+          </header>
+          <section class="shwo-panel shwo-ways-banner-frame">
             ${isAreaO ? `
               <div class="shwo-way-list-banner is-way-list-o" aria-label="O Way List">
                 <span class="shwo-way-list-subline">O PRIMARY ZONE</span>
+              </div>
+            ` : isAreaA ? `
+              <div class="shwo-way-list-banner is-way-list-a" aria-label="A Way List">
+                <span class="shwo-way-list-subline is-subline-a">A PRIMARY ZONE</span>
               </div>
             ` : `
               <div class="shwo-way-list-banner">
@@ -1880,6 +1937,10 @@
                 <span class="shwo-way-count-pill">4 Ways</span>
               </div>
             `}
+          </section>
+        </div>
+        <div class="shwo-scroll-area shwo-ways-scroll-area">
+          <section class="shwo-panel shwo-ways-panel">
             <div class="shwo-grid shwo-way-grid">
               ${area.ways.map((way, idx) => {
                 const ws = summarizeWay(way);
