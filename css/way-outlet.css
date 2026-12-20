@@ -20,8 +20,11 @@
   overflow: hidden;
   background-color: #040d1b;
   background-image:
-    radial-gradient(ellipse 80% 42% at 50% -8%, rgba(0, 185, 255, 0.14), transparent 70%),
-    linear-gradient(180deg, #07162c 0%, #040d1b 55%, #051224 100%);
+    linear-gradient(180deg, rgba(4, 13, 27, 0.45) 0%, rgba(4, 13, 27, 0.25) 55%, rgba(4, 13, 27, 0.65) 100%),
+    url("./css%20bg.jpg");
+  background-position: center top;
+  background-size: cover;
+  background-repeat: no-repeat;
   padding: 10px 12px 10px;
 }
 #shWayOutletView * { box-sizing: border-box; }
@@ -41,7 +44,8 @@
   flex: 0 0 auto;
   display:flex; align-items:center; justify-content:space-between; gap:10px;
   padding: 12px 14px; border:1px solid rgba(56, 189, 248, 0.45); border-radius:16px;
-  background:linear-gradient(135deg, rgba(14,42,72,.97), rgba(6,20,38,.99));
+  background:linear-gradient(135deg, rgba(14,42,72,.88), rgba(6,20,38,.92));
+  backdrop-filter: blur(8px);
   box-shadow:0 0 14px rgba(56, 189, 248, 0.16), 0 6px 18px rgba(0,0,0,.32); margin-bottom:10px;
 }
 #shWayOutletView .shwo-brand {
@@ -119,7 +123,8 @@
 
 #shWayOutletView .shwo-panel {
   padding:14px; border:1px solid rgba(56, 189, 248, 0.34); border-radius:16px;
-  background:linear-gradient(145deg, rgba(14,38,68,.95), rgba(6,19,38,.98));
+  background:linear-gradient(145deg, rgba(14,38,68,.72), rgba(6,19,38,.80));
+  backdrop-filter: blur(8px);
   box-shadow:0 0 12px rgba(56, 189, 248, 0.12), 0 6px 18px rgba(0,0,0,.28); margin-bottom:12px;
 }
 #shWayOutletView .shwo-section-head {
@@ -132,7 +137,8 @@
 #shWayOutletView .shwo-area {
   min-height:96px; display:flex;align-items:center;justify-content:space-between;gap:10px;
   padding:14px;border:1px solid rgba(56,189,248,.32);border-radius:15px;
-  background:linear-gradient(145deg,rgba(16,52,84,.94),rgba(8,26,46,.97));
+  background:linear-gradient(145deg,rgba(16,52,84,.76),rgba(8,26,46,.84));
+  backdrop-filter: blur(6px);
   color:var(--shwo-text);cursor:pointer;text-align:left;transition:.16s ease;
   box-shadow:0 4px 12px rgba(0,0,0,.22);
 }
@@ -145,7 +151,8 @@
 #shWayOutletView .shwo-way,#shWayOutletView .shwo-outlet {
   display:flex;align-items:center;gap:11px;width:100%;padding:12px 13px;
   border:1px solid rgba(56,189,248,.28);border-radius:14px;
-  background:linear-gradient(135deg,rgba(16,48,82,.94),rgba(7,23,44,.97));
+  background:linear-gradient(135deg,rgba(16,48,82,.76),rgba(7,23,44,.84));
+  backdrop-filter: blur(6px);
   color:var(--shwo-text);text-align:left;box-shadow:0 3px 10px rgba(0,0,0,.22);
   touch-action: pan-y;
 }
@@ -215,8 +222,11 @@
   padding: 12px;
   background-color: #040d1b;
   background-image:
-    radial-gradient(ellipse 80% 42% at 50% -8%, rgba(0, 185, 255, 0.16), transparent 70%),
-    linear-gradient(180deg, #07162c 0%, #040d1b 55%, #051224 100%);
+    linear-gradient(180deg, rgba(4, 13, 27, 0.55) 0%, rgba(4, 13, 27, 0.40) 55%, rgba(4, 13, 27, 0.72) 100%),
+    url("./css%20bg.jpg");
+  background-position: center top;
+  background-size: cover;
+  background-repeat: no-repeat;
 }
 
 #shWayOutletView .shwo-form { display:grid;gap:11px; }
@@ -231,7 +241,7 @@
 #shWayOutletView .shwo-form-actions { display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:3px; }
 #shWayOutletView .shwo-empty {
   padding:24px 14px;text-align:center;border:1px dashed rgba(56,189,248,.28);border-radius:14px;color:var(--shwo-muted);
-  font-size:13px;background:rgba(4,16,32,.35);
+  font-size:13px;background:rgba(4,16,32,.45);
 }
 #shWayOutletView .shwo-count {
   display:inline-flex;align-items:center;justify-content:center;min-width:25px;height:22px;padding:0 7px;
@@ -279,7 +289,8 @@
   position:relative;min-height:102px;display:flex;flex-direction:column;
   align-items:flex-start;justify-content:center;gap:6px;padding:14px 15px;
   border:1px solid rgba(56,189,248,.34);border-radius:15px;
-  background:linear-gradient(145deg,rgba(16,52,84,.94),rgba(8,25,46,.98));
+  background:linear-gradient(145deg,rgba(16,52,84,.76),rgba(8,25,46,.84));
+  backdrop-filter: blur(6px);
   color:var(--shwo-text);text-align:left;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.22);
 }
 #shWayOutletView .shwo-route-card:active { transform:scale(.98); }
@@ -300,7 +311,8 @@
 #shWayOutletView .shwo-location-card {
   display:flex;align-items:center;justify-content:space-between;gap:10px;
   width:100%;padding:12px 13px;border:1px solid rgba(56,189,248,.28);
-  border-radius:14px;background:linear-gradient(135deg,rgba(16,48,82,.94),rgba(7,23,44,.97));
+  border-radius:14px;background:linear-gradient(135deg,rgba(16,48,82,.76),rgba(7,23,44,.84));
+  backdrop-filter: blur(6px);
   color:var(--shwo-text);text-align:left;cursor:pointer;transition:.15s;
 }
 #shWayOutletView .shwo-location-card:active { transform:scale(.985); }
@@ -458,7 +470,8 @@
 #shWayOutletView .shwo-route-card,
 #shWayOutletView .shwo-location-card {
   position: relative;
-  background: linear-gradient(155deg, rgba(16, 48, 86, 0.96) 0%, rgba(6, 20, 42, 0.99) 100%) !important;
+  background: linear-gradient(155deg, rgba(16, 48, 86, 0.76) 0%, rgba(6, 20, 42, 0.84) 100%) !important;
+  backdrop-filter: blur(6px);
   border: 1px solid rgba(56, 189, 248, 0.55) !important;
   border-bottom: 3px solid rgba(14, 165, 233, 0.85) !important;
   box-shadow:
