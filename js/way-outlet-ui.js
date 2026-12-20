@@ -914,18 +914,15 @@
           0 0 24px rgba(56, 189, 248, 0.34),
           inset 0 0 16px rgba(56, 189, 248, 0.22) !important;
       }
-      /* A AREA: contained inside the same rounded 4px-bottom frame so background never bleeds out */
+      /* A AREA: full-bleed PNG inside the 4px-bottom rounded frame, no dark overlay */
       #shWayOutletView .shwo-ways-header.is-area-a {
-        background:
-          linear-gradient(180deg, rgba(3, 12, 28, 0.96) 0%, rgba(5, 19, 44, 0.98) 100%),
-          url("${HEADER_A_SRC}") center / 100% 100% no-repeat !important;
+        background: url("${HEADER_A_SRC}") center / 100% 100% no-repeat !important;
         border: 1.5px solid rgba(56, 189, 248, 0.88) !important;
         border-bottom: 4px solid rgba(14, 165, 233, 0.98) !important;
         border-radius: 18px !important;
         box-shadow:
           0 12px 26px rgba(0, 0, 0, 0.78),
-          0 0 20px rgba(56, 189, 248, 0.34),
-          inset 0 0 0 2px rgba(3, 12, 28, 0.92) !important;
+          0 0 20px rgba(56, 189, 248, 0.34) !important;
       }
       #shWayOutletView .shwo-area-a-svg-frame {
         display: none;
