@@ -64,19 +64,19 @@
       O2: "./O2%20area.png",
       O3: "./O3%20area.png",
       O4: "./O4%20area.png",
-      A1: "./A1 area.jpg",
-      A2: "./A2 area.jpg",
-      A3: "./A3 area.jpg",
-      A4: "./A4 area.jpg"
+      A1: "./A1%20area.png",
+      A2: "./A2%20area.png",
+      A3: "./A3%20area.png",
+      A4: "./A4%20area.png"
     }
   };
 
   function renderAreaContouredFrameHtml(areaCode) {
     const isO = String(areaCode || "").toUpperCase() === "O";
     const prefix = isO ? "shwoAreaO" : "shwoAreaA";
-    const stopMid = isO ? "#facc15" : "#e0f2fe";
+    const stopMid = isO ? "#facc15" : "#e9d5ff";
     const stopSide = isO ? "#f59e0b" : "#c084fc";
-    const strokeBase = isO ? "rgba(250, 204, 21, 0.34)" : "rgba(56, 189, 248, 0.34)";
+    const strokeBase = isO ? "rgba(250, 204, 21, 0.34)" : "rgba(192, 132, 252, 0.36)";
     return `
       <svg class="shwo-area-svg-frame" viewBox="0 0 1000 260" preserveAspectRatio="none" aria-hidden="true">
         <defs>
@@ -873,6 +873,10 @@
         0% { transform: rotate(0deg); }
         100% { transform: rotate(360deg); }
       }
+      @keyframes shwoPurpleBorderSpin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
 
       #shWayOutletView .shwo-inline-icon {
         display: inline-grid;
@@ -915,15 +919,35 @@
       #shWayOutletView .shwo-ways-fixed-top {
         flex: 0 0 auto;
         z-index: 25;
-        padding: 0 0 2px !important;
+        padding: 0 0 4px !important;
       }
-      #shWayOutletView .shwo-ways-scroll-area {
+      /* Combined Container: Sticky Way List + Scrollable Way Cards & Panel */
+      #shWayOutletView .shwo-ways-combined-wrap {
         flex: 1 1 auto;
         min-height: 0;
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
-        padding-top: 0 !important;
-        padding-bottom: 14px;
+        border-radius: 20px;
+        padding: 0 0 12px;
+        background:
+          radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.16), transparent 60%),
+          linear-gradient(180deg, rgba(7, 25, 54, 0.90) 0%, rgba(3, 12, 28, 0.98) 100%);
+        border: 1.5px solid rgba(56, 189, 248, 0.72);
+        border-bottom: 4px solid rgba(2, 132, 199, 0.92);
+        box-shadow:
+          0 14px 28px rgba(0, 0, 0, 0.72),
+          0 0 18px rgba(56, 189, 248, 0.22);
+      }
+      #shWayOutletView .shwo-ways-sticky-banner {
+        position: sticky;
+        top: 0;
+        z-index: 12;
+        padding: 8px 8px 6px;
+        background: linear-gradient(180deg, rgba(5, 19, 44, 0.98) 0%, rgba(5, 19, 44, 0.94) 85%, rgba(5, 19, 44, 0) 100%);
+        backdrop-filter: blur(8px);
+      }
+      #shWayOutletView .shwo-ways-scroll-area {
+        padding: 2px 8px 4px;
       }
 
       #shWayOutletView .shwo-ways-header {
@@ -1041,7 +1065,7 @@
         display: block;
       }
 
-      /* O Way Header Badge: exact border fit + animated light beam on the border */
+      /* O Way Header Badge: exact gold border fit + animated gold light beam */
       #shWayOutletView .shwo-hdr-way-badge-wrap.is-way-o {
         position: relative;
         display: inline-flex;
@@ -1097,27 +1121,59 @@
         display: block;
       }
 
-      /* A Way Header Badge: untouched original style */
+      /* A Way Header Badge: pre-configured PNG slot + animated purple light beam */
       #shWayOutletView .shwo-hdr-way-badge-wrap.is-way-a {
+        position: relative;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        height: 36px;
-        max-width: 196px;
-        overflow: hidden;
-        border-radius: 9px;
+        width: 224px;
+        max-width: 100%;
+        height: 54px;
         margin: 0 auto;
-        padding: 0;
-        border: none;
-        outline: none;
-        background: transparent;
+        padding: 2.5px;
+        border-radius: 14px;
+        overflow: hidden;
+        border: none !important;
+        outline: none !important;
+        background: transparent !important;
+        box-shadow: 0 0 16px rgba(168, 85, 247, 0.45);
+      }
+      #shWayOutletView .shwo-hdr-way-badge-wrap.is-way-a::before {
+        content: "";
+        position: absolute;
+        inset: -140% -40%;
+        background: conic-gradient(
+          from 0deg,
+          transparent 0deg,
+          transparent 260deg,
+          rgba(168, 85, 247, 0.30) 295deg,
+          #f3e8ff 325deg,
+          #c084fc 345deg,
+          transparent 360deg
+        );
+        animation: shwoPurpleBorderSpin 3.4s linear infinite;
+        z-index: 1;
+        pointer-events: none;
+      }
+      #shWayOutletView .shwo-hdr-way-badge-wrap.is-way-a::after {
+        content: "";
+        position: absolute;
+        inset: 2.5px;
+        border-radius: 11.5px;
+        background: #0b0718;
+        z-index: 2;
+        pointer-events: none;
       }
       #shWayOutletView .shwo-hdr-way-badge-wrap.is-way-a .shwo-hdr-way-badge-img {
+        position: relative;
+        z-index: 3;
+        width: 100%;
         height: 100%;
-        width: auto;
-        max-width: 100%;
-        object-fit: contain;
-        mix-blend-mode: screen;
+        border-radius: 11px;
+        object-fit: cover;
+        object-position: center;
+        mix-blend-mode: normal;
         display: block;
       }
 
@@ -1135,10 +1191,9 @@
         margin-top: 2px !important;
         padding: 8px 9px 10px !important;
         overflow: visible !important;
-        background:
-          radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.16), transparent 62%),
-          linear-gradient(180deg, rgba(7, 25, 54, 0.86) 0%, rgba(3, 12, 28, 0.96) 100%) !important;
-        border: 1.5px solid rgba(56, 189, 248, 0.65) !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
       }
 
       #shWayOutletView .shwo-way-list-banner {
@@ -1959,53 +2014,57 @@
               ${renderDecorativeBulbHtml()}
             </div>
           </header>
-          <section class="shwo-panel shwo-ways-banner-frame">
-            ${isAreaO ? `
-              <div class="shwo-way-list-banner is-way-list-o" aria-label="O Way List">
-                <img src="${esc(WAY_LIST_O_SRC)}" alt="O Way List" class="shwo-way-list-img">
-              </div>
-            ` : isAreaA ? `
-              <div class="shwo-way-list-banner is-way-list-a" aria-label="A Way List">
-                <img src="${esc(WAY_LIST_A_SRC)}" alt="A Way List" class="shwo-way-list-img">
-              </div>
-            ` : `
-              <div class="shwo-way-list-banner">
-                <div class="shwo-way-list-left">
-                  <div>
-                    <h3 class="shwo-section-title">${areaCode} Way List</h3>
-                    <div class="shwo-muted">အသုံးပြုမည့် Way ကို ရွေးပါ</div>
-                  </div>
-                </div>
-                <span class="shwo-way-count-pill">4 Ways</span>
-              </div>
-            `}
-          </section>
         </div>
-        <div class="shwo-scroll-area shwo-ways-scroll-area">
-          <section class="shwo-panel shwo-ways-panel">
-            <div class="shwo-grid shwo-way-grid">
-              ${area.ways.map((way, idx) => {
-                const ws = summarizeWay(way);
-                const wayMoney = getWayMoneyTotal(way);
-                return `
-                <button class="shwo-route-card shwo-route-card-3d" type="button" data-way="${esc(way.id)}">
-                  ${renderShop3dImgHtml(areaCode, idx)}
-                  <span class="shwo-route-card-info">
-                    <span class="shwo-route-code-title">${esc(way.name)}</span>
-                    <span class="shwo-route-subcount">${ws.locCount} Areas · ${ws.totalCount} Outlets</span>
-                    <span class="shwo-route-stat-line shwo-pg-yellow">${renderIconBadgeHtml("pg")}PG: ${ws.pg}</span>
-                    <span class="shwo-route-stat-line shwo-ruby-red">${renderIconBadgeHtml("ruby")}Ruby: ${ws.ruby}</span>
-                    <span class="shwo-route-stat-line shwo-total-money">${renderIconBadgeHtml("cash")}${esc(formatKs(wayMoney))}</span>
-                  </span>
-                  <span class="shwo-route-arrow-circle" aria-hidden="true">›</span>
-                </button>`;
-              }).join("")}
-            </div>
-            <div class="shwo-area-totals-box shwo-way-totals-box">
-              <span class="shwo-totals-text">${areaCode} Area · ${formatMoneySummaryHtml(areaSummary, areaMoneyTotal, true)}</span>
-              <button class="shwo-btn secondary shwo-way-reset-btn" type="button" data-reset-area-pgruby="${esc(areaCode)}">Reset PG/Ruby</button>
-            </div>
-          </section>
+        <div class="shwo-ways-combined-wrap">
+          <div class="shwo-ways-sticky-banner">
+            <section class="shwo-panel shwo-ways-banner-frame">
+              ${isAreaO ? `
+                <div class="shwo-way-list-banner is-way-list-o" aria-label="O Way List">
+                  <img src="${esc(WAY_LIST_O_SRC)}" alt="O Way List" class="shwo-way-list-img">
+                </div>
+              ` : isAreaA ? `
+                <div class="shwo-way-list-banner is-way-list-a" aria-label="A Way List">
+                  <img src="${esc(WAY_LIST_A_SRC)}" alt="A Way List" class="shwo-way-list-img">
+                </div>
+              ` : `
+                <div class="shwo-way-list-banner">
+                  <div class="shwo-way-list-left">
+                    <div>
+                      <h3 class="shwo-section-title">${areaCode} Way List</h3>
+                      <div class="shwo-muted">အသုံးပြုမည့် Way ကို ရွေးပါ</div>
+                    </div>
+                  </div>
+                  <span class="shwo-way-count-pill">4 Ways</span>
+                </div>
+              `}
+            </section>
+          </div>
+          <div class="shwo-scroll-area shwo-ways-scroll-area">
+            <section class="shwo-panel shwo-ways-panel">
+              <div class="shwo-grid shwo-way-grid">
+                ${area.ways.map((way, idx) => {
+                  const ws = summarizeWay(way);
+                  const wayMoney = getWayMoneyTotal(way);
+                  return `
+                  <button class="shwo-route-card shwo-route-card-3d" type="button" data-way="${esc(way.id)}">
+                    ${renderShop3dImgHtml(areaCode, idx)}
+                    <span class="shwo-route-card-info">
+                      <span class="shwo-route-code-title">${esc(way.name)}</span>
+                      <span class="shwo-route-subcount">${ws.locCount} Areas · ${ws.totalCount} Outlets</span>
+                      <span class="shwo-route-stat-line shwo-pg-yellow">${renderIconBadgeHtml("pg")}PG: ${ws.pg}</span>
+                      <span class="shwo-route-stat-line shwo-ruby-red">${renderIconBadgeHtml("ruby")}Ruby: ${ws.ruby}</span>
+                      <span class="shwo-route-stat-line shwo-total-money">${renderIconBadgeHtml("cash")}${esc(formatKs(wayMoney))}</span>
+                    </span>
+                    <span class="shwo-route-arrow-circle" aria-hidden="true">›</span>
+                  </button>`;
+                }).join("")}
+              </div>
+              <div class="shwo-area-totals-box shwo-way-totals-box">
+                <span class="shwo-totals-text">${areaCode} Area · ${formatMoneySummaryHtml(areaSummary, areaMoneyTotal, true)}</span>
+                <button class="shwo-btn secondary shwo-way-reset-btn" type="button" data-reset-area-pgruby="${esc(areaCode)}">Reset PG/Ruby</button>
+              </div>
+            </section>
+          </div>
         </div>
       </div>`;
     fitSingleLineTitles(root);
