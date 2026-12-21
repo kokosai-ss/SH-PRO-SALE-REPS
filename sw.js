@@ -2,6 +2,7 @@ const CACHE_NAME = 'sh-sale-rep-offline-v64';
 const BASE_URL = new URL('./', self.location.href);
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const HOME_URL = BASE_URL.href;
+
 const APP_FILES = [
   HOME_URL,
   INDEX_URL,
@@ -36,34 +37,41 @@ const APP_FILES = [
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(async cache => {
-      await Promise.all(APP_FILES.map(async url => {
-        try {
-          const response = await fetch(url, { cache: 'reload' });
-          if (response.ok) await cache.put(url, response);
-        } catch (error) {
-          console.log('Cache skipped:', url);
-        }
-      }));
-    }).then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await Promise.all(APP_FILES.map(async url => {
+      try {
+        const response = await fetch(url, { cache: 'reload' });
+        if (response.ok) await cache.put(url, response);
+      } catch (_) {}
+    }));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys().then(keys => Promise.all(
-      keys.filter(key => key.startsWith('sh-sale-rep-') && key !== CACHE_NAME)
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(
+      keys
+        .filter(key => key.startsWith('sh-sale-rep-') && key !== CACHE_NAME)
         .map(key => caches.delete(key))
-    )).then(() => self.clients.claim())
-  );
+    );
+    await self.clients.claim();
+  })());
 });
 
 async function fetchWithTimeout(request, timeoutMs = 3000) {
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
   try {
-    return await fetch(new Request(request, { cache: 'no-store' }), controller ? { signal: controller.signal } : undefined);
+    const init = {
+      cache: 'no-store',
+      credentials: request.credentials,
+      redirect: request.redirect
+    };
+    if (controller) init.signal = controller.signal;
+    return await fetch(request.url, init);
   } finally {
     if (timer) clearTimeout(timer);
   }
@@ -72,34 +80,37 @@ async function fetchWithTimeout(request, timeoutMs = 3000) {
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
+
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Navigation (HTML): Network first, fallback to cache when offline
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {
         const fresh = await fetchWithTimeout(request, 3000);
         if (fresh && fresh.ok) {
-          cache.put(request, fresh.clone()).catch(() => {});
           cache.put(INDEX_URL, fresh.clone()).catch(() => {});
+          cache.put(HOME_URL, fresh.clone()).catch(() => {});
           return fresh;
         }
       } catch (_) {}
 
-      const cachedPage = (await cache.match(request)) || (await cache.match(INDEX_URL)) || (await cache.match(HOME_URL));
+      const cachedPage =
+        (await cache.match(request, { ignoreSearch: true })) ||
+        (await cache.match(INDEX_URL)) ||
+        (await cache.match(HOME_URL));
+
       if (cachedPage) return cachedPage;
 
       return new Response(
-        'SH SALE REP PRO is offline. Please open the app once while connected to the internet.',
+        'SH SALE REP PRO is offline. Please open once with internet.',
         { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }
       );
     })());
     return;
   }
 
-  // JS / CSS / Assets: Network first so code updates show immediately, fallback to cache offline
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     try {
@@ -110,7 +121,7 @@ self.addEventListener('fetch', event => {
       }
     } catch (_) {}
 
-    const cached = await cache.match(request);
+    const cached = await cache.match(request, { ignoreSearch: true });
     if (cached) return cached;
     return new Response('', { status: 503 });
   })());
