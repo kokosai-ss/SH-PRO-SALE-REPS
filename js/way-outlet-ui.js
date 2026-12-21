@@ -1189,6 +1189,73 @@
         display: block;
       }
 
+      /* Locations Header: External Double-Framed Back + Full-Width Header Banner (No Outer Card, No Crown, No Subtitle) */
+      #shWayOutletView .shwo-loc-header-outer {
+        display: flex !important;
+        align-items: center !important;
+        gap: 8px !important;
+        width: 100% !important;
+        margin-bottom: 10px !important;
+        padding: 0 !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+      #shWayOutletView .shwo-loc-back-double {
+        flex: 0 0 54px !important;
+        width: 54px !important;
+        height: 68px !important;
+        padding: 4px !important;
+        border-radius: 14px !important;
+        border: 1.5px solid rgba(56, 189, 248, 0.85) !important;
+        border-bottom: 3.5px solid rgba(14, 165, 233, 0.98) !important;
+        background: rgba(4, 14, 32, 0.92) !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        cursor: pointer !important;
+        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.6) !important;
+      }
+      #shWayOutletView .shwo-loc-back-inner {
+        width: 100%;
+        height: 100%;
+        border-radius: 10px;
+        border: 1.2px solid rgba(250, 204, 21, 0.72);
+        background: linear-gradient(180deg, rgba(24, 60, 102, 0.95), rgba(8, 22, 42, 0.98));
+        color: #f8fafc;
+        font-size: 20px;
+        font-weight: 900;
+        display: grid;
+        place-items: center;
+        line-height: 1;
+      }
+      #shWayOutletView .shwo-header.shwo-locations-header.is-header-full {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        min-height: 68px !important;
+        padding: 6px 10px !important;
+        margin-bottom: 0 !important;
+        border-radius: 16px !important;
+      }
+      #shWayOutletView .shwo-header.shwo-locations-header.is-header-full .shwo-brand {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #shWayOutletView .shwo-header.shwo-locations-header.is-header-full .shwo-hdr-way-badge-wrap.is-way-o,
+      #shWayOutletView .shwo-header.shwo-locations-header.is-header-full .shwo-hdr-way-badge-wrap.is-way-a {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 56px !important;
+      }
+      #shWayOutletView .shwo-loc-body-frameless {
+        padding: 2px 2px 12px !important;
+      }
+
       #shWayOutletView .shwo-ways-banner-frame {
         padding: 0 !important;
         border-radius: 18px !important;
@@ -2143,916 +2210,42 @@
     const waySummary = summarizeWay(way);
     const wayMoneyTotal = getWayMoneyTotal(way);
     const areaUpper = String(NS.state.currentArea || "").toUpperCase();
-    const isOArea = areaUpper === "O";
     const root = getRoot();
     if (!root) return;
     root.innerHTML = `
       <div class="shwo-shell">
-        <header class="shwo-header shwo-locations-header" data-area-code="${esc(areaUpper)}">
-          <div class="shwo-header-leading"><button class="shwo-back-btn" type="button" data-action="back">←</button></div>
-          <div class="shwo-brand">
-            ${renderWayHeaderBadgeHtml(way.name)}
-            <p class="shwo-subtitle ${isOArea ? "shwo-gold-3d-sub" : ""}">${esc(NS.state.currentArea)} Area · Area List</p>
+        <div class="shwo-scroll-area shwo-loc-body-frameless">
+          <div class="shwo-loc-header-outer">
+            <button class="shwo-loc-back-double" type="button" data-action="back" aria-label="Back">
+              <span class="shwo-loc-back-inner" aria-hidden="true">←</span>
+            </button>
+            <header class="shwo-header shwo-locations-header is-header-full" data-area-code="${esc(areaUpper)}">
+              <div class="shwo-brand">
+                ${renderWayHeaderBadgeHtml(way.name)}
+              </div>
+            </header>
           </div>
-          <div class="shwo-mark">♛</div>
-        </header>
-        <div class="shwo-scroll-area">
-          <section class="shwo-panel">
-            <div class="shwo-panel-fixed-head">
-              <div class="shwo-section-head">
-                <div>
-                  <h3 class="shwo-section-title">${esc(way.name)} နေရာ/မြို့ စာရင်း</h3>
-                  <div class="shwo-muted">${formatMoneySummaryHtml(waySummary, wayMoneyTotal)}</div>
-                </div>
-                <span class="shwo-count">${locations.length} Areas</span>
+          <div class="shwo-panel-fixed-head">
+            <div class="shwo-section-head">
+              <div>
+                <h3 class="shwo-section-title">${esc(way.name)} နေရာ/မြို့ စာရင်း</h3>
+                <div class="shwo-muted">${formatMoneySummaryHtml(waySummary, wayMoneyTotal)}</div>
               </div>
-              <div class="shwo-toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
-                <button class="shwo-btn" type="button" data-action="save-way-history">Save (O1–A4)</button>
-                <button class="shwo-btn secondary" type="button" data-action="open-way-history">History</button>
-                <button class="shwo-btn secondary" type="button" data-open-area-order="${esc(way.id)}">⇅ Order / Move</button>
-                <button class="shwo-btn secondary" type="button" data-clear-way-visit="${esc(way.id)}">Clear Visit Data</button>
-              </div>
-              <div class="shwo-toolbar" style="margin-bottom:12px">
-                <input class="shwo-search" id="shwoLocationSearch" type="search" placeholder="နေရာ / မြို့ အမည် ရှာရန်">
-                <button class="shwo-btn" type="button" data-action="add-location">＋ Add Area</button>
-              </div>
+              <span class="shwo-count">${locations.length} Areas</span>
             </div>
-            <div class="shwo-list shwo-scroll-list" id="shwoLocationList">${locationMarkup(locations)}</div>
-          </section>
+            <div class="shwo-toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+              <button class="shwo-btn" type="button" data-action="save-way-history">Save (O1–A4)</button>
+              <button class="shwo-btn secondary" type="button" data-action="open-way-history">History</button>
+              <button class="shwo-btn secondary" type="button" data-open-area-order="${esc(way.id)}">⇅ Order / Move</button>
+              <button class="shwo-btn secondary" type="button" data-clear-way-visit="${esc(way.id)}">Clear Visit Data</button>
+            </div>
+            <div class="shwo-toolbar" style="margin-bottom:12px">
+              <input class="shwo-search" id="shwoLocationSearch" type="search" placeholder="နေရာ / မြို့ အမည် ရှာရန်">
+              <button class="shwo-btn" type="button" data-action="add-location">＋ Add Area</button>
+            </div>
+          </div>
+          <div class="shwo-list shwo-scroll-list" id="shwoLocationList">${locationMarkup(locations)}</div>
         </div>
       </div>`;
     fitSingleLineTitles(root);
   }
-
-  function locationMarkup(locations) {
-    const indexed = locations.map((loc, idx) => ({ loc, orderIdx: idx }));
-    const filtered = indexed.filter(({ loc }) => String(loc.name || "").toLowerCase().includes(NS.state.searchText.toLowerCase()));
-    if (!filtered.length) {
-      return `<div class="shwo-empty">${locations.length ? "ရှာဖွေမှုနဲ့ ကိုက်ညီတဲ့ နေရာ/မြို့ မတွေ့ပါ။" : "နေရာ/မြို့ မရှိသေးပါ။ + Add Area ကိုနှိပ်ပြီး ကိုယ်တိုင် ထည့်ပါ။"}</div>`;
-    }
-    return filtered.map(({ loc, orderIdx }) => {
-      const ls = summarizeLocation(loc);
-      const locMoney = getLocationMoneyTotal(loc);
-      return `
-        <div class="shwo-location-card" role="button" tabindex="0" data-location="${esc(loc.id)}">
-          <div class="shwo-location-main">
-            <div class="shwo-area-title-line">
-              <span class="shwo-area-order-pill" style="${getNeonBadgeStyle(orderIdx)}">${orderIdx + 1}</span>
-              <strong class="shwo-area-name-single" title="${esc(loc.name)}">${esc(loc.name)}</strong>
-            </div>
-            <small>${ls.totalCount} Outlets · ဝင်ပြီး ${ls.visitedCount} / ကျန်သေး ${ls.pendingCount}</small>
-            <small style="font-weight:700;margin-top:2px;">${formatMoneySummaryHtml(ls, locMoney)}</small>
-          </div>
-          <span class="shwo-area-actions">
-            <button class="shwo-icon-btn" type="button" title="Edit Area" data-edit-location="${esc(loc.id)}">✎</button>
-            <button class="shwo-icon-btn" type="button" title="Area Route Map" data-open-area-map="${esc(loc.id)}">🗺</button>
-            <button class="shwo-icon-btn" type="button" title="Delete Area" data-delete-location="${esc(loc.id)}">×</button>
-          </span>
-        </div>`;
-    }).join("");
-  }
-
-  function addLocation() {
-    showForm("Add New Area / Location", [
-      { type: "locationGps", name: "name", label: "Area / Location Name", placeholder: "ဥပမာ - နေရာရိုက်ပါ သို့မဟုတ် 🕹 GPS နှိပ်ပါ", required: true }
-    ], values => {
-      const name = (values.name || "").trim();
-      if (!name) return;
-      const data = ensureStructure(loadData());
-      const way = data.areas[NS.state.currentArea].ways.find(item => item.id === NS.state.currentWayId);
-      if (!way) return;
-      ensureWayLocations(way).push({ id: makeId("loc"), name, outlets: [], createdAt: new Date().toISOString() });
-      if (saveData(data)) { closeEditorScreen(); renderLocations(NS.state.currentWayId, false); }
-    }, formEl => {
-      NS.bindSingleGpsButton(formEl, {
-        btnSelector: "#shwoLocGpsBtn",
-        inputSelector: '[name="name"]',
-        statusSelector: "#shwoLocGpsStatusNote",
-        labelResolver: () => (formEl.querySelector('[name="name"]')?.value || "").trim() || "Area"
-      });
-    });
-  }
-
-  function editLocation(locId) {
-    const data = ensureStructure(loadData());
-    const way = data.areas[NS.state.currentArea].ways.find(item => item.id === NS.state.currentWayId);
-    const loc = way && ensureWayLocations(way).find(item => item.id === locId);
-    if (!loc) return;
-    showForm("Edit Area / Location", [
-      { type: "locationGps", name: "name", label: "Area / Location Name", value: loc.name, placeholder: "ဥပမာ - နေရာရိုက်ပါ သို့မဟုတ် 🕹 GPS နှိပ်ပါ", required: true }
-    ], values => {
-      const name = (values.name || "").trim();
-      if (!name) return;
-      loc.name = name;
-      if (saveData(data)) { closeEditorScreen(); renderLocations(NS.state.currentWayId, false); }
-    }, formEl => {
-      NS.bindSingleGpsButton(formEl, {
-        btnSelector: "#shwoLocGpsBtn",
-        inputSelector: '[name="name"]',
-        statusSelector: "#shwoLocGpsStatusNote",
-        labelResolver: () => (formEl.querySelector('[name="name"]')?.value || "").trim() || "Area"
-      });
-    });
-  }
-
-  async function deleteLocation(locId) {
-    const data = ensureStructure(loadData());
-    const way = data.areas[NS.state.currentArea].ways.find(item => item.id === NS.state.currentWayId);
-    if (!way) return;
-    const locations = ensureWayLocations(way);
-    const loc = locations.find(item => item.id === locId);
-    if (!loc) return;
-    const outletCount = Array.isArray(loc.outlets) ? loc.outlets.length : 0;
-    const msg = outletCount > 0 ? `"${loc.name}" ထဲတွင် Outlet ${outletCount} ခု ပါဝင်ပါသည်။ ဖျက်မှာ သေချာပါသလား။` : `"${loc.name}" ကို ဖျက်မှာ သေချာပါသလား။`;
-    const ok = await shwoConfirm(msg, "နေရာ/မြို့ ဖျက်ရန်", "Delete");
-    if (!ok) return;
-    way.locations = locations.filter(item => item.id !== locId);
-    if (saveData(data)) renderLocations(NS.state.currentWayId, false);
-  }
-
-  function renderOutlets(locationId, pushHistory) {
-    closeEditorScreen();
-    const data = ensureStructure(loadData());
-    const area = data.areas[NS.state.currentArea];
-    const way = area && area.ways.find(item => item.id === NS.state.currentWayId);
-    if (!way) return renderWays(NS.state.currentArea, false);
-    const loc = ensureWayLocations(way).find(item => item.id === locationId);
-    if (!loc) return renderLocations(NS.state.currentWayId, false);
-    if (pushHistory && NS.state.moduleOpen) pushModuleState({ type: "outlets", area: NS.state.currentArea, wayId: NS.state.currentWayId, locationId });
-    NS.state.currentLocationId = locationId;
-    NS.state.searchText = "";
-    const ls = summarizeLocation(loc);
-    const locMoney = getLocationMoneyTotal(loc);
-    const snapCount = loadOutletSnapshots().filter(s => s.locationId === locationId || (s.wayId === way.id && s.locationName === loc.name)).length;
-    const root = getRoot();
-    if (!root) return;
-    root.innerHTML = `
-      <div class="shwo-shell">
-        <header class="shwo-header">
-          <div class="shwo-header-leading"><button class="shwo-back-btn" type="button" data-action="back">←</button></div>
-          <div class="shwo-brand">
-            <h2 class="shwo-title">${esc(loc.name)}</h2>
-            <p class="shwo-subtitle">${esc(NS.state.currentArea)} Area · ${esc(way.name)} · Outlet List</p>
-          </div>
-          <div class="shwo-mark">♛</div>
-        </header>
-        <div class="shwo-scroll-area">
-          <section class="shwo-panel">
-            <div class="shwo-panel-fixed-head">
-              <div class="shwo-section-head">
-                <div>
-                  <h3 class="shwo-section-title">${esc(loc.name)} Outlet List</h3>
-                  <div class="shwo-muted" style="font-weight:700;">${formatMoneySummaryHtml(ls, locMoney)}</div>
-                </div>
-                <span class="shwo-count">${ls.totalCount} Outlets</span>
-              </div>
-              <div class="shwo-filter-save-row">
-                <div class="shwo-filter-bar" id="shwoVisitFilterBar">
-                  <button type="button" class="shwo-filter-pill ${NS.state.visitFilter === "all" ? "is-active" : ""}" data-visit-filter="all">All (${ls.totalCount})</button>
-                  <button type="button" class="shwo-filter-pill ${NS.state.visitFilter === "visited" ? "is-active" : ""}" data-visit-filter="visited">✓ ဝင်ပြီး (${ls.visitedCount})</button>
-                  <button type="button" class="shwo-filter-pill ${NS.state.visitFilter === "pending" ? "is-active" : ""}" data-visit-filter="pending">ကျန်သေး (${ls.pendingCount})</button>
-                </div>
-                <button class="shwo-btn shwo-save-beside-btn" type="button" data-save-outlet-snap="${esc(loc.id)}">Save</button>
-              </div>
-              <div class="shwo-toolbar shwo-outlet-toolbar" style="margin-bottom:8px;">
-                <button class="shwo-btn secondary" type="button" data-reset-location-pgruby="${esc(loc.id)}">Reset PG/Ruby</button>
-                <button class="shwo-btn secondary" type="button" data-clear-location-visit="${esc(loc.id)}">Clear Visit</button>
-                <button class="shwo-btn secondary" type="button" data-open-outlet-pos="${esc(loc.id)}">⇅ Move</button>
-              </div>
-              <div class="shwo-saved-vault-bar">
-                <span class="shwo-saved-vault-label">Saved Snapshots (${snapCount})</span>
-                <button class="shwo-btn secondary shwo-saved-vault-btn" type="button" data-open-outlet-snaps="${esc(loc.id)}">Saved</button>
-              </div>
-              <div class="shwo-toolbar" style="margin-bottom:12px">
-                <input class="shwo-search" id="shwoOutletSearch" type="search" placeholder="Outlet Name / Channel / Address / Contact ရှာရန်">
-                <button class="shwo-btn" type="button" data-action="add-outlet">＋ Add Outlet</button>
-              </div>
-            </div>
-            <div class="shwo-list shwo-scroll-list" id="shwoOutletList">${outletMarkup(loc.outlets)}</div>
-          </section>
-        </div>
-      </div>`;
-    fitSingleLineTitles(root);
-  }
-
-  function sanitizePhone(phone) {
-    return String(phone || "").replace(/[^+\d]/g, "");
-  }
-
-  function outletMarkup(outlets) {
-    const data = ensureStructure(loadData());
-    const activeAreaCode = NS.state.currentArea || "O";
-    const indexed = outlets.map((outlet, idx) => ({ outlet, orderIndex: idx }));
-    const filtered = indexed.filter(({ outlet }) => {
-      const visited = isOutletVisited(outlet);
-      if (NS.state.visitFilter === "visited" && !visited) return false;
-      if (NS.state.visitFilter === "pending" && visited) return false;
-      const chCode = String(outlet.channel || "").trim();
-      const chDesc = String(outlet.channelDesc || getChannelLabelForCode(chCode, data) || "").trim();
-      return [outlet.name, chCode, chDesc, outlet.address, outlet.contact, outlet.pg, outlet.ruby, outlet.notes].join(" ").toLowerCase().includes(NS.state.searchText.toLowerCase());
-    });
-    if (!filtered.length) {
-      let emptyMsg = "Outlet မရှိသေးပါ။ + Add Outlet ကိုနှိပ်ပြီး ထည့်ပါ။";
-      if (outlets.length) {
-        if (NS.state.visitFilter === "visited") emptyMsg = "ဒီနေရာမှာ ဝင်ပြီးသား Outlet မရှိသေးပါ။";
-        else if (NS.state.visitFilter === "pending") emptyMsg = "ဒီနေရာမှာ ကျန်သေးတဲ့ Outlet မရှိတော့ပါ။";
-        else emptyMsg = "ရှာဖွေမှုနဲ့ ကိုက်ညီတဲ့ Outlet မတွေ့ပါ။";
-      }
-      return `<div class="shwo-empty">${emptyMsg}</div>`;
-    }
-    return filtered.map(({ outlet, orderIndex }) => {
-      const hasPg = outlet.pg !== undefined && outlet.pg !== null && String(outlet.pg).trim() !== "";
-      const hasRuby = outlet.ruby !== undefined && outlet.ruby !== null && String(outlet.ruby).trim() !== "";
-      const voucher = getOutletVoucherAmounts(outlet);
-      const showTotalLine = voucher.hasAnyInput || Boolean(outlet.visitDate);
-      const chCode = String(outlet.channel || "").trim().toUpperCase();
-      const chDesc = String(outlet.channelDesc || getChannelLabelForCode(chCode, data) || "").trim();
-      const telHref = sanitizePhone(outlet.contact);
-      const coords = NS.getOutletCoords(outlet);
-      const hasCoords = Boolean(coords);
-      const visited = isOutletVisited(outlet);
-      return `
-      <article class="shwo-outlet" data-outlet-id="${esc(outlet.id)}">
-        ${renderOutletShopBoxHtml(activeAreaCode, orderIndex)}
-        <div class="shwo-outlet-main">
-          <div class="shwo-outlet-head-row">
-            <div class="shwo-outlet-name-wrap">
-              <strong>${esc(outlet.name)}</strong>
-              ${chCode ? `<span class="shwo-channel-badge">${esc(chCode)}</span>` : ""}
-              ${visited ? `<span class="shwo-visited-badge">✓ ဝင်ပြီး</span>` : ""}
-            </div>
-          </div>
-          ${chDesc ? `<div class="shwo-channel-full">${esc(chDesc)}</div>` : ""}
-          ${(hasPg || hasRuby) ? `
-            <div class="shwo-badge-pair">
-              ${hasPg ? `<span class="shwo-tag-pg">${renderIconBadgeHtml("pg")}PG: ${esc(outlet.pg)}</span>` : ""}
-              ${hasRuby ? `<span class="shwo-tag-ruby">${renderIconBadgeHtml("ruby")}Ruby: ${esc(outlet.ruby)}</span>` : ""}
-            </div>` : ""}
-          <div class="shwo-detail">
-            ${outlet.address ? `<span>⌖ ${esc(outlet.address)}</span>` : ""}
-            ${hasCoords ? `<span>⚑ ${esc(NS.formatCoordShort(coords.lat, coords.lng))}</span>` : ""}
-            ${outlet.contact ? `<span>☎ ${telHref ? `<a href="tel:${esc(telHref)}" style="color:#7dd3fc;text-decoration:none;font-weight:700;">${esc(outlet.contact)}</a>` : esc(outlet.contact)}</span>` : ""}
-            ${outlet.visitDate ? `<span>▦ Visit: ${esc(outlet.visitDate)}</span>` : ""}
-            ${showTotalLine ? `<span class="shwo-outlet-total-line">${renderIconBadgeHtml("cash")}Total: ${esc(formatKs(voucher.grandTotal))}</span>` : ""}
-            ${outlet.notes ? `<span>✎ ${esc(outlet.notes)}</span>` : ""}
-          </div>
-        </div>
-        <span class="shwo-actions-vertical">
-          <button class="shwo-icon-btn shwo-check-btn ${visited ? "is-visited" : ""}" type="button" title="${visited ? "ဝင်ပြီး (ပြန်ဖြုတ်ရန်နှိပ်ပါ)" : "ဝင်ပြီးအဖြစ် မှတ်ရန်"}" data-toggle-visited="${esc(outlet.id)}">✓</button>
-          ${hasCoords ? `<button class="shwo-icon-btn" type="button" title="Open Map" data-open-outlet-map="${esc(outlet.id)}">🗺</button>` : ""}
-          ${telHref ? `<a class="shwo-icon-btn" href="tel:${esc(telHref)}" title="Call Outlet" style="text-decoration:none;">☎</a>` : ""}
-          <button class="shwo-icon-btn" type="button" title="Edit Outlet" data-edit-outlet="${esc(outlet.id)}">✎</button>
-          <button class="shwo-icon-btn" type="button" title="Delete Outlet" data-delete-outlet="${esc(outlet.id)}">×</button>
-        </span>
-      </article>`;
-    }).join("");
-  }
-
-  function stripCoordTextFromAddress(addr) {
-    return String(addr || "").replace(/\(?\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*\)?/g, " ").replace(/\s{2,}/g, " ").replace(/^[\s,|•·-]+|[\s,|•·-]+$/g, "").trim();
-  }
-
-  function buildVoucherBoxHtml(pgValue, rubyValue) {
-    const v = getOutletVoucherAmounts({ pg: pgValue, ruby: rubyValue });
-    return `
-      <div class="shwo-voucher-box" id="shwoOutletVoucherBox">
-        <div class="shwo-voucher-head"><span>◈ VOUCHER BREAKDOWN</span><span>AUTO CALC</span></div>
-        <div class="shwo-voucher-cols">
-          <div class="shwo-voucher-col">
-            <span class="shwo-voucher-top-label is-pg">${renderIconBadgeHtml("pg")}PG</span>
-            <input class="shwo-field shwo-voucher-live-input is-pg" name="pg" type="text" inputmode="decimal" value="${esc(pgValue || "")}" placeholder="0">
-            <div class="shwo-voucher-amt-box is-pg ${v.pgQty > 0 ? "is-active" : "is-empty"}" id="shwoVoucherPgAmt">${esc(formatKs(v.pgAmount))}</div>
-          </div>
-          <div class="shwo-voucher-col">
-            <span class="shwo-voucher-top-label is-ruby">${renderIconBadgeHtml("ruby")}Ruby</span>
-            <input class="shwo-field shwo-voucher-live-input is-ruby" name="ruby" type="text" inputmode="decimal" value="${esc(rubyValue || "")}" placeholder="0">
-            <div class="shwo-voucher-amt-box is-ruby ${v.rubyQty > 0 ? "is-active" : "is-empty"}" id="shwoVoucherRubyAmt">${esc(formatKs(v.rubyAmount))}</div>
-          </div>
-        </div>
-        <div class="shwo-voucher-grand-grid">
-          <div class="shwo-voucher-grand-box shwo-voucher-grand-label ${v.grandTotal > 0 ? "is-active" : "is-empty"}" id="shwoVoucherGrandLabel">${renderIconBadgeHtml("cash")}Grand Total</div>
-          <div class="shwo-voucher-grand-box shwo-voucher-grand-val ${v.grandTotal > 0 ? "is-active" : "is-empty"}" id="shwoVoucherGrandTotal">${esc(formatKs(v.grandTotal))}</div>
-        </div>
-      </div>`;
-  }
-
-  function bindVoucherLiveCalc(formEl) {
-    const pgInp = formEl.querySelector('[name="pg"]');
-    const rubyInp = formEl.querySelector('[name="ruby"]');
-    if (!pgInp || !rubyInp) return;
-
-    function updateVoucher() {
-      const v = getOutletVoucherAmounts({ pg: pgInp.value, ruby: rubyInp.value });
-      const pgAmtEl = formEl.querySelector("#shwoVoucherPgAmt");
-      const rubyAmtEl = formEl.querySelector("#shwoVoucherRubyAmt");
-      const grandLblEl = formEl.querySelector("#shwoVoucherGrandLabel");
-      const grandEl = formEl.querySelector("#shwoVoucherGrandTotal");
-      if (pgAmtEl) { pgAmtEl.textContent = formatKs(v.pgAmount); pgAmtEl.classList.toggle("is-active", v.pgQty > 0); pgAmtEl.classList.toggle("is-empty", v.pgQty <= 0); }
-      if (rubyAmtEl) { rubyAmtEl.textContent = formatKs(v.rubyAmount); rubyAmtEl.classList.toggle("is-active", v.rubyQty > 0); rubyAmtEl.classList.toggle("is-empty", v.rubyQty <= 0); }
-      const hasTotal = v.grandTotal > 0;
-      if (grandLblEl) { grandLblEl.classList.toggle("is-active", hasTotal); grandLblEl.classList.toggle("is-empty", !hasTotal); }
-      if (grandEl) { grandEl.textContent = formatKs(v.grandTotal); grandEl.classList.toggle("is-active", hasTotal); grandEl.classList.toggle("is-empty", !hasTotal); }
-    }
-
-    pgInp.addEventListener("input", updateVoucher);
-    rubyInp.addEventListener("input", updateVoucher);
-    pgInp.addEventListener("change", updateVoucher);
-    rubyInp.addEventListener("change", updateVoucher);
-    formEl._syncVoucherCalc = updateVoucher;
-    updateVoucher();
-  }
-
-  function renderFieldHtml(field) {
-    if (field.type === "split2") {
-      return `<div class="shwo-split-2">${field.items.map(item => `<label class="shwo-field-wrap"><span class="shwo-label">${esc(item.label)}${item.required ? " *" : ""}</span><input class="shwo-field" name="${esc(item.name)}" type="${esc(item.type || "text")}" value="${esc(item.value || "")}" placeholder="${esc(item.placeholder || "")}" ${item.required ? "required" : ""}></label>`).join("")}</div>`;
-    }
-    if (field.type === "channelBoxes") {
-      const boxOptions = [
-        { value: "CC", label: "CC" }, { value: "CK", label: "CK" }, { value: "DT", label: "DT" },
-        { value: "GT", label: "GT" }, { value: "HO", label: "HO" }, { value: "CUSTOM", label: "Custom" }
-      ];
-      return `
-        <div class="shwo-field-wrap">
-          <span class="shwo-label">${esc(field.label || "Channel")}</span>
-          <input type="hidden" name="channelSelect" value="${esc(field.value || "CC")}">
-          <div id="shwoChannelBoxesWrap" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;">
-            ${boxOptions.map(opt => {
-              const isSelected = String(field.value || "CC").toUpperCase() === opt.value;
-              return `<button type="button" data-channel-box="${esc(opt.value)}" style="padding:5px 10px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;transition:all 0.15s ease;color:${isSelected ? "#ffffff" : "#7dd3fc"};background:${isSelected ? "rgba(2,132,199,0.45)" : "rgba(14,165,233,0.10)"};border:1.5px solid ${isSelected ? "#38bdf8" : "rgba(56,189,248,0.45)"};">${esc(opt.label)}</button>`;
-            }).join("")}
-          </div>
-        </div>`;
-    }
-    if (field.type === "select") {
-      return `<label class="shwo-field-wrap"><span class="shwo-label">${esc(field.label)}${field.required ? " *" : ""}</span><select class="shwo-field" name="${esc(field.name)}" ${field.id ? `id="${esc(field.id)}"` : ""}>${(field.options || []).map(opt => {
-        const val = typeof opt === "object" ? opt.value : opt;
-        const txt = typeof opt === "object" ? opt.label : opt;
-        return `<option value="${esc(val)}" ${String(field.value || "") === String(val) ? "selected" : ""}>${esc(txt)}</option>`;
-      }).join("")}</select></label>`;
-    }
-    if (field.type === "locationGps") {
-      return `<div class="shwo-field-wrap"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span class="shwo-label" style="margin:0;">${esc(field.label)}${field.required ? " *" : ""}</span><button class="shwo-btn secondary" type="button" id="shwoLocGpsBtn" style="padding:3px 9px;font-size:11.5px;min-height:28px;">📍 GPS</button></div><input class="shwo-field" name="${esc(field.name)}" id="${esc(field.id || "shwoLocationInput")}" type="text" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""} style="margin-top:3px;"><span class="shwo-channel-auto-note" id="shwoLocGpsStatusNote">📍 GPS နှိပ်ပြီး Full-Screen မြေပုံဖြင့် နေရာမှတ်နိုင်သည်။</span></div>`;
-    }
-    if (field.type === "addressGps") {
-      return `<div class="shwo-field-wrap"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><span class="shwo-label" style="margin:0;">${esc(field.label)}${field.required ? " *" : ""}</span><div style="display:inline-flex;align-items:center;gap:5px;">${field.showClearGps ? `<button class="shwo-clear-gps-btn" type="button" id="shwoClearGpsBtn">✕ Clear GPS</button>` : ""}<button class="shwo-btn secondary" type="button" id="shwoGpsBtn" style="padding:3px 9px;font-size:11.5px;min-height:28px;">📍 GPS</button></div></div><input class="shwo-field" name="${esc(field.name)}" id="${esc(field.id || "shwoAddressInput")}" type="text" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""} style="margin-top:3px;"><span class="shwo-channel-auto-note" id="shwoGpsStatusNote">📍 GPS နှိပ်ပြီး Full-Screen မြေပုံပေါ်မှ Blue Dot နှင့် Pin မှတ်နိုင်သည်။</span></div>`;
-    }
-    return `<label class="shwo-field-wrap"><span class="shwo-label">${esc(field.label)}${field.required ? " *" : ""}</span>${field.type === "textarea" ? `<textarea class="shwo-field" name="${esc(field.name)}" ${field.id ? `id="${esc(field.id)}"` : ""} placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""}>${esc(field.value || "")}</textarea>` : `<input class="shwo-field" name="${esc(field.name)}" ${field.id ? `id="${esc(field.id)}"` : ""} type="${esc(field.type || "text")}" value="${esc(field.value || "")}" placeholder="${esc(field.placeholder || "")}" ${field.required ? "required" : ""}>`}${field.helperText ? `<span class="shwo-channel-auto-note" ${field.helperId ? `id="${esc(field.helperId)}"` : ""}>${esc(field.helperText)}</span>` : ""}</label>`;
-  }
-
-  function bindChannelAutoForm(formEl, data, initialChannel, initialCustomCode, initialDesc) {
-    const hiddenInput = formEl.querySelector('[name="channelSelect"]');
-    const boxesWrap = formEl.querySelector('#shwoChannelBoxesWrap');
-    const customWrap = formEl.querySelector('#shwoCustomChannelWrap');
-    const customInput = formEl.querySelector('[name="customChannelCode"]');
-    const descInput = formEl.querySelector('[name="channelDesc"]');
-    const previewEl = formEl.querySelector('#shwoChannelPreviewNote');
-    if (!hiddenInput || !descInput) return;
-
-    function getActiveCode() {
-      const sel = String(hiddenInput.value || "").toUpperCase();
-      return sel === "CUSTOM" ? String((customInput && customInput.value) || "").trim().toUpperCase() : sel;
-    }
-
-    function paintBoxes(activeSel) {
-      if (!boxesWrap) return;
-      boxesWrap.querySelectorAll("[data-channel-box]").forEach(btn => {
-        const isSel = String(btn.dataset.channelBox || "").toUpperCase() === activeSel;
-        btn.style.color = isSel ? "#ffffff" : "#7dd3fc";
-        btn.style.background = isSel ? "rgba(2,132,199,0.45)" : "rgba(14,165,233,0.10)";
-        btn.style.borderColor = isSel ? "#38bdf8" : "rgba(56,189,248,0.45)";
-        btn.style.boxShadow = isSel ? "0 0 10px rgba(56,189,248,0.35)" : "none";
-      });
-    }
-
-    function syncUI(applySavedDesc) {
-      const sel = String(hiddenInput.value || "CC").toUpperCase();
-      paintBoxes(sel);
-      if (customWrap) customWrap.style.display = sel === "CUSTOM" ? "" : "none";
-      const code = getActiveCode();
-      if (applySavedDesc) descInput.value = getChannelLabelForCode(code, data) || "";
-      const descVal = String(descInput.value || "").trim();
-      if (previewEl) {
-        previewEl.textContent = (!code && !descVal) ? "Channel အကွက်ကို နှိပ်ပါ (သို့မဟုတ် ကိုယ်တိုင် ရိုက်ထည့်သိမ်းထားနိုင်တယ်)။" : `Selected: [${code || "CHANNEL"}]${descVal ? " — " + descVal : ""}`;
-      }
-    }
-
-    if (initialChannel) hiddenInput.value = String(initialChannel).toUpperCase();
-    if (customInput && initialCustomCode) customInput.value = initialCustomCode;
-    if (initialDesc) descInput.value = initialDesc;
-    syncUI(!initialDesc);
-
-    if (boxesWrap) {
-      boxesWrap.addEventListener("click", e => {
-        const boxBtn = e.target.closest("[data-channel-box]");
-        if (!boxBtn) return;
-        hiddenInput.value = String(boxBtn.dataset.channelBox || "CC").toUpperCase();
-        syncUI(true);
-      });
-    }
-    if (customInput) customInput.addEventListener("input", () => syncUI(true));
-    descInput.addEventListener("input", () => syncUI(false));
-  }
-
-  function buildChannelFields(data, outlet) {
-    const rawCode = outlet ? String(outlet.channel || "").trim().toUpperCase() : "";
-    const isKnown = CHANNEL_OPTIONS.includes(rawCode) && rawCode !== "CUSTOM";
-    const selectVal = !rawCode ? "CC" : (isKnown ? rawCode : "CUSTOM");
-    const customVal = isKnown ? "" : rawCode;
-    const descVal = outlet ? String(outlet.channelDesc || getChannelLabelForCode(rawCode, data) || "").trim() : getChannelLabelForCode("CC", data);
-
-    return [
-      { type: "channelBoxes", name: "channelSelect", label: "Channel Type", value: selectVal },
-      `<div id="shwoCustomChannelWrap" style="display:none"><label class="shwo-field-wrap"><span class="shwo-label">Custom Channel Code</span><input class="shwo-field" name="customChannelCode" type="text" value="${esc(customVal)}" placeholder="ဥပမာ - MT / VIP"></label></div>`,
-      { name: "channelDesc", label: "အရှည်ကောက် / Channel Description", value: descVal, placeholder: "ဥပမာ - Convenience Store", helperId: "shwoChannelPreviewNote", helperText: "" }
-    ];
-  }
-
-  function renderFormItem(item) {
-    return typeof item === "string" ? item : renderFieldHtml(item);
-  }
-
-  function addOutlet() {
-    const currentData = ensureStructure(loadData());
-    const fields = [
-      { name: "name", label: "Outlet Name", placeholder: "ဆိုင်အမည်", required: true },
-      ...buildChannelFields(currentData, null),
-      `<input type="hidden" name="lat" value="">`,
-      `<input type="hidden" name="lng" value="">`,
-      { type: "addressGps", name: "address", label: "Address", placeholder: "ဆိုင်လိပ်စာ" },
-      { name: "contact", label: "Contact Number", placeholder: "ဖုန်းနံပါတ်", type: "tel" },
-      { name: "visitDate", label: "Visit Date", type: "date" },
-      buildVoucherBoxHtml("", ""),
-      { name: "notes", label: "Notes", placeholder: "မှတ်ချက်", type: "textarea" }
-    ];
-
-    showForm("Add New Outlet", fields, values => {
-      const name = (values.name || "").trim();
-      if (!name) return;
-      const data = ensureStructure(loadData());
-      const loc = getCurrentLocationObj(data);
-      if (!loc) return;
-      const sel = String(values.channelSelect || "CC").toUpperCase();
-      const channelCode = sel === "CUSTOM" ? String(values.customChannelCode || "").trim().toUpperCase() : sel;
-      const channelDesc = String(values.channelDesc || "").trim();
-      if (channelCode && channelDesc) data.channelLabels[channelCode] = channelDesc;
-      const addressStr = (values.address || "").trim();
-      const parsedFromAddr = NS.parseLatLngFromText(addressStr);
-      const latVal = values.lat !== "" && values.lat != null ? parseFloat(values.lat) : (parsedFromAddr ? parsedFromAddr.lat : null);
-      const lngVal = values.lng !== "" && values.lng != null ? parseFloat(values.lng) : (parsedFromAddr ? parsedFromAddr.lng : null);
-      const pgTrim = (values.pg || "").trim();
-      const rubyTrim = (values.ruby || "").trim();
-      const visitDateTrim = values.visitDate || "";
-
-      loc.outlets.push({
-        id: makeId("outlet"), name, channel: channelCode, channelDesc, address: addressStr,
-        lat: latVal != null && !Number.isNaN(latVal) ? latVal : null,
-        lng: lngVal != null && !Number.isNaN(lngVal) ? lngVal : null,
-        contact: (values.contact || "").trim(), visitDate: visitDateTrim,
-        visited: Boolean(visitDateTrim || hasPositiveQty(pgTrim) || hasPositiveQty(rubyTrim)),
-        pg: pgTrim, ruby: rubyTrim, notes: (values.notes || "").trim(), createdAt: new Date().toISOString()
-      });
-      if (saveData(data)) { closeEditorScreen(); renderOutlets(NS.state.currentLocationId, false); }
-    }, formEl => {
-      bindChannelAutoForm(formEl, currentData, "CC", "", getChannelLabelForCode("CC", currentData));
-      NS.bindGpsAddressButton(formEl);
-      bindVoucherLiveCalc(formEl);
-    });
-  }
-
-  function editOutlet(id) {
-    const data = ensureStructure(loadData());
-    const loc = getCurrentLocationObj(data);
-    const outlet = loc && loc.outlets.find(item => item.id === id);
-    if (!outlet) return;
-    const rawCode = String(outlet.channel || "").trim().toUpperCase();
-    const isKnown = CHANNEL_OPTIONS.includes(rawCode) && rawCode !== "CUSTOM";
-    const selectVal = !rawCode ? "CC" : (isKnown ? rawCode : "CUSTOM");
-    const customVal = isKnown ? "" : rawCode;
-    const descVal = String(outlet.channelDesc || getChannelLabelForCode(rawCode, data) || "").trim();
-    const parsedFallback = NS.parseLatLngFromText(outlet.address);
-    const initLat = outlet.lat != null && !Number.isNaN(Number(outlet.lat)) ? outlet.lat : (parsedFallback ? parsedFallback.lat : "");
-    const initLng = outlet.lng != null && !Number.isNaN(Number(outlet.lng)) ? outlet.lng : (parsedFallback ? parsedFallback.lng : "");
-
-    const fields = [
-      { name: "name", label: "Outlet Name", value: outlet.name, required: true },
-      ...buildChannelFields(data, outlet),
-      `<input type="hidden" name="lat" value="${esc(initLat)}">`,
-      `<input type="hidden" name="lng" value="${esc(initLng)}">`,
-      `<input type="hidden" name="gpsClearedFlag" value="0">`,
-      { type: "addressGps", name: "address", label: "Address", value: outlet.address, showClearGps: true },
-      { name: "contact", label: "Contact Number", value: outlet.contact, type: "tel" },
-      { name: "visitDate", label: "Visit Date", value: outlet.visitDate, type: "date" },
-      buildVoucherBoxHtml(outlet.pg || "", outlet.ruby || ""),
-      { name: "notes", label: "Notes", value: outlet.notes, type: "textarea" }
-    ];
-
-    showForm("Edit Outlet", fields, values => {
-      const freshData = ensureStructure(loadData());
-      const freshOutlet = getCurrentLocationObj(freshData)?.outlets.find(item => item.id === id);
-      if (!freshOutlet) return;
-      const sel = String(values.channelSelect || "CC").toUpperCase();
-      const channelCode = sel === "CUSTOM" ? String(values.customChannelCode || "").trim().toUpperCase() : sel;
-      const channelDesc = String(values.channelDesc || "").trim();
-      if (channelCode && channelDesc) freshData.channelLabels[channelCode] = channelDesc;
-      const gpsCleared = String(values.gpsClearedFlag || "0") === "1";
-      let addressStr = (values.address || "").trim();
-      let latVal = null, lngVal = null;
-      if (gpsCleared) { addressStr = stripCoordTextFromAddress(addressStr); }
-      else {
-        const parsedFromAddr = NS.parseLatLngFromText(addressStr);
-        latVal = values.lat !== "" && values.lat != null ? parseFloat(values.lat) : (parsedFromAddr ? parsedFromAddr.lat : null);
-        lngVal = values.lng !== "" && values.lng != null ? parseFloat(values.lng) : (parsedFromAddr ? parsedFromAddr.lng : null);
-      }
-      const pgTrim = (values.pg || "").trim();
-      const rubyTrim = (values.ruby || "").trim();
-      const visitDateTrim = values.visitDate || "";
-
-      freshOutlet.name = (values.name || "").trim();
-      freshOutlet.channel = channelCode;
-      freshOutlet.channelDesc = channelDesc;
-      freshOutlet.address = addressStr;
-      freshOutlet.lat = latVal != null && !Number.isNaN(latVal) ? latVal : null;
-      freshOutlet.lng = lngVal != null && !Number.isNaN(lngVal) ? lngVal : null;
-      freshOutlet.contact = (values.contact || "").trim();
-      freshOutlet.visitDate = visitDateTrim;
-      freshOutlet.pg = pgTrim;
-      freshOutlet.ruby = rubyTrim;
-      if (gpsCleared && !visitDateTrim && !hasPositiveQty(pgTrim) && !hasPositiveQty(rubyTrim)) freshOutlet.visited = false;
-      else if (visitDateTrim || hasPositiveQty(pgTrim) || hasPositiveQty(rubyTrim)) freshOutlet.visited = true;
-      freshOutlet.notes = (values.notes || "").trim();
-      if (saveData(freshData)) {
-        closeEditorScreen();
-        renderOutlets(NS.state.currentLocationId, false);
-        if (gpsCleared) showNeonCard(`${freshOutlet.name} — GPS ဖျက်ပြီး သိမ်းဆည်းပြီးပါပြီ`, "", "cyan");
-      }
-    }, formEl => {
-      bindChannelAutoForm(formEl, data, selectVal, customVal, descVal);
-      NS.bindGpsAddressButton(formEl);
-      bindVoucherLiveCalc(formEl);
-      const clearBtn = formEl.querySelector("#shwoClearGpsBtn");
-      if (clearBtn) {
-        clearBtn.addEventListener("click", async () => {
-          const ok = await shwoConfirm(`"${outlet.name}" ရဲ့ GPS နေရာကို ဖျက်မှာ သေချာပါလား?\nSave နှိပ်ပြီးမှ GPS ပျက်သွားပါမည်။`, "GPS ဖျက်ရန် အတည်ပြုချက်", "Clear");
-          if (!ok) return;
-          const latInp = formEl.querySelector('[name="lat"]');
-          const lngInp = formEl.querySelector('[name="lng"]');
-          const flagInp = formEl.querySelector('[name="gpsClearedFlag"]');
-          const addrInp = formEl.querySelector('[name="address"]');
-          const noteEl = formEl.querySelector("#shwoGpsStatusNote");
-          if (latInp) latInp.value = "";
-          if (lngInp) lngInp.value = "";
-          if (flagInp) flagInp.value = "1";
-          if (addrInp) addrInp.value = stripCoordTextFromAddress(addrInp.value);
-          if (noteEl) noteEl.textContent = "GPS ဖျက်ရန် ပြင်ထားပြီးပါပြီ — Save နှိပ်ပြီး အတည်ပြုပါ။";
-          showNeonCard("GPS ဖျက်ရန် ပြင်ထားပြီး — Save နှိပ်ပါ", "", "cyan");
-        });
-      }
-    });
-  }
-
-  function showForm(title, fields, onSave, onReady) {
-    const root = getRoot();
-    if (!root) return;
-    closeEditorScreen();
-    NS.state.editorOpen = true;
-
-    const screen = document.createElement("div");
-    screen.className = "shwo-editor-screen";
-    screen.id = "shwoEditorScreen";
-    screen.innerHTML = `
-      <div class="shwo-shell" style="height:auto;overflow:visible;">
-        <header class="shwo-header">
-          <div class="shwo-header-leading"><button class="shwo-back-btn" type="button" data-action="close-editor" aria-label="Back">←</button></div>
-          <div class="shwo-brand">
-            <h2 class="shwo-title">${esc(title)}</h2>
-            <p class="shwo-subtitle">Save နှိပ်ပါ သို့မဟုတ် Back Key ဖြင့် ထွက်ပါ</p>
-          </div>
-          <div class="shwo-mark">♛</div>
-        </header>
-        <section class="shwo-panel" id="shwoFormPanel">
-          <form class="shwo-form" id="shwoDynamicForm">
-            ${fields.map(renderFormItem).join("")}
-            <div class="shwo-form-actions">
-              <button class="shwo-btn secondary" type="button" data-action="close-editor">Back</button>
-              <button class="shwo-btn" type="submit">Save</button>
-            </div>
-          </form>
-        </section>
-      </div>`;
-
-    root.appendChild(screen);
-    fitSingleLineTitles(screen);
-    screen.scrollTop = 0;
-
-    try { history.pushState({ shwoEditor: true, shwoModule: true, depth: Math.max(0, NS.state.viewStack.length - 1) }, "", location.href); } catch (e) {}
-
-    const formEl = $("#shwoDynamicForm", screen);
-    if (typeof onReady === "function") onReady(formEl, screen);
-    formEl.addEventListener("submit", event => {
-      event.preventDefault();
-      if (typeof formEl._syncVoucherCalc === "function") formEl._syncVoucherCalc();
-      onSave(Object.fromEntries(new FormData(event.currentTarget).entries()));
-    });
-  }
-
-  async function deleteOutlet(id) {
-    const data = ensureStructure(loadData());
-    const loc = getCurrentLocationObj(data);
-    if (!loc) return;
-    const outlet = loc.outlets.find(item => item.id === id);
-    if (!outlet) return;
-    const ok = await shwoConfirm(`"${outlet.name}" ကို ဖျက်မှာ သေချာပါသလား။`, "Outlet ဖျက်ရန်", "Delete");
-    if (!ok) return;
-    loc.outlets = loc.outlets.filter(item => item.id !== id);
-    if (saveData(data)) renderOutlets(NS.state.currentLocationId, false);
-  }
-
-  function toggleOutletVisited(outletId) {
-    const data = ensureStructure(loadData());
-    const outlet = getCurrentLocationObj(data)?.outlets.find(item => item.id === outletId);
-    if (!outlet) return;
-    if (!isOutletVisited(outlet)) {
-      outlet.visited = true;
-      if (!String(outlet.visitDate || "").trim()) outlet.visitDate = getTodayDateString();
-      if (saveData(data)) { renderOutlets(NS.state.currentLocationId, false); showNeonCard(`${outlet.name} — ဝင်ပြီး မှတ်သားပြီးပါပြီ`, `Date: ${outlet.visitDate}`, "cyan"); }
-    } else {
-      outlet.visited = false;
-      outlet.visitDate = "";
-      if (hasPositiveQty(outlet.pg) || hasPositiveQty(outlet.ruby)) { outlet.pg = ""; outlet.ruby = ""; }
-      if (saveData(data)) { renderOutlets(NS.state.currentLocationId, false); showNeonCard(`${outlet.name} — ကျန်သေး အခြေအနေ ပြန်ပြောင်းပြီး`, "", "cyan"); }
-    }
-  }
-
-  function clearOutletPgRubyFields(outlet) {
-    if (!outlet || typeof outlet !== "object") return false;
-    outlet.pg = "";
-    outlet.ruby = "";
-    return true;
-  }
-
-  async function resetLocationPgRuby(locationId) {
-    const data = ensureStructure(loadData());
-    const way = data.areas[NS.state.currentArea]?.ways.find(w => w.id === NS.state.currentWayId);
-    const loc = way && ensureWayLocations(way).find(l => l.id === locationId);
-    if (!loc) return;
-    const outlets = Array.isArray(loc.outlets) ? loc.outlets : [];
-    const ok = await shwoConfirm(`"${loc.name}" (${way.name}) ထဲက ဆိုင် ${outlets.length} ခုရဲ့ PG နဲ့ Ruby ဂဏန်းတွေကို 0 ပြန်လုပ်မှာ သေချာလား?\n(ဆိုင်အချက်အလက် နဲ့ ဝင်ပြီး အမှန်ခြစ်တွေ မပျက်ပါ)`, `${loc.name} PG & Ruby Reset`, "Reset PG/Ruby");
-    if (!ok) return;
-    outlets.forEach(outlet => clearOutletPgRubyFields(outlet));
-    if (saveData(data)) { renderOutlets(locationId, false); showNeonCard(`"${loc.name}" PG & Ruby ကို 0 ပြန်လုပ်ပြီးပါပြီ`, "", "cyan"); }
-  }
-
-  async function resetAreaPgRuby(areaCode) {
-    const data = ensureStructure(loadData());
-    const area = data.areas?.[areaCode];
-    if (!area || !Array.isArray(area.ways)) return;
-    const summary = summarizeArea(data, areaCode);
-    const ok = await shwoConfirm(`${areaCode} AREA (O1–O4 / A1–A4) ထဲက PG (${summary.pg}) နဲ့ Ruby (${summary.ruby}) ဂဏန်းတွေကို 0 ပြန်လုပ်မှာ သေချာလား?\n(ဆိုင်စာရင်း နဲ့ ဝင်ပြီး အမှန်ခြစ်တွေ လုံးဝ မပျက်ပါ)`, `${areaCode} Area PG & Ruby Reset`, "Reset PG/Ruby");
-    if (!ok) return;
-    area.ways.forEach(way => ensureWayLocations(way).forEach(loc => (loc.outlets || []).forEach(clearOutletPgRubyFields)));
-    if (saveData(data)) { renderWays(areaCode, false); showNeonCard(`${areaCode} Area PG & Ruby ကို 0 ပြန်လုပ်ပြီးပါပြီ`, "PG: 0 | Ruby: 0", "cyan"); }
-  }
-
-  function clearVisitOnlyFields(outlet) {
-    if (!outlet || typeof outlet !== "object") return false;
-    if (typeof clearOutletVisitFields === "function") clearOutletVisitFields(outlet);
-    outlet.visitDate = "";
-    outlet.visited = false;
-    outlet.pg = "";
-    outlet.ruby = "";
-    return true;
-  }
-
-  async function clearWayVisitData(wayId) {
-    const data = ensureStructure(loadData());
-    const way = data.areas[NS.state.currentArea]?.ways.find(w => w.id === wayId);
-    if (!way) return;
-    const locs = ensureWayLocations(way);
-    let outletCount = 0;
-    locs.forEach(loc => { outletCount += (loc.outlets || []).length; });
-    const ok = await shwoConfirm(`${way.name} ထဲက Outlet ${outletCount} ခုရဲ့ Visit Date, PG, Ruby, Total တွေကို ရှင်းမှာ သေချာပါသလား။\n(ဆိုင်အမည်၊ Channel၊ Address၊ ဖုန်းနံပါတ်၊ Notes တွေ လုံးဝ မပျောက်ပါ)`, `${way.name} Visit Data ရှင်းရန်`, "Clear Visit Data");
-    if (!ok) return;
-    let cleared = 0;
-    locs.forEach(loc => (loc.outlets || []).forEach(outlet => { if (clearVisitOnlyFields(outlet)) cleared += 1; }));
-    if (saveData(data)) { await shwoAlert(`${way.name} ရှိ Outlet ${cleared} ခု၏ Visit Date, PG, Ruby, Total များကို ရှင်းပြီးပါပြီ။`, "ရှင်းလင်းပြီးပါပြီ"); renderLocations(wayId, false); }
-  }
-
-  async function clearLocationVisitData(locationId) {
-    const data = ensureStructure(loadData());
-    const way = data.areas[NS.state.currentArea]?.ways.find(w => w.id === NS.state.currentWayId);
-    const loc = way && ensureWayLocations(way).find(l => l.id === locationId);
-    if (!loc) return;
-    const outlets = loc.outlets || [];
-    const ok = await shwoConfirm(`"${loc.name}" (${way.name}) ထဲက Outlet ${outlets.length} ခုရဲ့ Visit Date, PG, Ruby, Total တွေကို ရှင်းမှာ သေချာပါသလား။\n(ဆိုင်အမည်၊ Channel၊ Address၊ ဖုန်းနံပါတ်၊ Notes တွေ လုံးဝ မပျောက်ပါ)`, `${loc.name} Visit Data ရှင်းရန်`, "Clear Visit Data");
-    if (!ok) return;
-    outlets.forEach(clearVisitOnlyFields);
-    if (saveData(data)) { await shwoAlert(`"${loc.name}" ရှိ Outlet ${outlets.length} ခု၏ Visit Date, PG, Ruby, Total များကို ရှင်းပြီးပါပြီ။`, "ရှင်းလင်းပြီးပါပြီ"); renderOutlets(locationId, false); }
-  }
-
-  function renderView(view) {
-    if (!view || view.type === "home") return renderHome(false);
-    if (view.type === "stock") return renderStockView(false);
-    if (view.type === "ways") return renderWays(view.area, false);
-    if (view.type === "locations") { NS.state.currentArea = view.area; return renderLocations(view.wayId, false); }
-    if (view.type === "outlets") { NS.state.currentArea = view.area; NS.state.currentWayId = view.wayId; return renderOutlets(view.locationId, false); }
-    renderHome(false);
-  }
-
-  function goBack() {
-    closeStorageOverlay();
-    NS.closeFullScreenMap();
-    NS.closeStockScopeMenu();
-    ["shwoPositionModal", "shwoAreaOrderModal", "shwoOutletSnapshotsModal"].forEach(id => document.getElementById(id)?.remove());
-    if (NS.state.editorOpen) {
-      closeEditorScreen();
-      if (history.state?.shwoEditor) { try { history.back(); } catch (e) {} }
-      return;
-    }
-    const stack = Array.isArray(NS.state.viewStack) ? NS.state.viewStack : [];
-    if (stack.length > 1) {
-      stack.pop();
-      const prevView = stack[stack.length - 1];
-      renderView(prevView);
-      if (history.state?.shwoModule) { try { history.replaceState({ shwoModule: true, depth: stack.length - 1 }, "", location.href); } catch (e) {} }
-      return;
-    }
-    if (history.state?.shwoModule) { try { history.back(); } catch (e) { showSalesRepPage(); } }
-    else { showSalesRepPage(); }
-  }
-
-  function showSalesRepPage() {
-    closeStorageOverlay();
-    NS.closeFullScreenMap();
-    NS.closeStockScopeMenu();
-    ["shwoPositionModal", "shwoAreaOrderModal", "shwoOutletSnapshotsModal"].forEach(id => document.getElementById(id)?.remove());
-    closeEditorScreen();
-    NS.state.moduleOpen = false;
-    NS.state.viewStack = [];
-    const moduleRoot = getRoot();
-    const salesRoot = document.getElementById("salesRepPage");
-    if (moduleRoot) moduleRoot.style.display = "none";
-    if (salesRoot) salesRoot.style.display = "flex";
-    syncExternalBottomBar("sales");
-  }
-
-  function handleClick(event) {
-    const scopeBtn = event.target.closest("#shwoStockScopeBtn");
-    if (scopeBtn) { event.stopPropagation(); NS.openStockScopeMenu(scopeBtn); return; }
-    const root = getRoot();
-    const target = event.target.closest("button, [data-location], [data-action]");
-    if (!target) return;
-
-    if (root && root.contains(target)) {
-      if (target.dataset.visitFilter) { NS.state.visitFilter = target.dataset.visitFilter; const loc = getCurrentLocationObj(ensureStructure(loadData())); if (loc) renderOutlets(loc.id, false); return; }
-      if (target.dataset.saveOutletSnap) { saveCurrentLocationOutletSnapshot(target.dataset.saveOutletSnap); return; }
-      if (target.dataset.openOutletSnaps) { openOutletSnapshotsModal(target.dataset.openOutletSnaps); return; }
-      if (target.dataset.openAreaOrder) { openAreaOrderAndWayModal(target.dataset.openAreaOrder); return; }
-      if (target.dataset.openAreaMap) {
-        if (typeof NS.openAreaRouteMap === "function") NS.openAreaRouteMap(target.dataset.openAreaMap);
-        else showNeonCard("Area Route Map module ကို စောင့်ဆိုင်းပါ", "way-outlet-map.js လိုအပ်ပါသည်", "warn");
-        return;
-      }
-      if (target.dataset.openOutletPos) { openOutletPositionModal(target.dataset.openOutletPos); return; }
-      if (target.dataset.toggleVisited) { toggleOutletVisited(target.dataset.toggleVisited); return; }
-      if (target.dataset.openOutletMap) { NS.openOutletOnMap(target.dataset.openOutletMap); return; }
-      if (target.dataset.resetLocationPgruby) { resetLocationPgRuby(target.dataset.resetLocationPgruby); return; }
-      if (target.dataset.resetAreaPgruby) { resetAreaPgRuby(target.dataset.resetAreaPgruby); return; }
-      if (target.dataset.clearWayVisit) return clearWayVisitData(target.dataset.clearWayVisit);
-      if (target.dataset.clearLocationVisit) return clearLocationVisitData(target.dataset.clearLocationVisit);
-      if (target.dataset.editLocation) return editLocation(target.dataset.editLocation);
-      if (target.dataset.deleteLocation) return deleteLocation(target.dataset.deleteLocation);
-      if (target.dataset.location) return renderOutlets(target.dataset.location, true);
-      if (target.dataset.area) return renderWays(target.dataset.area, true);
-      if (target.dataset.way) return renderLocations(target.dataset.way, true);
-      if (target.dataset.editOutlet) return editOutlet(target.dataset.editOutlet);
-      if (target.dataset.deleteOutlet) return deleteOutlet(target.dataset.deleteOutlet);
-
-      switch (target.dataset.action) {
-        case "back": goBack(); break;
-        case "close-editor": goBack(); break;
-        case "back-sales":
-        case "open-sales": showSalesRepPage(); break;
-        case "go-ways-home": renderHome(true); break;
-        case "save-way-history": NS.saveAllWaysToHistory(); break;
-        case "open-way-history": NS.openWayHistoryModal(); break;
-        case "save-stock-tracker": NS.handleSaveStockTracker(); break;
-        case "reset-stock-tracker": NS.handleResetStockTracker(); break;
-        case "add-location": addLocation(); break;
-        case "add-outlet": addOutlet(); break;
-        case "cancel-form": closeEditorScreen(); break;
-        case "export-backup": exportBackup(); break;
-        case "import-backup": triggerRestorePicker(); break;
-      }
-      return;
-    }
-
-    if (target.hasAttribute("onclick")) return;
-    const action = target.dataset.action || "";
-    const text = (target.textContent || "").trim().toLowerCase();
-    if (action === "open-sales" || text === "sales") showSalesRepPage();
-    else if (action === "go-ways-home" || action === "open-way" || text === "way" || text === "ways" || text === "way & outlet") openTab();
-    else if (text === "stock") openStockTab();
-    else if (text === "storage") openStorageModal();
-    else if (action === "export-backup" || text === "backup") exportBackup();
-    else if (action === "import-backup" || text === "restore") triggerRestorePicker();
-  }
-
-  function handleInput(event) {
-    if (!event.target) return;
-    if (event.target.dataset?.stockBoxes) {
-      const kind = event.target.dataset.stockBoxes;
-      const rawBox = String(event.target.value || "").trim();
-      const stock = NS.loadStockState();
-      if (kind === "pg") {
-        stock.pgBoxes = event.target.value;
-        if (rawBox !== "") {
-          stock.pgTaken = NS.formatCleanNumber(NS.parseNumericQty(rawBox) * NS.const.UNITS_PER_BOX);
-          const takenInp = document.querySelector('#shwoLiveStockTracker [data-stock-field="pgTaken"]');
-          if (takenInp) takenInp.value = stock.pgTaken;
-        }
-      } else if (kind === "ruby") {
-        stock.rubyBoxes = event.target.value;
-        if (rawBox !== "") {
-          stock.rubyTaken = NS.formatCleanNumber(NS.parseNumericQty(rawBox) * NS.const.UNITS_PER_BOX);
-          const takenInp = document.querySelector('#shwoLiveStockTracker [data-stock-field="rubyTaken"]');
-          if (takenInp) takenInp.value = stock.rubyTaken;
-        }
-      }
-      NS.saveStockState(stock);
-      NS.refreshLiveStockCardDOM();
-      return;
-    }
-    if (event.target.dataset?.stockField) {
-      const stock = NS.loadStockState();
-      stock[event.target.dataset.stockField] = event.target.value;
-      NS.saveStockState(stock);
-      NS.refreshLiveStockCardDOM();
-      return;
-    }
-    if (event.target.id === "shwoLocationSearch") {
-      NS.state.searchText = event.target.value || "";
-      const way = ensureStructure(loadData()).areas[NS.state.currentArea]?.ways.find(item => item.id === NS.state.currentWayId);
-      const list = way && $("#shwoLocationList", getRoot());
-      if (list) list.innerHTML = locationMarkup(ensureWayLocations(way));
-      return;
-    }
-    if (event.target.id === "shwoOutletSearch") {
-      NS.state.searchText = event.target.value || "";
-      const loc = getCurrentLocationObj(ensureStructure(loadData()));
-      const list = loc && $("#shwoOutletList", getRoot());
-      if (list) list.innerHTML = outletMarkup(loc.outlets);
-    }
-  }
-
-  function handleChange(event) {
-    if (event.target?.id === "shwoBackupFile") {
-      importBackup(event.target.files?.[0]);
-      event.target.value = "";
-    }
-  }
-
-  function handlePopState(event) {
-    closeStorageOverlay();
-    NS.closeFullScreenMap();
-    NS.closeStockScopeMenu();
-    ["shwoPositionModal", "shwoAreaOrderModal", "shwoOutletSnapshotsModal"].forEach(id => document.getElementById(id)?.remove());
-    if (NS.state.editorOpen) { closeEditorScreen(); return; }
-    if (event.state?.shwoModule) {
-      NS.state.moduleOpen = true;
-      const stack = Array.isArray(NS.state.viewStack) ? NS.state.viewStack : [];
-      if (stack.length > 1) { stack.pop(); renderView(stack[stack.length - 1]); }
-      else {
-        const depth = Math.max(0, Math.min(event.state.depth || 0, stack.length - 1));
-        NS.state.viewStack = stack.slice(0, depth + 1);
-        renderView(NS.state.viewStack[depth]);
-      }
-    } else if (NS.state.moduleOpen) {
-      showSalesRepPage();
-    }
-  }
-
-  function init() {
-    const root = getRoot();
-    if (!root || root.dataset.shwoInitialized === "yes") return;
-    root.dataset.shwoInitialized = "yes";
-    inject3dNeonWayStyles();
-    NS.getBackupFileInput();
-    document.addEventListener("click", handleClick);
-    root.addEventListener("input", handleInput);
-    document.addEventListener("change", handleChange);
-    window.addEventListener("popstate", handlePopState);
-    const data = ensureStructure(loadData());
-    saveData(data);
-    renderHome(false);
-    restoreWayDataFromVaultIfNeeded();
-  }
-
-  Object.assign(NS, {
-    init, openTab, openStockTab, renderStockView, renderHome, renderWays, renderLocations, renderOutlets,
-    backToSales: goBack, exportBackup, importBackup: triggerRestorePicker, storageKey: STORAGE_KEY,
-    calcPgRubyAmount, getLocationMoneyTotal, getWayMoneyTotal, getAreaMoneyTotal
-  });
-
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
-  else init();
-})();
