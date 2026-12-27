@@ -1927,12 +1927,11 @@ document.addEventListener('click', e => {
 <script src="./js/way-outlet-map.js" defer></script>
 <script src="./js/way-outlet-ui.js" defer></script>
 
-<!-- SH Sales Rep Pro — Note 12 Turbo Left/Right-Edge Sidebar + 3D Day Sheet Addon -->
+<!-- SH Sales Rep Pro — Note 12 Turbo Right-Edge Sidebar + 3D Day Sheet Addon -->
 <style id="shDaySheetAddonStyle">
   .sh-ds-edge-wrap {
     position: fixed;
     right: 0;
-    left: auto;
     top: 42%;
     transform: translateY(-50%);
     z-index: 9990;
@@ -1941,13 +1940,6 @@ document.addEventListener('click', e => {
   }
   .sh-ds-edge-wrap.is-visible {
     display: block;
-  }
-  .sh-ds-edge-wrap.is-hidden-by-splash {
-    display: none !important;
-  }
-  .sh-ds-edge-wrap.is-left {
-    left: 0;
-    right: auto;
   }
   .sh-ds-edge-handle {
     display: flex;
@@ -1967,21 +1959,12 @@ document.addEventListener('click', e => {
     box-shadow: -6px 0 16px rgba(0, 0, 0, 0.55), inset 1.5px 0 1.5px rgba(255, 255, 255, 0.35);
     transition: opacity 0.16s ease, width 0.16s ease, box-shadow 0.16s ease;
   }
-  .sh-ds-edge-wrap.is-left .sh-ds-edge-handle {
-    border-radius: 0 12px 12px 0;
-    border-left: 0;
-    border-right: 1.5px solid rgba(125, 211, 252, 0.72);
-    box-shadow: 6px 0 16px rgba(0, 0, 0, 0.55), inset -1.5px 0 1.5px rgba(255, 255, 255, 0.35);
-  }
   .sh-ds-edge-wrap:hover .sh-ds-edge-handle,
   .sh-ds-edge-wrap:active .sh-ds-edge-handle,
   .sh-ds-edge-wrap.is-dragging .sh-ds-edge-handle {
     opacity: 1;
     width: 18px;
     box-shadow: 0 0 16px rgba(56, 189, 248, 0.55), -8px 0 20px rgba(0, 0, 0, 0.72), inset 1.5px 0 2px rgba(255, 255, 255, 0.55);
-  }
-  .sh-ds-edge-wrap.is-left.is-dragging .sh-ds-edge-handle {
-    box-shadow: 0 0 16px rgba(56, 189, 248, 0.55), 8px 0 20px rgba(0, 0, 0, 0.72), inset -1.5px 0 2px rgba(255, 255, 255, 0.55);
   }
   .sh-ds-edge-pill {
     width: 4px;
@@ -2010,23 +1993,14 @@ document.addEventListener('click', e => {
   .sh-ds-drawer {
     position: fixed;
     top: 0; right: 0; bottom: 0;
-    left: auto;
     width: min(88vw, 440px);
     background: linear-gradient(168deg, rgba(16, 54, 102, 0.98) 0%, rgba(8, 22, 44, 0.99) 52%, rgba(4, 11, 22, 1) 100%);
     border-left: 2px solid rgba(56, 189, 248, 0.88);
-    border-right: 0;
     box-shadow: -12px 0 34px rgba(0, 0, 0, 0.82), inset 0 2px 3px rgba(186, 230, 253, 0.3);
     display: flex;
     flex-direction: column;
     overflow: hidden;
     color: #f8fafc;
-  }
-  .sh-ds-backdrop.is-left .sh-ds-drawer {
-    left: 0;
-    right: auto;
-    border-left: 0;
-    border-right: 2px solid rgba(56, 189, 248, 0.88);
-    box-shadow: 12px 0 34px rgba(0, 0, 0, 0.82), inset 0 2px 3px rgba(186, 230, 253, 0.3);
   }
   .sh-ds-head {
     display: flex;
@@ -2193,7 +2167,7 @@ document.addEventListener('click', e => {
   }
 </style>
 
-<div class="sh-ds-edge-wrap is-hidden-by-splash" id="shDaySheetTriggerWrap" style="display:none;" title="Note 12 Turbo Day Sheet Sidebar">
+<div class="sh-ds-edge-wrap" id="shDaySheetTriggerWrap" title="Note 12 Turbo Day Sheet Sidebar">
   <button type="button" class="sh-ds-edge-handle" id="shDaySheetOpenBtn" aria-label="Open Day Sheet Sidebar">
     <span class="sh-ds-edge-dot"></span>
     <span class="sh-ds-edge-pill"></span>
@@ -2239,9 +2213,7 @@ document.addEventListener('click', e => {
   "use strict";
   const STORAGE_KEY = "sh_sales_rep_day_sheet_v1";
   const POS_KEY = "sh_sales_rep_ds_edge_top_v1";
-  const SIDE_KEY = "sh_sales_rep_ds_edge_side_v1";
-  let edgeSide = localStorage.getItem(SIDE_KEY) === "left" ? "left" : "right";
-  let mode = "sheet";
+  let mode = "sheet"; // "sheet" | "history"
   let selectedId = null;
   let pendingDeleteResolver = null;
 
@@ -2417,25 +2389,11 @@ document.addEventListener('click', e => {
   const openBtn = document.getElementById("shDaySheetOpenBtn");
   const backdrop = document.getElementById("shDaySheetBackdrop");
 
-  function applyEdgeSide(side) {
-    edgeSide = side === "left" ? "left" : "right";
-    localStorage.setItem(SIDE_KEY, edgeSide);
-    if (edgeWrap) edgeWrap.classList.toggle("is-left", edgeSide === "left");
-    if (backdrop) backdrop.classList.toggle("is-left", edgeSide === "left");
-  }
-
   function syncSplashVisibility() {
     const splash = document.getElementById("splashScreen");
-    const isSplashActive = Boolean(
-      splash &&
-      !splash.classList.contains("is-hidden") &&
-      getComputedStyle(splash).display !== "none" &&
-      getComputedStyle(splash).visibility !== "hidden"
-    );
+    const isSplashActive = Boolean(splash && !splash.classList.contains("is-hidden") && splash.offsetParent !== null);
     if (edgeWrap) {
-      edgeWrap.classList.toggle("is-hidden-by-splash", isSplashActive);
       edgeWrap.classList.toggle("is-visible", !isSplashActive);
-      edgeWrap.style.display = isSplashActive ? "none" : "";
     }
     if (isSplashActive && backdrop) {
       backdrop.classList.remove("is-open");
@@ -2443,7 +2401,6 @@ document.addEventListener('click', e => {
   }
 
   function restoreEdgeTop() {
-    applyEdgeSide(edgeSide);
     const saved = Number(localStorage.getItem(POS_KEY));
     if (!Number.isFinite(saved) || !edgeWrap) return;
     const minY = 90;
@@ -2463,16 +2420,15 @@ document.addEventListener('click', e => {
     renderDrawer();
   }
 
+  // Vertical-only Note 12 Turbo edge drag + tap/pull open
   let dragState = null;
   openBtn.addEventListener("pointerdown", e => {
     if (!edgeWrap.classList.contains("is-visible")) return;
-    const rect = edgeWrap.getBoundingClientRect();
     dragState = {
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
-      startTop: rect.top + rect.height / 2,
-      startSide: edgeSide,
+      startTop: edgeWrap.getBoundingClientRect().top + edgeWrap.getBoundingClientRect().height / 2,
       moved: false,
       pulledOpen: false
     };
@@ -2492,16 +2448,7 @@ document.addEventListener('click', e => {
     edgeWrap.style.top = nextTop + "px";
     edgeWrap.style.transform = "translateY(-50%)";
 
-    if (Math.abs(dx) > 60) {
-      const targetSide = e.clientX < window.innerWidth / 2 ? "left" : "right";
-      if (targetSide !== edgeSide) {
-        applyEdgeSide(targetSide);
-      }
-      return;
-    }
-
-    const pulledInward = dragState.startSide === "right" ? dx < -38 : dx > 38;
-    if (pulledInward && Math.abs(dy) < 42 && !dragState.pulledOpen) {
+    if (dx < -38 && Math.abs(dy) < 42 && !dragState.pulledOpen) {
       dragState.pulledOpen = true;
       openDaySheetDrawer();
     }
@@ -2579,274 +2526,6 @@ document.addEventListener('click', e => {
       attributeFilter: ["class", "style"]
     });
   }
-})();
-</script>
-
-<!-- SH 3D Embossed Exit Modal (Cancel + Exit) + 2-Tap Back Guard -->
-<style id="shExit3dStyle">
-  .sh-exit-3d-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 10030;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 18px;
-    background: rgba(2, 6, 16, 0.8);
-    backdrop-filter: blur(5px);
-  }
-  .sh-exit-3d-backdrop.is-open {
-    display: flex;
-  }
-  .sh-exit-3d-card {
-    position: relative;
-    width: min(92vw, 350px);
-    border-radius: 20px;
-    padding: 18px 16px 16px;
-    background: linear-gradient(168deg, rgba(16, 54, 102, 0.98) 0%, rgba(10, 28, 56, 0.99) 46%, rgba(4, 12, 24, 1) 100%);
-    border: 2px solid rgba(125, 211, 252, 0.9);
-    box-shadow:
-      0 0 24px rgba(56, 189, 248, 0.34),
-      0 16px 34px rgba(0, 0, 0, 0.82),
-      inset 0 2.5px 3px rgba(224, 242, 254, 0.45),
-      inset 0 -4px 7px rgba(0, 0, 0, 0.68);
-    color: #f0f9ff;
-    text-align: center;
-  }
-  .sh-exit-3d-badge {
-    display: inline-block;
-    padding: 4px 12px;
-    margin-bottom: 10px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 900;
-    letter-spacing: 0.7px;
-    color: #fef08a;
-    background: linear-gradient(180deg, rgba(250, 204, 21, 0.28) 0%, rgba(146, 64, 14, 0.45) 100%);
-    border: 1px solid rgba(253, 224, 71, 0.75);
-    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 3px 8px rgba(0, 0, 0, 0.45);
-  }
-  .sh-exit-3d-title {
-    margin: 0 0 7px;
-    font-size: 16px;
-    font-weight: 900;
-    color: #ffffff;
-    text-shadow: 0 2px 3px rgba(0, 0, 0, 0.88), 0 0 10px rgba(56, 189, 248, 0.35);
-  }
-  .sh-exit-3d-msg {
-    margin: 0 0 16px;
-    font-size: 13px;
-    font-weight: 700;
-    line-height: 1.55;
-    color: #bae6fd;
-  }
-  .sh-exit-3d-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 11px;
-  }
-  .sh-exit-3d-btn {
-    min-height: 44px;
-    border-radius: 13px;
-    font-size: 13.5px;
-    font-weight: 900;
-    letter-spacing: 0.3px;
-    cursor: pointer;
-    transition: transform 0.12s ease;
-  }
-  .sh-exit-3d-btn:active {
-    transform: translateY(2px) scale(0.97);
-  }
-  .sh-exit-3d-btn.is-cancel {
-    color: #e0f2fe;
-    background: linear-gradient(180deg, rgba(51, 88, 134, 0.96) 0%, rgba(15, 34, 62, 0.99) 100%);
-    border: 1.5px solid rgba(148, 197, 238, 0.65);
-    box-shadow:
-      0 6px 14px rgba(0, 0, 0, 0.55),
-      inset 0 2px 2px rgba(255, 255, 255, 0.28),
-      inset 0 -2px 4px rgba(0, 0, 0, 0.6);
-  }
-  .sh-exit-3d-btn.is-exit {
-    color: #fff1f2;
-    background: linear-gradient(180deg, #fb7185 0%, #e11d48 55%, #881337 100%);
-    border: 1.5px solid rgba(254, 205, 211, 0.92);
-    box-shadow:
-      0 0 16px rgba(244, 63, 94, 0.38),
-      0 6px 14px rgba(0, 0, 0, 0.58),
-      inset 0 2px 2px rgba(255, 255, 255, 0.36),
-      inset 0 -2px 4px rgba(76, 5, 25, 0.72);
-  }
-</style>
-
-<div class="sh-exit-3d-backdrop" id="shExit3dBackdrop" role="dialog" aria-modal="true" aria-label="Exit App">
-  <div class="sh-exit-3d-card">
-    <div class="sh-exit-3d-badge">SH SALE REP PRO</div>
-    <h4 class="sh-exit-3d-title">App ထဲကနေ ထွက်မှာလား?</h4>
-    <p class="sh-exit-3d-msg">လက်ရှိ စာရင်းများက သိမ်းပြီးသားဆိုရင် Exit နှိပ်ပြီး ထွက်နိုင်ပါတယ်။</p>
-    <div class="sh-exit-3d-actions">
-      <button type="button" class="sh-exit-3d-btn is-cancel" id="shExit3dCancel">Cancel</button>
-      <button type="button" class="sh-exit-3d-btn is-exit" id="shExit3dConfirm">Exit</button>
-    </div>
-  </div>
-</div>
-
-<script>
-(function () {
-  "use strict";
-  const GUARD_STATE = { shBackGuard: true };
-  let exitTapCount = 0;
-  let exitTimer = null;
-  let exitResolver = null;
-
-  const backdrop = document.getElementById("shExit3dBackdrop");
-  const cancelBtn = document.getElementById("shExit3dCancel");
-  const confirmBtn = document.getElementById("shExit3dConfirm");
-
-  function pushGuard() {
-    try {
-      if (!history.state || !history.state.shBackGuard) {
-        history.pushState(GUARD_STATE, "");
-      }
-    } catch (_) {}
-  }
-
-  function closeExitModal(confirmed) {
-    if (backdrop) backdrop.classList.remove("is-open");
-    if (exitResolver) {
-      const fn = exitResolver;
-      exitResolver = null;
-      fn(Boolean(confirmed));
-    }
-  }
-
-  function openExitModal() {
-    if (!backdrop) return Promise.resolve(false);
-    backdrop.classList.add("is-open");
-    return new Promise(resolve => {
-      exitResolver = resolve;
-    });
-  }
-
-  function resetExitTaps() {
-    exitTapCount = 0;
-    clearTimeout(exitTimer);
-    exitTimer = null;
-  }
-
-  function isOnSalesPage() {
-    const activeBtn = document.querySelector(".sh-bottom-nav .sh-nav-btn.is-active");
-    if (activeBtn && activeBtn.dataset.nav) {
-      return activeBtn.dataset.nav === "sales";
-    }
-    const sales = document.getElementById("salesRepPage");
-    const way = document.getElementById("shWayOutletView");
-    return Boolean(sales && sales.style.display !== "none" && (!way || way.style.display === "none"));
-  }
-
-  function closeAnyOpenOverlay() {
-    if (backdrop && backdrop.classList.contains("is-open")) {
-      closeExitModal(false);
-      return true;
-    }
-
-    const dsConfirm = document.getElementById("shDsConfirmBackdrop");
-    if (dsConfirm && dsConfirm.classList.contains("is-open")) {
-      const c = document.getElementById("shDsConfirmCancel");
-      if (c) c.click();
-      else dsConfirm.classList.remove("is-open");
-      return true;
-    }
-
-    const neonConfirm = document.getElementById("shNeonConfirmBackdrop");
-    if (neonConfirm && neonConfirm.classList.contains("is-open")) {
-      const c = document.getElementById("shNeonConfirmCancel");
-      if (c) c.click();
-      else neonConfirm.classList.remove("is-open");
-      return true;
-    }
-
-    const dsBackdrop = document.getElementById("shDaySheetBackdrop");
-    if (dsBackdrop && dsBackdrop.classList.contains("is-open")) {
-      dsBackdrop.classList.remove("is-open");
-      return true;
-    }
-
-    const savedDrawer = document.getElementById("savedDrawer");
-    if (savedDrawer && savedDrawer.classList.contains("open")) {
-      if (typeof closeDrawer === "function") closeDrawer();
-      return true;
-    }
-
-    return false;
-  }
-
-  function attemptExit() {
-    try { window.close(); } catch (_) {}
-    setTimeout(() => {
-      try { history.go(-2); } catch (_) {}
-    }, 80);
-  }
-
-  async function onBackPressed() {
-    const splash = document.getElementById("splashScreen");
-    if (splash && !splash.classList.contains("is-hidden") && splash.offsetParent !== null) {
-      pushGuard();
-      return;
-    }
-
-    const active = document.activeElement;
-    if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.isContentEditable)) {
-      active.blur();
-      pushGuard();
-      return;
-    }
-
-    if (closeAnyOpenOverlay()) {
-      resetExitTaps();
-      pushGuard();
-      return;
-    }
-
-    if (!isOnSalesPage()) {
-      resetExitTaps();
-      if (typeof showSalesPage === "function") showSalesPage();
-      pushGuard();
-      return;
-    }
-
-    exitTapCount += 1;
-    clearTimeout(exitTimer);
-
-    if (exitTapCount < 2) {
-      if (typeof showToast === "function") {
-        showToast("ထွက်ရန် နောက်ထပ် ၁ ချက် ထပ်နှိပ်ပါ");
-      }
-      exitTimer = setTimeout(resetExitTaps, 2500);
-      pushGuard();
-      return;
-    }
-
-    resetExitTaps();
-    const ok = await openExitModal();
-    if (ok) {
-      attemptExit();
-    } else {
-      pushGuard();
-    }
-  }
-
-  if (cancelBtn) cancelBtn.addEventListener("click", () => closeExitModal(false));
-  if (confirmBtn) confirmBtn.addEventListener("click", () => closeExitModal(true));
-  if (backdrop) {
-    backdrop.addEventListener("click", e => {
-      if (e.target === backdrop) closeExitModal(false);
-    });
-  }
-
-  pushGuard();
-  window.addEventListener("popstate", () => {
-    onBackPressed();
-  });
 })();
 </script>
 </body>
