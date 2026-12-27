@@ -1942,6 +1942,9 @@ document.addEventListener('click', e => {
   .sh-ds-edge-wrap.is-visible {
     display: block;
   }
+  .sh-ds-edge-wrap.is-hidden-by-splash {
+    display: none !important;
+  }
   .sh-ds-edge-wrap.is-left {
     left: 0;
     right: auto;
@@ -2190,7 +2193,7 @@ document.addEventListener('click', e => {
   }
 </style>
 
-<div class="sh-ds-edge-wrap" id="shDaySheetTriggerWrap" title="Note 12 Turbo Day Sheet Sidebar">
+<div class="sh-ds-edge-wrap is-hidden-by-splash" id="shDaySheetTriggerWrap" style="display:none;" title="Note 12 Turbo Day Sheet Sidebar">
   <button type="button" class="sh-ds-edge-handle" id="shDaySheetOpenBtn" aria-label="Open Day Sheet Sidebar">
     <span class="sh-ds-edge-dot"></span>
     <span class="sh-ds-edge-pill"></span>
@@ -2423,9 +2426,16 @@ document.addEventListener('click', e => {
 
   function syncSplashVisibility() {
     const splash = document.getElementById("splashScreen");
-    const isSplashActive = Boolean(splash && !splash.classList.contains("is-hidden") && splash.offsetParent !== null);
+    const isSplashActive = Boolean(
+      splash &&
+      !splash.classList.contains("is-hidden") &&
+      getComputedStyle(splash).display !== "none" &&
+      getComputedStyle(splash).visibility !== "hidden"
+    );
     if (edgeWrap) {
+      edgeWrap.classList.toggle("is-hidden-by-splash", isSplashActive);
       edgeWrap.classList.toggle("is-visible", !isSplashActive);
+      edgeWrap.style.display = isSplashActive ? "none" : "";
     }
     if (isSplashActive && backdrop) {
       backdrop.classList.remove("is-open");
@@ -2603,7 +2613,6 @@ document.addEventListener('click', e => {
   }
 
   function closeAnyOpenOverlay() {
-    // 1. Delete confirm modal (Day Sheet)
     const dsConfirm = document.getElementById("shDsConfirmBackdrop");
     if (dsConfirm && dsConfirm.classList.contains("is-open")) {
       const cancel = document.getElementById("shDsConfirmCancel");
@@ -2612,7 +2621,6 @@ document.addEventListener('click', e => {
       return true;
     }
 
-    // 2. Neon confirm modal
     const neonConfirm = document.getElementById("shNeonConfirmBackdrop");
     if (neonConfirm && neonConfirm.classList.contains("is-open")) {
       const cancel = document.getElementById("shNeonConfirmCancel");
@@ -2621,21 +2629,18 @@ document.addEventListener('click', e => {
       return true;
     }
 
-    // 3. Day Sheet drawer
     const dsBackdrop = document.getElementById("shDaySheetBackdrop");
     if (dsBackdrop && dsBackdrop.classList.contains("is-open")) {
       dsBackdrop.classList.remove("is-open");
       return true;
     }
 
-    // 4. Saved records drawer
     const savedDrawer = document.getElementById("savedDrawer");
     if (savedDrawer && savedDrawer.classList.contains("open")) {
       if (typeof closeDrawer === "function") closeDrawer();
       return true;
     }
 
-    // 5. Storage overlay from Way/Outlet module
     if (window.SHWayOutlet && typeof window.SHWayOutlet.closeStorageOverlay === "function") {
       const storageOpen = document.querySelector(".shwo-storage-overlay.is-open, .shwo-modal.is-open");
       if (storageOpen) {
@@ -2657,7 +2662,6 @@ document.addEventListener('click', e => {
     try {
       window.close();
     } catch (_) {}
-    // Fallback for WebView / Median.co when window.close() is ignored
     setTimeout(() => {
       try {
         history.go(-2);
@@ -2666,14 +2670,12 @@ document.addEventListener('click', e => {
   }
 
   async function onBackPressed() {
-    // Splash visible: ignore exit
     const splash = document.getElementById("splashScreen");
     if (splash && !splash.classList.contains("is-hidden") && splash.offsetParent !== null) {
       pushGuard();
       return;
     }
 
-    // Priority 1: Blur active input / close keyboard without leaving page
     const active = document.activeElement;
     if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.isContentEditable)) {
       active.blur();
@@ -2681,14 +2683,12 @@ document.addEventListener('click', e => {
       return;
     }
 
-    // Priority 2: Close open modal/drawer/overlay first
     if (closeAnyOpenOverlay()) {
       resetExitTaps();
       pushGuard();
       return;
     }
 
-    // Priority 3: On Way / Stock / Storage -> go back to Sales first
     if (!isOnSalesPage()) {
       resetExitTaps();
       if (typeof showSalesPage === "function") showSalesPage();
@@ -2696,7 +2696,6 @@ document.addEventListener('click', e => {
       return;
     }
 
-    // Priority 4: On Sales page -> 3 rapid taps trigger Exit / Cancel 3D modal
     if (exitModalOpen) {
       pushGuard();
       return;
