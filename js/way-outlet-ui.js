@@ -932,14 +932,14 @@
         z-index: 25;
         padding: 0 0 4px !important;
       }
-      /* Combined Container: Sticky Way List + Scrollable Way Cards & Panel */
+      /* Combined Container: Scrollable Way Cards & Panel */
       #shWayOutletView .shwo-ways-combined-wrap {
         flex: 1 1 auto;
         min-height: 0;
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
         border-radius: 20px;
-        padding: 0 0 12px;
+        padding: 6px 0 12px;
         background:
           radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.16), transparent 60%),
           linear-gradient(180deg, rgba(7, 25, 54, 0.74) 0%, rgba(3, 12, 28, 0.84) 100%);
@@ -949,14 +949,6 @@
         box-shadow:
           0 14px 28px rgba(0, 0, 0, 0.72),
           0 0 18px rgba(56, 189, 248, 0.22);
-      }
-      #shWayOutletView .shwo-ways-sticky-banner {
-        position: sticky;
-        top: 0;
-        z-index: 12;
-        padding: 8px 8px 6px;
-        background: linear-gradient(180deg, rgba(5, 19, 44, 0.92) 0%, rgba(5, 19, 44, 0.82) 85%, rgba(5, 19, 44, 0) 100%);
-        backdrop-filter: blur(8px);
       }
       #shWayOutletView .shwo-ways-scroll-area {
         padding: 2px 8px 4px;
@@ -1077,16 +1069,16 @@
         display: block;
       }
 
-      /* O Way Header Badge: exact gold border fit + animated gold light beam */
+      /* O Way Header Badge: full-bleed border fit + animated gold light beam */
       #shWayOutletView .shwo-hdr-way-badge-wrap.is-way-o {
         position: relative;
-        display: inline-flex;
+        display: flex;
         align-items: center;
         justify-content: center;
-        width: 224px;
+        width: 100%;
         max-width: 100%;
-        height: 54px;
-        margin: 0 auto;
+        height: 100%;
+        margin: 0;
         padding: 2.5px;
         border-radius: 14px;
         overflow: hidden;
@@ -1133,16 +1125,16 @@
         display: block;
       }
 
-      /* A Way Header Badge: pre-configured PNG slot + animated purple light beam */
+      /* A Way Header Badge: full-bleed border fit + animated purple light beam */
       #shWayOutletView .shwo-hdr-way-badge-wrap.is-way-a {
         position: relative;
-        display: inline-flex;
+        display: flex;
         align-items: center;
         justify-content: center;
-        width: 224px;
+        width: 100%;
         max-width: 100%;
-        height: 54px;
-        margin: 0 auto;
+        height: 100%;
+        margin: 0;
         padding: 2.5px;
         border-radius: 14px;
         overflow: hidden;
@@ -1189,12 +1181,13 @@
         display: block;
       }
 
-      /* Locations Header: External Double-Framed Back + Full-Width Header Banner (No Outer Card, No Crown, No Subtitle) */
+      /* Locations Header: External Double-Framed Back + Full-Width Edge-to-Edge Header Banner */
       #shWayOutletView .shwo-loc-header-outer {
         display: flex !important;
-        align-items: center !important;
+        align-items: stretch !important;
         gap: 8px !important;
         width: 100% !important;
+        height: 68px !important;
         margin-bottom: 10px !important;
         padding: 0 !important;
         background: transparent !important;
@@ -1233,36 +1226,31 @@
         flex: 1 1 auto !important;
         min-width: 0 !important;
         display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
+        align-items: stretch !important;
+        justify-content: stretch !important;
+        height: 68px !important;
         min-height: 68px !important;
-        padding: 6px 10px !important;
+        padding: 0 !important;
         margin-bottom: 0 !important;
         border-radius: 16px !important;
+        overflow: hidden !important;
       }
       #shWayOutletView .shwo-header.shwo-locations-header.is-header-full .shwo-brand {
         width: 100%;
+        height: 100%;
         display: flex;
-        align-items: center;
-        justify-content: center;
+        align-items: stretch;
+        justify-content: stretch;
       }
       #shWayOutletView .shwo-header.shwo-locations-header.is-header-full .shwo-hdr-way-badge-wrap.is-way-o,
       #shWayOutletView .shwo-header.shwo-locations-header.is-header-full .shwo-hdr-way-badge-wrap.is-way-a {
         width: 100% !important;
         max-width: 100% !important;
-        height: 56px !important;
+        height: 100% !important;
+        border-radius: 14px !important;
       }
       #shWayOutletView .shwo-loc-body-frameless {
         padding: 2px 2px 12px !important;
-      }
-
-      #shWayOutletView .shwo-ways-banner-frame {
-        padding: 0 !important;
-        border-radius: 18px !important;
-        background: transparent !important;
-        border: none !important;
-        box-shadow: none !important;
-        overflow: visible !important;
       }
 
       #shWayOutletView .shwo-ways-panel {
@@ -1275,69 +1263,6 @@
         box-shadow: none !important;
       }
 
-      #shWayOutletView .shwo-way-list-banner {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        padding: 10px 13px;
-        margin-bottom: 6px;
-        border-radius: 16px;
-        background: linear-gradient(160deg, rgba(14, 52, 96, 0.90) 0%, rgba(5, 19, 42, 0.94) 100%);
-        border: 1.5px solid rgba(56, 189, 248, 0.78);
-        border-bottom: 3.5px solid rgba(2, 132, 199, 0.95);
-        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(186, 230, 253, 0.35);
-      }
-
-      #shWayOutletView .shwo-way-list-banner.is-way-list-o,
-      #shWayOutletView .shwo-way-list-banner.is-way-list-a {
-        position: relative !important;
-        display: block !important;
-        height: 104px !important;
-        min-height: 104px !important;
-        padding: 0 !important;
-        margin-bottom: 0 !important;
-        border: 1.5px solid rgba(56, 189, 248, 0.88) !important;
-        border-bottom: 4px solid rgba(14, 165, 233, 0.98) !important;
-        border-radius: 18px !important;
-        background: transparent !important;
-        overflow: hidden !important;
-        clip-path: none !important;
-        box-shadow:
-          0 10px 22px rgba(0, 0, 0, 0.72),
-          0 0 16px rgba(56, 189, 248, 0.28) !important;
-      }
-      #shWayOutletView .shwo-way-list-banner.is-way-list-o::after,
-      #shWayOutletView .shwo-way-list-banner.is-way-list-a::after {
-        display: none !important;
-        content: none !important;
-      }
-      #shWayOutletView .shwo-way-list-img {
-        display: block;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        object-position: center;
-        filter: none;
-      }
-
-      #shWayOutletView .shwo-way-list-left {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        min-width: 0;
-      }
-      #shWayOutletView .shwo-way-count-pill {
-        padding: 5px 12px;
-        border-radius: 999px;
-        font-size: 12px;
-        font-weight: 850;
-        color: #e0f2fe;
-        background: rgba(6, 24, 52, 0.92);
-        border: 1.5px solid rgba(56, 189, 248, 0.85);
-        box-shadow: 0 0 12px rgba(56, 189, 248, 0.28);
-        white-space: nowrap;
-      }
       #shWayOutletView .shwo-way-totals-box {
         margin-top: 10px !important;
         padding: 9px 12px !important;
@@ -2141,29 +2066,6 @@
           </header>
         </div>
         <div class="shwo-ways-combined-wrap">
-          <div class="shwo-ways-sticky-banner">
-            <section class="shwo-panel shwo-ways-banner-frame">
-              ${isAreaO ? `
-                <div class="shwo-way-list-banner is-way-list-o" aria-label="O Way List">
-                  <img src="${esc(WAY_LIST_O_SRC)}" alt="O Way List" class="shwo-way-list-img">
-                </div>
-              ` : isAreaA ? `
-                <div class="shwo-way-list-banner is-way-list-a" aria-label="A Way List">
-                  <img src="${esc(WAY_LIST_A_SRC)}" alt="A Way List" class="shwo-way-list-img">
-                </div>
-              ` : `
-                <div class="shwo-way-list-banner">
-                  <div class="shwo-way-list-left">
-                    <div>
-                      <h3 class="shwo-section-title">${areaCode} Way List</h3>
-                      <div class="shwo-muted">အသုံးပြုမည့် Way ကို ရွေးပါ</div>
-                    </div>
-                  </div>
-                  <span class="shwo-way-count-pill">4 Ways</span>
-                </div>
-              `}
-            </section>
-          </div>
           <div class="shwo-scroll-area shwo-ways-scroll-area">
             <section class="shwo-panel shwo-ways-panel">
               <div class="shwo-grid shwo-way-grid">
