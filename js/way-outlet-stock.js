@@ -39,6 +39,13 @@
     foc: { pg: false, ruby: false }
   };
 
+  function parseQtyOrZero(val) {
+    const raw = String(val ?? "").trim();
+    if (raw === "" || raw === "-" || raw === ".") return 0;
+    const n = parseNumericQty(raw);
+    return Number.isFinite(n) ? n : 0;
+  }
+
   function hasAnyRedempValue(stock) {
     if (!stock) return false;
     return [
@@ -1225,14 +1232,14 @@
   }
 
   function computeBrandTaken(boxesVal, cartonsVal) {
-    const b = parseNumericQty(boxesVal);
-    const c = parseNumericQty(cartonsVal);
+    const b = parseQtyOrZero(boxesVal);
+    const c = parseQtyOrZero(cartonsVal);
     return b * BOX_UNITS + c * CARTON_UNITS;
   }
 
   function computeRedemptionSide(cartonsVal, packsVal, exchangeVal) {
-    const totalPacks = parseNumericQty(cartonsVal) * REDEMP_CARTON_PACKS + parseNumericQty(packsVal);
-    const exchangeNum = Math.max(0, parseNumericQty(exchangeVal));
+    const totalPacks = parseQtyOrZero(cartonsVal) * REDEMP_CARTON_PACKS + parseQtyOrZero(packsVal);
+    const exchangeNum = Math.max(0, parseQtyOrZero(exchangeVal));
     const remPacks = totalPacks - exchangeNum;
 
     return {
@@ -1244,11 +1251,11 @@
 
   function computeFocSide(boxesVal, cartonsVal, packsVal, givenVal) {
     const totalTaken =
-      parseNumericQty(boxesVal) * BOX_UNITS +
-      parseNumericQty(cartonsVal) * CARTON_UNITS +
-      parseNumericQty(packsVal) * FOC_PACK_TO_CARTON;
+      parseQtyOrZero(boxesVal) * BOX_UNITS +
+      parseQtyOrZero(cartonsVal) * CARTON_UNITS +
+      parseQtyOrZero(packsVal) * FOC_PACK_TO_CARTON;
 
-    const givenNum = Math.max(0, parseNumericQty(givenVal));
+    const givenNum = Math.max(0, parseQtyOrZero(givenVal));
     const remNum = totalTaken - givenNum;
 
     return {
@@ -1792,9 +1799,9 @@
     const applyStepperDelta = (kind, sideLower, delta) => {
       const sideTitle = sideLower === "ruby" ? "Ruby" : "Pg";
       const fieldKey = kind === "foc" ? `foc${sideTitle}Given` : `redemp${sideTitle}Exchange`;
-      const curr = Math.max(0, parseNumericQty(cachedStock[fieldKey]));
+      const curr = Math.max(0, parseQtyOrZero(cachedStock[fieldKey]));
       const nextVal = Math.max(0, curr + delta);
-      const nextStr = formatCleanNumber(nextVal);
+      const nextStr = nextVal === 0 ? "" : formatCleanNumber(nextVal);
       cachedStock[fieldKey] = nextStr;
 
       const host = activeSubViewBackdrop || panel;
@@ -1818,13 +1825,14 @@
       const focField = target.dataset.focField;
       if (!boxBrand && !cartonBrand && !redempField && !focField) return;
 
+      const rawVal = String(target.value ?? "");
       cachedData = ensureStructure(loadData());
-      if (boxBrand === "pg") cachedStock.pgBoxes = target.value;
-      if (boxBrand === "ruby") cachedStock.rubyBoxes = target.value;
-      if (cartonBrand === "pg") cachedStock.pgCartons = target.value;
-      if (cartonBrand === "ruby") cachedStock.rubyCartons = target.value;
-      if (redempField) cachedStock[redempField] = target.value;
-      if (focField) cachedStock[focField] = target.value;
+      if (boxBrand === "pg") cachedStock.pgBoxes = rawVal;
+      if (boxBrand === "ruby") cachedStock.rubyBoxes = rawVal;
+      if (cartonBrand === "pg") cachedStock.pgCartons = rawVal;
+      if (cartonBrand === "ruby") cachedStock.rubyCartons = rawVal;
+      if (redempField) cachedStock[redempField] = rawVal;
+      if (focField) cachedStock[focField] = rawVal;
 
       const m = computeStockMetrics(cachedData, cachedStock);
       syncDerivedTotalsIntoStock(cachedStock, m);
@@ -1879,6 +1887,7 @@
         if (activeSubViewBackdrop) {
           activeSubViewBackdrop.addEventListener("input", syncFromInput);
           activeSubViewBackdrop.addEventListener("change", syncFromInput);
+          activeSubViewBackdrop.addEventListener("focusout", syncFromInput);
           activeSubViewBackdrop.addEventListener("pointerdown", handlePointerDown);
           activeSubViewBackdrop.addEventListener("click", handleClick);
         }
@@ -1951,6 +1960,7 @@
 
     panel.addEventListener("input", syncFromInput);
     panel.addEventListener("change", syncFromInput);
+    panel.addEventListener("focusout", syncFromInput);
     panel.addEventListener("pointerdown", handlePointerDown);
     panel.addEventListener("click", handleClick);
 
