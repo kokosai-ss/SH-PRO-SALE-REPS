@@ -1539,6 +1539,7 @@ function dismissSplash(){
  if(el){
   el.classList.add('is-hidden');
  }
+ window.dispatchEvent(new Event('sh:splash-dismissed'));
 }
 
 function setActiveNav(key){
@@ -1925,30 +1926,61 @@ document.addEventListener('click', e => {
 <script src="./js/way-outlet-stock.js" defer></script>
 <script src="./js/way-outlet-map.js" defer></script>
 <script src="./js/way-outlet-ui.js" defer></script>
-<!-- SH Sales Rep Pro — Standalone 3D Day Sheet Addon (Save / History / Delete + 3D Confirm & Toast) -->
+
+<!-- SH Sales Rep Pro — Note 12 Turbo Right-Edge Sidebar + 3D Day Sheet Addon -->
 <style id="shDaySheetAddonStyle">
-  .sh-ds-trigger-wrap {
+  .sh-ds-edge-wrap {
     position: fixed;
-    top: calc(env(safe-area-inset-top, 0px) + 10px);
-    left: 12px;
+    right: 0;
+    top: 42%;
+    transform: translateY(-50%);
     z-index: 9990;
+    display: none;
+    touch-action: none;
   }
-  .sh-ds-menu-btn {
-    display: inline-flex;
+  .sh-ds-edge-wrap.is-visible {
+    display: block;
+  }
+  .sh-ds-edge-handle {
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 6px;
-    height: 36px;
-    padding: 0 12px;
-    border-radius: 12px;
-    border: 1.5px solid rgba(125, 211, 252, 0.88);
-    background: linear-gradient(180deg, rgba(56, 189, 248, 0.34) 0%, rgba(16, 54, 102, 0.96) 45%, rgba(5, 16, 34, 0.99) 100%);
-    color: #fff4b8;
-    font-size: 12.5px;
-    font-weight: 900;
-    letter-spacing: 0.4px;
-    cursor: pointer;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.35), inset 0 -2px 3px rgba(0, 0, 0, 0.55);
+    justify-content: center;
+    gap: 5px;
+    width: 14px;
+    height: 76px;
+    padding: 6px 0;
+    border-radius: 12px 0 0 12px;
+    border: 1.5px solid rgba(125, 211, 252, 0.72);
+    border-right: 0;
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.36) 0%, rgba(16, 54, 102, 0.92) 50%, rgba(5, 16, 34, 0.96) 100%);
+    opacity: 0.38;
+    cursor: grab;
+    box-shadow: -6px 0 16px rgba(0, 0, 0, 0.55), inset 1.5px 0 1.5px rgba(255, 255, 255, 0.35);
+    transition: opacity 0.16s ease, width 0.16s ease, box-shadow 0.16s ease;
   }
+  .sh-ds-edge-wrap:hover .sh-ds-edge-handle,
+  .sh-ds-edge-wrap:active .sh-ds-edge-handle,
+  .sh-ds-edge-wrap.is-dragging .sh-ds-edge-handle {
+    opacity: 1;
+    width: 18px;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.55), -8px 0 20px rgba(0, 0, 0, 0.72), inset 1.5px 0 2px rgba(255, 255, 255, 0.55);
+  }
+  .sh-ds-edge-pill {
+    width: 4px;
+    height: 36px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #fff4b8 0%, #38bdf8 55%, #0284c7 100%);
+    box-shadow: 0 0 8px rgba(125, 211, 252, 0.85);
+  }
+  .sh-ds-edge-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: #fde047;
+    box-shadow: 0 0 6px rgba(250, 204, 21, 0.9);
+  }
+
   .sh-ds-backdrop {
     position: fixed;
     inset: 0;
@@ -1960,11 +1992,11 @@ document.addEventListener('click', e => {
   .sh-ds-backdrop.is-open { display: block; }
   .sh-ds-drawer {
     position: fixed;
-    top: 0; left: 0; bottom: 0;
+    top: 0; right: 0; bottom: 0;
     width: min(88vw, 440px);
     background: linear-gradient(168deg, rgba(16, 54, 102, 0.98) 0%, rgba(8, 22, 44, 0.99) 52%, rgba(4, 11, 22, 1) 100%);
-    border-right: 2px solid rgba(56, 189, 248, 0.88);
-    box-shadow: 12px 0 34px rgba(0, 0, 0, 0.82), inset 0 2px 3px rgba(186, 230, 253, 0.3);
+    border-left: 2px solid rgba(56, 189, 248, 0.88);
+    box-shadow: -12px 0 34px rgba(0, 0, 0, 0.82), inset 0 2px 3px rgba(186, 230, 253, 0.3);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -2135,8 +2167,12 @@ document.addEventListener('click', e => {
   }
 </style>
 
-<div class="sh-ds-trigger-wrap" id="shDaySheetTriggerWrap">
-  <button type="button" class="sh-ds-menu-btn" id="shDaySheetOpenBtn" aria-label="Open Day Sheet Menu">☰ DAY SHEET</button>
+<div class="sh-ds-edge-wrap" id="shDaySheetTriggerWrap" title="Note 12 Turbo Day Sheet Sidebar">
+  <button type="button" class="sh-ds-edge-handle" id="shDaySheetOpenBtn" aria-label="Open Day Sheet Sidebar">
+    <span class="sh-ds-edge-dot"></span>
+    <span class="sh-ds-edge-pill"></span>
+    <span class="sh-ds-edge-dot"></span>
+  </button>
 </div>
 
 <div class="sh-ds-backdrop" id="shDaySheetBackdrop">
@@ -2176,6 +2212,7 @@ document.addEventListener('click', e => {
 (function () {
   "use strict";
   const STORAGE_KEY = "sh_sales_rep_day_sheet_v1";
+  const POS_KEY = "sh_sales_rep_ds_edge_top_v1";
   let mode = "sheet"; // "sheet" | "history"
   let selectedId = null;
   let pendingDeleteResolver = null;
@@ -2344,18 +2381,93 @@ document.addEventListener('click', e => {
     }
 
     const picked = selectedId ? (list.find(x => x.id === selectedId) || null) : null;
-    if (sub) sub.textContent = picked ? `Saved: ${picked.savedAtLabel}` : "Live Preview (Not saved yet)";
+    if (sub) sub.textContent = picked ? `Saved: ${picked.savedAtLabel}` : "Live Preview (Auto-deducted)";
     body.innerHTML = renderSheetHtml(picked);
   }
 
+  const edgeWrap = document.getElementById("shDaySheetTriggerWrap");
+  const openBtn = document.getElementById("shDaySheetOpenBtn");
   const backdrop = document.getElementById("shDaySheetBackdrop");
-  document.getElementById("shDaySheetOpenBtn").addEventListener("click", () => {
+
+  function syncSplashVisibility() {
+    const splash = document.getElementById("splashScreen");
+    const isSplashActive = Boolean(splash && !splash.classList.contains("is-hidden") && splash.offsetParent !== null);
+    if (edgeWrap) {
+      edgeWrap.classList.toggle("is-visible", !isSplashActive);
+    }
+    if (isSplashActive && backdrop) {
+      backdrop.classList.remove("is-open");
+    }
+  }
+
+  function restoreEdgeTop() {
+    const saved = Number(localStorage.getItem(POS_KEY));
+    if (!Number.isFinite(saved) || !edgeWrap) return;
+    const minY = 90;
+    const maxY = Math.max(minY, window.innerHeight - 130);
+    const clamped = Math.min(maxY, Math.max(minY, saved));
+    edgeWrap.style.top = clamped + "px";
+    edgeWrap.style.transform = "translateY(-50%)";
+  }
+
+  function openDaySheetDrawer() {
+    syncSplashVisibility();
+    if (edgeWrap && !edgeWrap.classList.contains("is-visible")) return;
     const list = loadHistory();
     if (!selectedId && list.length) selectedId = list[0].id;
     mode = "sheet";
     backdrop.classList.add("is-open");
     renderDrawer();
+  }
+
+  // Vertical-only Note 12 Turbo edge drag + tap/pull open
+  let dragState = null;
+  openBtn.addEventListener("pointerdown", e => {
+    if (!edgeWrap.classList.contains("is-visible")) return;
+    dragState = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      startTop: edgeWrap.getBoundingClientRect().top + edgeWrap.getBoundingClientRect().height / 2,
+      moved: false,
+      pulledOpen: false
+    };
+    openBtn.setPointerCapture(e.pointerId);
+    edgeWrap.classList.add("is-dragging");
   });
+
+  openBtn.addEventListener("pointermove", e => {
+    if (!dragState || dragState.pointerId !== e.pointerId) return;
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+    if (Math.abs(dy) > 6 || Math.abs(dx) > 6) dragState.moved = true;
+
+    const minY = 90;
+    const maxY = Math.max(minY, window.innerHeight - 130);
+    const nextTop = Math.min(maxY, Math.max(minY, dragState.startTop + dy));
+    edgeWrap.style.top = nextTop + "px";
+    edgeWrap.style.transform = "translateY(-50%)";
+
+    if (dx < -38 && Math.abs(dy) < 42 && !dragState.pulledOpen) {
+      dragState.pulledOpen = true;
+      openDaySheetDrawer();
+    }
+  });
+
+  function finishEdgePointer(e) {
+    if (!dragState || dragState.pointerId !== e.pointerId) return;
+    const rect = edgeWrap.getBoundingClientRect();
+    const centerY = rect.top + rect.height / 2;
+    localStorage.setItem(POS_KEY, String(Math.round(centerY)));
+    const wasTap = !dragState.moved && !dragState.pulledOpen;
+    dragState = null;
+    edgeWrap.classList.remove("is-dragging");
+    if (wasTap) openDaySheetDrawer();
+  }
+
+  openBtn.addEventListener("pointerup", finishEdgePointer);
+  openBtn.addEventListener("pointercancel", finishEdgePointer);
+
   document.getElementById("shDaySheetCloseBtn").addEventListener("click", () => backdrop.classList.remove("is-open"));
   backdrop.addEventListener("click", e => { if (e.target === backdrop) backdrop.classList.remove("is-open"); });
 
@@ -2401,6 +2513,19 @@ document.addEventListener('click', e => {
     mode = "sheet";
     renderDrawer();
   });
+
+  restoreEdgeTop();
+  syncSplashVisibility();
+  window.addEventListener("sh:splash-dismissed", syncSplashVisibility);
+  window.addEventListener("resize", () => { restoreEdgeTop(); syncSplashVisibility(); });
+
+  const splashEl = document.getElementById("splashScreen");
+  if (splashEl && window.MutationObserver) {
+    new MutationObserver(syncSplashVisibility).observe(splashEl, {
+      attributes: true,
+      attributeFilter: ["class", "style"]
+    });
+  }
 })();
 </script>
 </body>
