@@ -1927,11 +1927,12 @@ document.addEventListener('click', e => {
 <script src="./js/way-outlet-map.js" defer></script>
 <script src="./js/way-outlet-ui.js" defer></script>
 
-<!-- SH Sales Rep Pro — Note 12 Turbo Right-Edge Sidebar + 3D Day Sheet Addon -->
+<!-- SH Sales Rep Pro — Note 12 Turbo Left/Right-Edge Sidebar + 3D Day Sheet Addon -->
 <style id="shDaySheetAddonStyle">
   .sh-ds-edge-wrap {
     position: fixed;
     right: 0;
+    left: auto;
     top: 42%;
     transform: translateY(-50%);
     z-index: 9990;
@@ -1940,6 +1941,10 @@ document.addEventListener('click', e => {
   }
   .sh-ds-edge-wrap.is-visible {
     display: block;
+  }
+  .sh-ds-edge-wrap.is-left {
+    left: 0;
+    right: auto;
   }
   .sh-ds-edge-handle {
     display: flex;
@@ -1959,12 +1964,21 @@ document.addEventListener('click', e => {
     box-shadow: -6px 0 16px rgba(0, 0, 0, 0.55), inset 1.5px 0 1.5px rgba(255, 255, 255, 0.35);
     transition: opacity 0.16s ease, width 0.16s ease, box-shadow 0.16s ease;
   }
+  .sh-ds-edge-wrap.is-left .sh-ds-edge-handle {
+    border-radius: 0 12px 12px 0;
+    border-left: 0;
+    border-right: 1.5px solid rgba(125, 211, 252, 0.72);
+    box-shadow: 6px 0 16px rgba(0, 0, 0, 0.55), inset -1.5px 0 1.5px rgba(255, 255, 255, 0.35);
+  }
   .sh-ds-edge-wrap:hover .sh-ds-edge-handle,
   .sh-ds-edge-wrap:active .sh-ds-edge-handle,
   .sh-ds-edge-wrap.is-dragging .sh-ds-edge-handle {
     opacity: 1;
     width: 18px;
     box-shadow: 0 0 16px rgba(56, 189, 248, 0.55), -8px 0 20px rgba(0, 0, 0, 0.72), inset 1.5px 0 2px rgba(255, 255, 255, 0.55);
+  }
+  .sh-ds-edge-wrap.is-left.is-dragging .sh-ds-edge-handle {
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.55), 8px 0 20px rgba(0, 0, 0, 0.72), inset -1.5px 0 2px rgba(255, 255, 255, 0.55);
   }
   .sh-ds-edge-pill {
     width: 4px;
@@ -1993,14 +2007,23 @@ document.addEventListener('click', e => {
   .sh-ds-drawer {
     position: fixed;
     top: 0; right: 0; bottom: 0;
+    left: auto;
     width: min(88vw, 440px);
     background: linear-gradient(168deg, rgba(16, 54, 102, 0.98) 0%, rgba(8, 22, 44, 0.99) 52%, rgba(4, 11, 22, 1) 100%);
     border-left: 2px solid rgba(56, 189, 248, 0.88);
+    border-right: 0;
     box-shadow: -12px 0 34px rgba(0, 0, 0, 0.82), inset 0 2px 3px rgba(186, 230, 253, 0.3);
     display: flex;
     flex-direction: column;
     overflow: hidden;
     color: #f8fafc;
+  }
+  .sh-ds-backdrop.is-left .sh-ds-drawer {
+    left: 0;
+    right: auto;
+    border-left: 0;
+    border-right: 2px solid rgba(56, 189, 248, 0.88);
+    box-shadow: 12px 0 34px rgba(0, 0, 0, 0.82), inset 0 2px 3px rgba(186, 230, 253, 0.3);
   }
   .sh-ds-head {
     display: flex;
@@ -2213,6 +2236,8 @@ document.addEventListener('click', e => {
   "use strict";
   const STORAGE_KEY = "sh_sales_rep_day_sheet_v1";
   const POS_KEY = "sh_sales_rep_ds_edge_top_v1";
+  const SIDE_KEY = "sh_sales_rep_ds_edge_side_v1";
+  let edgeSide = localStorage.getItem(SIDE_KEY) === "left" ? "left" : "right";
   let mode = "sheet"; // "sheet" | "history"
   let selectedId = null;
   let pendingDeleteResolver = null;
@@ -2389,6 +2414,13 @@ document.addEventListener('click', e => {
   const openBtn = document.getElementById("shDaySheetOpenBtn");
   const backdrop = document.getElementById("shDaySheetBackdrop");
 
+  function applyEdgeSide(side) {
+    edgeSide = side === "left" ? "left" : "right";
+    localStorage.setItem(SIDE_KEY, edgeSide);
+    if (edgeWrap) edgeWrap.classList.toggle("is-left", edgeSide === "left");
+    if (backdrop) backdrop.classList.toggle("is-left", edgeSide === "left");
+  }
+
   function syncSplashVisibility() {
     const splash = document.getElementById("splashScreen");
     const isSplashActive = Boolean(splash && !splash.classList.contains("is-hidden") && splash.offsetParent !== null);
@@ -2401,6 +2433,7 @@ document.addEventListener('click', e => {
   }
 
   function restoreEdgeTop() {
+    applyEdgeSide(edgeSide);
     const saved = Number(localStorage.getItem(POS_KEY));
     if (!Number.isFinite(saved) || !edgeWrap) return;
     const minY = 90;
@@ -2420,15 +2453,17 @@ document.addEventListener('click', e => {
     renderDrawer();
   }
 
-  // Vertical-only Note 12 Turbo edge drag + tap/pull open
+  // Left/Right edge snap + Vertical drag + tap/pull open
   let dragState = null;
   openBtn.addEventListener("pointerdown", e => {
     if (!edgeWrap.classList.contains("is-visible")) return;
+    const rect = edgeWrap.getBoundingClientRect();
     dragState = {
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
-      startTop: edgeWrap.getBoundingClientRect().top + edgeWrap.getBoundingClientRect().height / 2,
+      startTop: rect.top + rect.height / 2,
+      startSide: edgeSide,
       moved: false,
       pulledOpen: false
     };
@@ -2448,7 +2483,18 @@ document.addEventListener('click', e => {
     edgeWrap.style.top = nextTop + "px";
     edgeWrap.style.transform = "translateY(-50%)";
 
-    if (dx < -38 && Math.abs(dy) < 42 && !dragState.pulledOpen) {
+    // Horizontal snap to left or right edge when dragged past center
+    if (Math.abs(dx) > 60) {
+      const targetSide = e.clientX < window.innerWidth / 2 ? "left" : "right";
+      if (targetSide !== edgeSide) {
+        applyEdgeSide(targetSide);
+      }
+      return;
+    }
+
+    // Pull inward slightly to open Day Sheet
+    const pulledInward = dragState.startSide === "right" ? dx < -38 : dx > 38;
+    if (pulledInward && Math.abs(dy) < 42 && !dragState.pulledOpen) {
       dragState.pulledOpen = true;
       openDaySheetDrawer();
     }
@@ -2526,6 +2572,170 @@ document.addEventListener('click', e => {
       attributeFilter: ["class", "style"]
     });
   }
+})();
+</script>
+
+<!-- Smart Hardware Back / Exit Guard -->
+<script>
+(function () {
+  "use strict";
+  const GUARD_STATE = { shBackGuard: true };
+  let exitTapCount = 0;
+  let exitTimer = null;
+  let exitModalOpen = false;
+
+  function pushGuard() {
+    try {
+      if (!history.state || !history.state.shBackGuard) {
+        history.pushState(GUARD_STATE, "");
+      }
+    } catch (_) {}
+  }
+
+  function isOnSalesPage() {
+    const sales = document.getElementById("salesRepPage");
+    const way = document.getElementById("shWayOutletView");
+    const activeBtn = document.querySelector(".sh-bottom-nav .sh-nav-btn.is-active");
+    if (activeBtn && activeBtn.dataset.nav) {
+      return activeBtn.dataset.nav === "sales";
+    }
+    return Boolean(sales && sales.style.display !== "none" && (!way || way.style.display === "none"));
+  }
+
+  function closeAnyOpenOverlay() {
+    // 1. Delete confirm modal (Day Sheet)
+    const dsConfirm = document.getElementById("shDsConfirmBackdrop");
+    if (dsConfirm && dsConfirm.classList.contains("is-open")) {
+      const cancel = document.getElementById("shDsConfirmCancel");
+      if (cancel) cancel.click();
+      else dsConfirm.classList.remove("is-open");
+      return true;
+    }
+
+    // 2. Neon confirm modal
+    const neonConfirm = document.getElementById("shNeonConfirmBackdrop");
+    if (neonConfirm && neonConfirm.classList.contains("is-open")) {
+      const cancel = document.getElementById("shNeonConfirmCancel");
+      if (cancel) cancel.click();
+      else neonConfirm.classList.remove("is-open");
+      return true;
+    }
+
+    // 3. Day Sheet drawer
+    const dsBackdrop = document.getElementById("shDaySheetBackdrop");
+    if (dsBackdrop && dsBackdrop.classList.contains("is-open")) {
+      dsBackdrop.classList.remove("is-open");
+      return true;
+    }
+
+    // 4. Saved records drawer
+    const savedDrawer = document.getElementById("savedDrawer");
+    if (savedDrawer && savedDrawer.classList.contains("open")) {
+      if (typeof closeDrawer === "function") closeDrawer();
+      return true;
+    }
+
+    // 5. Storage overlay from Way/Outlet module
+    if (window.SHWayOutlet && typeof window.SHWayOutlet.closeStorageOverlay === "function") {
+      const storageOpen = document.querySelector(".shwo-storage-overlay.is-open, .shwo-modal.is-open");
+      if (storageOpen) {
+        window.SHWayOutlet.closeStorageOverlay();
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  function resetExitTaps() {
+    exitTapCount = 0;
+    clearTimeout(exitTimer);
+    exitTimer = null;
+  }
+
+  function attemptExit() {
+    try {
+      window.close();
+    } catch (_) {}
+    // Fallback for WebView / Median.co when window.close() is ignored
+    setTimeout(() => {
+      try {
+        history.go(-2);
+      } catch (_) {}
+    }, 80);
+  }
+
+  async function onBackPressed() {
+    // Splash visible: ignore exit
+    const splash = document.getElementById("splashScreen");
+    if (splash && !splash.classList.contains("is-hidden") && splash.offsetParent !== null) {
+      pushGuard();
+      return;
+    }
+
+    // Priority 1: Blur active input / close keyboard without leaving page
+    const active = document.activeElement;
+    if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.isContentEditable)) {
+      active.blur();
+      pushGuard();
+      return;
+    }
+
+    // Priority 2: Close open modal/drawer/overlay first
+    if (closeAnyOpenOverlay()) {
+      resetExitTaps();
+      pushGuard();
+      return;
+    }
+
+    // Priority 3: On Way / Stock / Storage -> go back to Sales first
+    if (!isOnSalesPage()) {
+      resetExitTaps();
+      if (typeof showSalesPage === "function") showSalesPage();
+      pushGuard();
+      return;
+    }
+
+    // Priority 4: On Sales page -> 3 rapid taps trigger Exit / Cancel 3D modal
+    if (exitModalOpen) {
+      pushGuard();
+      return;
+    }
+
+    exitTapCount += 1;
+    clearTimeout(exitTimer);
+
+    if (exitTapCount < 3) {
+      const remain = 3 - exitTapCount;
+      if (typeof showToast === "function") {
+        showToast(`ထွက်ရန် နောက်ထပ် ${remain} ချက် ထပ်နှိပ်ပါ`);
+      }
+      exitTimer = setTimeout(resetExitTaps, 2500);
+      pushGuard();
+      return;
+    }
+
+    resetExitTaps();
+    exitModalOpen = true;
+    const confirmed = await shNeonConfirm("App ကနေ ထွက်မှာ သေချာပါသလား?", {
+      title: "EXIT APP",
+      okText: "Exit",
+      cancelText: "Cancel",
+      danger: true
+    });
+    exitModalOpen = false;
+
+    if (confirmed) {
+      attemptExit();
+    } else {
+      pushGuard();
+    }
+  }
+
+  pushGuard();
+  window.addEventListener("popstate", () => {
+    onBackPressed();
+  });
 })();
 </script>
 </body>
