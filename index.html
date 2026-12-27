@@ -2241,7 +2241,7 @@ document.addEventListener('click', e => {
   const POS_KEY = "sh_sales_rep_ds_edge_top_v1";
   const SIDE_KEY = "sh_sales_rep_ds_edge_side_v1";
   let edgeSide = localStorage.getItem(SIDE_KEY) === "left" ? "left" : "right";
-  let mode = "sheet"; // "sheet" | "history"
+  let mode = "sheet";
   let selectedId = null;
   let pendingDeleteResolver = null;
 
@@ -2463,7 +2463,6 @@ document.addEventListener('click', e => {
     renderDrawer();
   }
 
-  // Left/Right edge snap + Vertical drag + tap/pull open
   let dragState = null;
   openBtn.addEventListener("pointerdown", e => {
     if (!edgeWrap.classList.contains("is-visible")) return;
@@ -2493,7 +2492,6 @@ document.addEventListener('click', e => {
     edgeWrap.style.top = nextTop + "px";
     edgeWrap.style.transform = "translateY(-50%)";
 
-    // Horizontal snap to left or right edge when dragged past center
     if (Math.abs(dx) > 60) {
       const targetSide = e.clientX < window.innerWidth / 2 ? "left" : "right";
       if (targetSide !== edgeSide) {
@@ -2502,7 +2500,6 @@ document.addEventListener('click', e => {
       return;
     }
 
-    // Pull inward slightly to open Day Sheet
     const pulledInward = dragState.startSide === "right" ? dx < -38 : dx > 38;
     if (pulledInward && Math.abs(dy) < 42 && !dragState.pulledOpen) {
       dragState.pulledOpen = true;
@@ -2585,14 +2582,125 @@ document.addEventListener('click', e => {
 })();
 </script>
 
-<!-- Smart Hardware Back / Exit Guard -->
+<!-- SH 3D Embossed Exit Modal (Cancel + Exit) + 2-Tap Back Guard -->
+<style id="shExit3dStyle">
+  .sh-exit-3d-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 10030;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(2, 6, 16, 0.8);
+    backdrop-filter: blur(5px);
+  }
+  .sh-exit-3d-backdrop.is-open {
+    display: flex;
+  }
+  .sh-exit-3d-card {
+    position: relative;
+    width: min(92vw, 350px);
+    border-radius: 20px;
+    padding: 18px 16px 16px;
+    background: linear-gradient(168deg, rgba(16, 54, 102, 0.98) 0%, rgba(10, 28, 56, 0.99) 46%, rgba(4, 12, 24, 1) 100%);
+    border: 2px solid rgba(125, 211, 252, 0.9);
+    box-shadow:
+      0 0 24px rgba(56, 189, 248, 0.34),
+      0 16px 34px rgba(0, 0, 0, 0.82),
+      inset 0 2.5px 3px rgba(224, 242, 254, 0.45),
+      inset 0 -4px 7px rgba(0, 0, 0, 0.68);
+    color: #f0f9ff;
+    text-align: center;
+  }
+  .sh-exit-3d-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    margin-bottom: 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.7px;
+    color: #fef08a;
+    background: linear-gradient(180deg, rgba(250, 204, 21, 0.28) 0%, rgba(146, 64, 14, 0.45) 100%);
+    border: 1px solid rgba(253, 224, 71, 0.75);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 3px 8px rgba(0, 0, 0, 0.45);
+  }
+  .sh-exit-3d-title {
+    margin: 0 0 7px;
+    font-size: 16px;
+    font-weight: 900;
+    color: #ffffff;
+    text-shadow: 0 2px 3px rgba(0, 0, 0, 0.88), 0 0 10px rgba(56, 189, 248, 0.35);
+  }
+  .sh-exit-3d-msg {
+    margin: 0 0 16px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.55;
+    color: #bae6fd;
+  }
+  .sh-exit-3d-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 11px;
+  }
+  .sh-exit-3d-btn {
+    min-height: 44px;
+    border-radius: 13px;
+    font-size: 13.5px;
+    font-weight: 900;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+  .sh-exit-3d-btn:active {
+    transform: translateY(2px) scale(0.97);
+  }
+  .sh-exit-3d-btn.is-cancel {
+    color: #e0f2fe;
+    background: linear-gradient(180deg, rgba(51, 88, 134, 0.96) 0%, rgba(15, 34, 62, 0.99) 100%);
+    border: 1.5px solid rgba(148, 197, 238, 0.65);
+    box-shadow:
+      0 6px 14px rgba(0, 0, 0, 0.55),
+      inset 0 2px 2px rgba(255, 255, 255, 0.28),
+      inset 0 -2px 4px rgba(0, 0, 0, 0.6);
+  }
+  .sh-exit-3d-btn.is-exit {
+    color: #fff1f2;
+    background: linear-gradient(180deg, #fb7185 0%, #e11d48 55%, #881337 100%);
+    border: 1.5px solid rgba(254, 205, 211, 0.92);
+    box-shadow:
+      0 0 16px rgba(244, 63, 94, 0.38),
+      0 6px 14px rgba(0, 0, 0, 0.58),
+      inset 0 2px 2px rgba(255, 255, 255, 0.36),
+      inset 0 -2px 4px rgba(76, 5, 25, 0.72);
+  }
+</style>
+
+<div class="sh-exit-3d-backdrop" id="shExit3dBackdrop" role="dialog" aria-modal="true" aria-label="Exit App">
+  <div class="sh-exit-3d-card">
+    <div class="sh-exit-3d-badge">SH SALE REP PRO</div>
+    <h4 class="sh-exit-3d-title">App ထဲကနေ ထွက်မှာလား?</h4>
+    <p class="sh-exit-3d-msg">လက်ရှိ စာရင်းများက သိမ်းပြီးသားဆိုရင် Exit နှိပ်ပြီး ထွက်နိုင်ပါတယ်။</p>
+    <div class="sh-exit-3d-actions">
+      <button type="button" class="sh-exit-3d-btn is-cancel" id="shExit3dCancel">Cancel</button>
+      <button type="button" class="sh-exit-3d-btn is-exit" id="shExit3dConfirm">Exit</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function () {
   "use strict";
   const GUARD_STATE = { shBackGuard: true };
   let exitTapCount = 0;
   let exitTimer = null;
-  let exitModalOpen = false;
+  let exitResolver = null;
+
+  const backdrop = document.getElementById("shExit3dBackdrop");
+  const cancelBtn = document.getElementById("shExit3dCancel");
+  const confirmBtn = document.getElementById("shExit3dConfirm");
 
   function pushGuard() {
     try {
@@ -2602,29 +2710,57 @@ document.addEventListener('click', e => {
     } catch (_) {}
   }
 
+  function closeExitModal(confirmed) {
+    if (backdrop) backdrop.classList.remove("is-open");
+    if (exitResolver) {
+      const fn = exitResolver;
+      exitResolver = null;
+      fn(Boolean(confirmed));
+    }
+  }
+
+  function openExitModal() {
+    if (!backdrop) return Promise.resolve(false);
+    backdrop.classList.add("is-open");
+    return new Promise(resolve => {
+      exitResolver = resolve;
+    });
+  }
+
+  function resetExitTaps() {
+    exitTapCount = 0;
+    clearTimeout(exitTimer);
+    exitTimer = null;
+  }
+
   function isOnSalesPage() {
-    const sales = document.getElementById("salesRepPage");
-    const way = document.getElementById("shWayOutletView");
     const activeBtn = document.querySelector(".sh-bottom-nav .sh-nav-btn.is-active");
     if (activeBtn && activeBtn.dataset.nav) {
       return activeBtn.dataset.nav === "sales";
     }
+    const sales = document.getElementById("salesRepPage");
+    const way = document.getElementById("shWayOutletView");
     return Boolean(sales && sales.style.display !== "none" && (!way || way.style.display === "none"));
   }
 
   function closeAnyOpenOverlay() {
+    if (backdrop && backdrop.classList.contains("is-open")) {
+      closeExitModal(false);
+      return true;
+    }
+
     const dsConfirm = document.getElementById("shDsConfirmBackdrop");
     if (dsConfirm && dsConfirm.classList.contains("is-open")) {
-      const cancel = document.getElementById("shDsConfirmCancel");
-      if (cancel) cancel.click();
+      const c = document.getElementById("shDsConfirmCancel");
+      if (c) c.click();
       else dsConfirm.classList.remove("is-open");
       return true;
     }
 
     const neonConfirm = document.getElementById("shNeonConfirmBackdrop");
     if (neonConfirm && neonConfirm.classList.contains("is-open")) {
-      const cancel = document.getElementById("shNeonConfirmCancel");
-      if (cancel) cancel.click();
+      const c = document.getElementById("shNeonConfirmCancel");
+      if (c) c.click();
       else neonConfirm.classList.remove("is-open");
       return true;
     }
@@ -2641,31 +2777,13 @@ document.addEventListener('click', e => {
       return true;
     }
 
-    if (window.SHWayOutlet && typeof window.SHWayOutlet.closeStorageOverlay === "function") {
-      const storageOpen = document.querySelector(".shwo-storage-overlay.is-open, .shwo-modal.is-open");
-      if (storageOpen) {
-        window.SHWayOutlet.closeStorageOverlay();
-        return true;
-      }
-    }
-
     return false;
   }
 
-  function resetExitTaps() {
-    exitTapCount = 0;
-    clearTimeout(exitTimer);
-    exitTimer = null;
-  }
-
   function attemptExit() {
-    try {
-      window.close();
-    } catch (_) {}
+    try { window.close(); } catch (_) {}
     setTimeout(() => {
-      try {
-        history.go(-2);
-      } catch (_) {}
+      try { history.go(-2); } catch (_) {}
     }, 80);
   }
 
@@ -2696,18 +2814,12 @@ document.addEventListener('click', e => {
       return;
     }
 
-    if (exitModalOpen) {
-      pushGuard();
-      return;
-    }
-
     exitTapCount += 1;
     clearTimeout(exitTimer);
 
-    if (exitTapCount < 3) {
-      const remain = 3 - exitTapCount;
+    if (exitTapCount < 2) {
       if (typeof showToast === "function") {
-        showToast(`ထွက်ရန် နောက်ထပ် ${remain} ချက် ထပ်နှိပ်ပါ`);
+        showToast("ထွက်ရန် နောက်ထပ် ၁ ချက် ထပ်နှိပ်ပါ");
       }
       exitTimer = setTimeout(resetExitTaps, 2500);
       pushGuard();
@@ -2715,20 +2827,20 @@ document.addEventListener('click', e => {
     }
 
     resetExitTaps();
-    exitModalOpen = true;
-    const confirmed = await shNeonConfirm("App ကနေ ထွက်မှာ သေချာပါသလား?", {
-      title: "EXIT APP",
-      okText: "Exit",
-      cancelText: "Cancel",
-      danger: true
-    });
-    exitModalOpen = false;
-
-    if (confirmed) {
+    const ok = await openExitModal();
+    if (ok) {
       attemptExit();
     } else {
       pushGuard();
     }
+  }
+
+  if (cancelBtn) cancelBtn.addEventListener("click", () => closeExitModal(false));
+  if (confirmBtn) confirmBtn.addEventListener("click", () => closeExitModal(true));
+  if (backdrop) {
+    backdrop.addEventListener("click", e => {
+      if (e.target === backdrop) closeExitModal(false);
+    });
   }
 
   pushGuard();
