@@ -1925,5 +1925,483 @@ document.addEventListener('click', e => {
 <script src="./js/way-outlet-stock.js" defer></script>
 <script src="./js/way-outlet-map.js" defer></script>
 <script src="./js/way-outlet-ui.js" defer></script>
+<!-- SH Sales Rep Pro — Standalone 3D Day Sheet Addon (Save / History / Delete + 3D Confirm & Toast) -->
+<style id="shDaySheetAddonStyle">
+  .sh-ds-trigger-wrap {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 10px);
+    left: 12px;
+    z-index: 9990;
+  }
+  .sh-ds-menu-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(125, 211, 252, 0.88);
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.34) 0%, rgba(16, 54, 102, 0.96) 45%, rgba(5, 16, 34, 0.99) 100%);
+    color: #fff4b8;
+    font-size: 12.5px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.35), inset 0 -2px 3px rgba(0, 0, 0, 0.55);
+  }
+  .sh-ds-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(2, 6, 15, 0.74);
+    backdrop-filter: blur(5px);
+    display: none;
+  }
+  .sh-ds-backdrop.is-open { display: block; }
+  .sh-ds-drawer {
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    width: min(88vw, 440px);
+    background: linear-gradient(168deg, rgba(16, 54, 102, 0.98) 0%, rgba(8, 22, 44, 0.99) 52%, rgba(4, 11, 22, 1) 100%);
+    border-right: 2px solid rgba(56, 189, 248, 0.88);
+    box-shadow: 12px 0 34px rgba(0, 0, 0, 0.82), inset 0 2px 3px rgba(186, 230, 253, 0.3);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    color: #f8fafc;
+  }
+  .sh-ds-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px;
+    border-bottom: 1.5px solid rgba(125, 211, 252, 0.45);
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.28) 0%, rgba(14, 116, 144, 0.22) 55%, rgba(7, 19, 38, 0.96) 100%);
+    box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.25), 0 4px 10px rgba(0, 0, 0, 0.4);
+  }
+  .sh-ds-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 0.45px;
+    color: #fff4b8;
+    text-shadow: 0 2px 3px rgba(0, 0, 0, 0.88), 0 0 10px rgba(250, 204, 21, 0.28);
+  }
+  .sh-ds-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.24);
+    background: rgba(2, 10, 22, 0.42);
+  }
+  .sh-ds-btn {
+    height: 36px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.35px;
+    cursor: pointer;
+    color: #fff;
+    border: 1.5px solid rgba(125, 211, 252, 0.8);
+    box-shadow: 0 5px 11px rgba(0, 0, 0, 0.52), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.38), inset 0 -2px 3px rgba(0, 0, 0, 0.45);
+  }
+  .sh-ds-btn:active { transform: translateY(1px) scale(0.98); }
+  .sh-ds-btn.is-save { background: linear-gradient(180deg, #38bdf8 0%, #0284c7 60%, #0369a1 100%); }
+  .sh-ds-btn.is-hist { background: linear-gradient(180deg, #c084fc 0%, #7e22ce 60%, #581c87 100%); border-color: rgba(216, 180, 254, 0.86); }
+  .sh-ds-btn.is-del  { background: linear-gradient(180deg, #fb7185 0%, #be123c 60%, #881337 100%); border-color: rgba(253, 164, 175, 0.86); }
+  .sh-ds-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .sh-ds-card-3d {
+    border-radius: 16px;
+    padding: 12px;
+    margin-bottom: 11px;
+    background: linear-gradient(168deg, rgba(16, 54, 102, 0.96) 0%, rgba(9, 25, 50, 0.98) 52%, rgba(4, 12, 24, 0.99) 100%);
+    border: 2px solid rgba(56, 189, 248, 0.82);
+    box-shadow: 0 9px 20px rgba(0, 0, 0, 0.56), inset 0 2px 3px rgba(186, 230, 253, 0.34), inset 0 -3px 5px rgba(0, 0, 0, 0.58);
+  }
+  .sh-ds-card-3d.is-pg {
+    background: linear-gradient(168deg, rgba(78, 50, 8, 0.97) 0%, rgba(20, 23, 38, 0.98) 48%, rgba(5, 13, 27, 0.99) 100%);
+    border-color: rgba(253, 224, 71, 0.88);
+    box-shadow: 0 0 16px rgba(250, 204, 21, 0.22), 0 9px 18px rgba(0, 0, 0, 0.56), inset 0 2px 3px rgba(255, 248, 190, 0.38);
+  }
+  .sh-ds-card-3d.is-ruby {
+    background: linear-gradient(168deg, rgba(104, 16, 52, 0.97) 0%, rgba(24, 15, 36, 0.98) 48%, rgba(5, 13, 27, 0.99) 100%);
+    border-color: rgba(251, 113, 133, 0.9);
+    box-shadow: 0 0 16px rgba(244, 63, 94, 0.24), 0 9px 18px rgba(0, 0, 0, 0.56), inset 0 2px 3px rgba(255, 228, 230, 0.36);
+  }
+  .sh-ds-card-3d.is-redemp {
+    background: linear-gradient(168deg, rgba(76, 29, 149, 0.92) 0%, rgba(22, 10, 52, 0.97) 52%, rgba(8, 4, 20, 0.99) 100%);
+    border-color: rgba(192, 132, 252, 0.86);
+  }
+  .sh-ds-card-3d.is-foc {
+    background: linear-gradient(168deg, rgba(6, 95, 70, 0.92) 0%, rgba(5, 38, 30, 0.97) 52%, rgba(3, 15, 13, 0.99) 100%);
+    border-color: rgba(52, 211, 153, 0.86);
+  }
+  .sh-ds-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 800;
+    padding: 5px 0;
+    border-bottom: 1px dashed rgba(148, 163, 184, 0.22);
+  }
+  .sh-ds-row:last-child { border-bottom: none; }
+  .sh-ds-hist-item {
+    border-radius: 15px;
+    padding: 11px 12px;
+    margin-bottom: 10px;
+    background: linear-gradient(168deg, rgba(20, 48, 88, 0.95) 0%, rgba(7, 17, 34, 0.99) 100%);
+    border: 1.5px solid rgba(125, 211, 252, 0.62);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5), inset 0 1.5px 1px rgba(255, 255, 255, 0.22);
+    cursor: pointer;
+  }
+  .sh-ds-hist-item.is-selected {
+    border-color: #fde047;
+    box-shadow: 0 0 16px rgba(250, 204, 21, 0.36), 0 8px 18px rgba(0, 0, 0, 0.58), inset 0 1.5px 1px rgba(255, 248, 190, 0.35);
+  }
+
+  /* 3D Embossed Confirm Modal (App Tone Matched) */
+  .sh-ds-confirm-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 10010;
+    background: rgba(2, 6, 15, 0.78);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .sh-ds-confirm-backdrop.is-open { display: flex; }
+  .sh-ds-confirm-card {
+    width: min(92vw, 360px);
+    border-radius: 18px;
+    padding: 15px;
+    background: linear-gradient(168deg, rgba(104, 16, 52, 0.97) 0%, rgba(24, 15, 36, 0.99) 50%, rgba(5, 13, 27, 1) 100%);
+    border: 2px solid rgba(251, 113, 133, 0.92);
+    box-shadow: 0 0 24px rgba(244, 63, 94, 0.35), 0 16px 32px rgba(0, 0, 0, 0.78), inset 0 2px 3px rgba(255, 228, 230, 0.38), inset 0 -3px 6px rgba(0, 0, 0, 0.65);
+    color: #fff1f2;
+  }
+  .sh-ds-confirm-title {
+    margin: 0 0 6px;
+    font-size: 14.5px;
+    font-weight: 900;
+    color: #fecdd3;
+    text-shadow: 0 2px 3px rgba(0, 0, 0, 0.85);
+  }
+  .sh-ds-confirm-msg {
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.5;
+    color: #ffe4e6;
+    margin-bottom: 14px;
+  }
+  .sh-ds-confirm-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  /* Full 3D Embossed Toast / Noti */
+  .sh-ds-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 84px;
+    transform: translateX(-50%);
+    z-index: 10020;
+    padding: 9px 16px;
+    border-radius: 13px;
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.42) 0%, rgba(16, 54, 102, 0.98) 46%, rgba(4, 12, 24, 0.99) 100%);
+    border: 2px solid rgba(125, 211, 252, 0.92);
+    color: #f0f9ff;
+    font-size: 12.5px;
+    font-weight: 900;
+    letter-spacing: 0.35px;
+    box-shadow: 0 0 20px rgba(56, 189, 248, 0.38), 0 10px 24px rgba(0, 0, 0, 0.72), inset 0 2px 2px rgba(255, 255, 255, 0.42), inset 0 -2px 4px rgba(0, 0, 0, 0.58);
+    text-shadow: 0 1.5px 2px rgba(0, 0, 0, 0.85);
+    display: none;
+  }
+  .sh-ds-toast.is-warn {
+    background: linear-gradient(180deg, rgba(251, 113, 133, 0.45) 0%, rgba(136, 19, 55, 0.98) 46%, rgba(24, 6, 14, 0.99) 100%);
+    border-color: rgba(253, 164, 175, 0.94);
+    box-shadow: 0 0 20px rgba(244, 63, 94, 0.42), 0 10px 24px rgba(0, 0, 0, 0.72), inset 0 2px 2px rgba(255, 228, 230, 0.4), inset 0 -2px 4px rgba(0, 0, 0, 0.6);
+  }
+</style>
+
+<div class="sh-ds-trigger-wrap" id="shDaySheetTriggerWrap">
+  <button type="button" class="sh-ds-menu-btn" id="shDaySheetOpenBtn" aria-label="Open Day Sheet Menu">☰ DAY SHEET</button>
+</div>
+
+<div class="sh-ds-backdrop" id="shDaySheetBackdrop">
+  <aside class="sh-ds-drawer" role="dialog" aria-label="Day Sheet">
+    <div class="sh-ds-head">
+      <div>
+        <h4 class="sh-ds-title">♛ ALL-IN-ONE DAY SHEET</h4>
+        <div id="shDaySheetDateSub" style="font-size:11px;color:#bae6fd;font-weight:700;"></div>
+      </div>
+      <button type="button" class="sh-ds-btn" id="shDaySheetCloseBtn" style="width:auto;padding:0 12px;background:linear-gradient(180deg,rgba(30,58,95,0.95) 0%,rgba(11,23,42,0.99) 100%);">✕</button>
+    </div>
+
+    <div class="sh-ds-actions">
+      <button type="button" class="sh-ds-btn is-save" id="shDsSaveBtn">Save</button>
+      <button type="button" class="sh-ds-btn is-hist" id="shDsHistBtn">History</button>
+      <button type="button" class="sh-ds-btn is-del" id="shDsDelBtn">Delete</button>
+    </div>
+
+    <div class="sh-ds-body" id="shDsBody"></div>
+  </aside>
+</div>
+
+<div class="sh-ds-confirm-backdrop" id="shDsConfirmBackdrop" role="dialog" aria-modal="true" aria-label="Confirm Delete">
+  <div class="sh-ds-confirm-card">
+    <h5 class="sh-ds-confirm-title">♦ DELETE DAY SHEET?</h5>
+    <div class="sh-ds-confirm-msg" id="shDsConfirmMsg">ဒီမှတ်တမ်းကို ဖျက်မှာ သေချာပါသလား?</div>
+    <div class="sh-ds-confirm-actions">
+      <button type="button" class="sh-ds-btn" id="shDsConfirmCancel" style="background:linear-gradient(180deg,rgba(30,58,95,0.95) 0%,rgba(11,23,42,0.99) 100%);">Cancel</button>
+      <button type="button" class="sh-ds-btn is-del" id="shDsConfirmOk">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="sh-ds-toast" id="shDsToast"></div>
+
+<script>
+(function () {
+  "use strict";
+  const STORAGE_KEY = "sh_sales_rep_day_sheet_v1";
+  let mode = "sheet"; // "sheet" | "history"
+  let selectedId = null;
+  let pendingDeleteResolver = null;
+
+  function safeParse(raw) {
+    try { return JSON.parse(raw || "null"); } catch (_) { return null; }
+  }
+
+  function loadHistory() {
+    const list = safeParse(localStorage.getItem(STORAGE_KEY));
+    return Array.isArray(list) ? list : [];
+  }
+
+  function saveHistory(list) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 120)));
+  }
+
+  function showToast(msg, isWarn) {
+    const el = document.getElementById("shDsToast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.toggle("is-warn", Boolean(isWarn));
+    el.style.display = "block";
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => { el.style.display = "none"; }, 1900);
+  }
+
+  function ask3DDeleteConfirm(labelText) {
+    const backdrop = document.getElementById("shDsConfirmBackdrop");
+    const msgEl = document.getElementById("shDsConfirmMsg");
+    if (!backdrop || !msgEl) return Promise.resolve(false);
+    msgEl.textContent = `"${labelText}" Day Sheet ကို ဖျက်မှာ သေချာပါသလား?`;
+    backdrop.classList.add("is-open");
+    return new Promise(resolve => {
+      pendingDeleteResolver = resolve;
+    });
+  }
+
+  function settleDeleteConfirm(ok) {
+    const backdrop = document.getElementById("shDsConfirmBackdrop");
+    if (backdrop) backdrop.classList.remove("is-open");
+    if (pendingDeleteResolver) {
+      const fn = pendingDeleteResolver;
+      pendingDeleteResolver = null;
+      fn(Boolean(ok));
+    }
+  }
+
+  function num(v) {
+    const n = Number(String(v ?? "").replace(/,/g, "").trim());
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  function collectCurrentDaySnapshot() {
+    const NS = window.SHWayOutlet || {};
+    const stockRaw = safeParse(localStorage.getItem(NS.const?.STOCK_STORAGE_KEY || "shwo_stock_state_v1")) || {};
+    const wayData = safeParse(localStorage.getItem(NS.const?.STORAGE_KEY || "shwo_data_v1")) || {};
+
+    let pgSold = 0, rubySold = 0, outlets = 0;
+    const areas = wayData.areas || {};
+    Object.keys(areas).forEach(k => {
+      (areas[k]?.ways || []).forEach(w => {
+        (w.locations || []).forEach(loc => {
+          (loc.outlets || []).forEach(o => {
+            outlets += 1;
+            pgSold += num(o.pg);
+            rubySold += num(o.ruby);
+          });
+        });
+      });
+    });
+
+    const pgTaken = num(stockRaw.pgBoxes) * 50 + num(stockRaw.pgCartons);
+    const rubyTaken = num(stockRaw.rubyBoxes) * 50 + num(stockRaw.rubyCartons);
+
+    const rPgTotal = num(stockRaw.redempPgCartons) * 10 + num(stockRaw.redempPgPacks);
+    const rPgEx = num(stockRaw.redempPgExchange);
+    const rRbTotal = num(stockRaw.redempRubyCartons) * 10 + num(stockRaw.redempRubyPacks);
+    const rRbEx = num(stockRaw.redempRubyExchange);
+
+    const fPgTotal = num(stockRaw.focPgBoxes) * 50 + num(stockRaw.focPgCartons) + num(stockRaw.focPgPacks) * 0.1;
+    const fPgGiven = num(stockRaw.focPgGiven);
+    const fRbTotal = num(stockRaw.focRubyBoxes) * 50 + num(stockRaw.focRubyCartons) + num(stockRaw.focRubyPacks) * 0.1;
+    const fRbGiven = num(stockRaw.focRubyGiven);
+
+    const now = new Date();
+    const label = now.toLocaleString("en-GB", {
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit"
+    });
+
+    return {
+      id: "ds_" + Date.now(),
+      savedAtTs: Date.now(),
+      savedAtLabel: label,
+      scope: stockRaw.wayScope || "ALL",
+      outlets,
+      pgTaken, pgSold, pgRem: pgTaken - pgSold,
+      rubyTaken, rubySold, rubyRem: rubyTaken - rubySold,
+      rPgTotal, rPgEx, rPgRem: rPgTotal - rPgEx,
+      rRbTotal, rRbEx, rRbRem: rRbTotal - rRbEx,
+      fPgTotal, fPgGiven, fPgRem: fPgTotal - fPgGiven,
+      fRbTotal, fRbGiven, fRbRem: fRbTotal - fRbGiven
+    };
+  }
+
+  function renderSheetHtml(snap) {
+    const d = snap || collectCurrentDaySnapshot();
+    const isSavedRecord = Boolean(snap);
+    return `
+      <div class="sh-ds-card-3d">
+        <div style="font-size:12px;color:#fde047;font-weight:900;margin-bottom:4px;">
+          ${isSavedRecord ? "🔒 SAVED" : "👁 LIVE PREVIEW"} · 📅 ${d.savedAtLabel} · Scope: ${d.scope}
+        </div>
+        <div class="sh-ds-row"><span>Outlets</span><strong>${d.outlets}</strong></div>
+      </div>
+
+      <div class="sh-ds-card-3d is-pg">
+        <div style="font-size:13px;color:#fde047;font-weight:900;margin-bottom:4px;">▲ PG STOCK</div>
+        <div class="sh-ds-row"><span>ယူတာ</span><strong>${d.pgTaken}</strong></div>
+        <div class="sh-ds-row"><span>အရောင်း</span><strong>${d.pgSold}</strong></div>
+        <div class="sh-ds-row"><span>ကျန်</span><strong style="color:#6ee7b7;">${d.pgRem}</strong></div>
+      </div>
+
+      <div class="sh-ds-card-3d is-ruby">
+        <div style="font-size:13px;color:#fda4af;font-weight:900;margin-bottom:4px;">♦ RUBY STOCK</div>
+        <div class="sh-ds-row"><span>ယူတာ</span><strong>${d.rubyTaken}</strong></div>
+        <div class="sh-ds-row"><span>အရောင်း</span><strong>${d.rubySold}</strong></div>
+        <div class="sh-ds-row"><span>ကျန်</span><strong style="color:#6ee7b7;">${d.rubyRem}</strong></div>
+      </div>
+
+      <div class="sh-ds-card-3d is-redemp">
+        <div style="font-size:13px;color:#e9d5ff;font-weight:900;margin-bottom:4px;">⇄ PACK REDEMPTION</div>
+        <div class="sh-ds-row"><span>PG (ယူ / လဲ / ကျန်)</span><strong>${d.rPgTotal} / ${d.rPgEx} / ${d.rPgRem}</strong></div>
+        <div class="sh-ds-row"><span>Ruby (ယူ / လဲ / ကျန်)</span><strong>${d.rRbTotal} / ${d.rRbEx} / ${d.rRbRem}</strong></div>
+      </div>
+
+      <div class="sh-ds-card-3d is-foc">
+        <div style="font-size:13px;color:#a7f3d0;font-weight:900;margin-bottom:4px;">✦ FOC</div>
+        <div class="sh-ds-row"><span>PG (ယူ / ပေး / ကျန်)</span><strong>${d.fPgTotal} / ${d.fPgGiven} / ${d.fPgRem}</strong></div>
+        <div class="sh-ds-row"><span>Ruby (ယူ / ပေး / ကျန်)</span><strong>${d.fRbTotal} / ${d.fRbGiven} / ${d.fRbRem}</strong></div>
+      </div>
+    `;
+  }
+
+  function renderDrawer() {
+    const body = document.getElementById("shDsBody");
+    const sub = document.getElementById("shDaySheetDateSub");
+    const list = loadHistory();
+
+    if (mode === "history") {
+      if (sub) sub.textContent = `History (${list.length} saved)`;
+      if (!list.length) {
+        body.innerHTML = `<div class="sh-ds-card-3d">သိမ်းထားတဲ့ Day Sheet မရှိသေးပါ။ <strong>Save</strong> နှိပ်ပါ။</div>`;
+        return;
+      }
+      body.innerHTML = list.map(item => `
+        <div class="sh-ds-hist-item ${item.id === selectedId ? "is-selected" : ""}" data-ds-pick="${item.id}">
+          <div style="font-size:12.5px;font-weight:900;color:#fde047;">📅 ${item.savedAtLabel}</div>
+          <div style="font-size:11.5px;color:#bae6fd;margin-top:3px;">
+            PG ကျန် ${item.pgRem} · Ruby ကျန် ${item.rubyRem} · Redemp ${item.rPgRem}/${item.rRbRem} · FOC ${item.fPgRem}/${item.fRbRem}
+          </div>
+        </div>
+      `).join("");
+      return;
+    }
+
+    const picked = selectedId ? (list.find(x => x.id === selectedId) || null) : null;
+    if (sub) sub.textContent = picked ? `Saved: ${picked.savedAtLabel}` : "Live Preview (Not saved yet)";
+    body.innerHTML = renderSheetHtml(picked);
+  }
+
+  const backdrop = document.getElementById("shDaySheetBackdrop");
+  document.getElementById("shDaySheetOpenBtn").addEventListener("click", () => {
+    const list = loadHistory();
+    if (!selectedId && list.length) selectedId = list[0].id;
+    mode = "sheet";
+    backdrop.classList.add("is-open");
+    renderDrawer();
+  });
+  document.getElementById("shDaySheetCloseBtn").addEventListener("click", () => backdrop.classList.remove("is-open"));
+  backdrop.addEventListener("click", e => { if (e.target === backdrop) backdrop.classList.remove("is-open"); });
+
+  document.getElementById("shDsSaveBtn").addEventListener("click", () => {
+    const snap = collectCurrentDaySnapshot();
+    const list = loadHistory();
+    list.unshift(snap);
+    saveHistory(list);
+    selectedId = snap.id;
+    mode = "sheet";
+    renderDrawer();
+    showToast("Day Sheet သိမ်းပြီးပါပြီ", false);
+  });
+
+  document.getElementById("shDsHistBtn").addEventListener("click", () => {
+    mode = mode === "history" ? "sheet" : "history";
+    renderDrawer();
+  });
+
+  document.getElementById("shDsDelBtn").addEventListener("click", async () => {
+    const list = loadHistory();
+    if (!list.length) return showToast("ဖျက်စရာ မှတ်တမ်း မရှိပါ", true);
+    const target = list.find(x => x.id === selectedId) || list[0];
+    const ok = await ask3DDeleteConfirm(target.savedAtLabel);
+    if (!ok) return;
+    const next = list.filter(x => x.id !== target.id);
+    saveHistory(next);
+    selectedId = next[0]?.id || null;
+    renderDrawer();
+    showToast("ဖျက်ပြီးပါပြီ", true);
+  });
+
+  document.getElementById("shDsConfirmCancel").addEventListener("click", () => settleDeleteConfirm(false));
+  document.getElementById("shDsConfirmOk").addEventListener("click", () => settleDeleteConfirm(true));
+  document.getElementById("shDsConfirmBackdrop").addEventListener("click", e => {
+    if (e.target.id === "shDsConfirmBackdrop") settleDeleteConfirm(false);
+  });
+
+  document.getElementById("shDsBody").addEventListener("click", e => {
+    const card = e.target.closest("[data-ds-pick]");
+    if (!card) return;
+    selectedId = card.dataset.dsPick;
+    mode = "sheet";
+    renderDrawer();
+  });
+})();
+</script>
 </body>
 </html>
