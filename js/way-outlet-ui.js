@@ -72,21 +72,6 @@
     }
   };
 
-  function captureOutletScrollTop() {
-    const root = getRoot();
-    const scroller = root && root.querySelector(".shwo-scroll-area");
-    return scroller ? scroller.scrollTop : 0;
-  }
-
-  function restoreOutletScrollTop(top) {
-    if (!top || top <= 0) return;
-    requestAnimationFrame(() => {
-      const root = getRoot();
-      const scroller = root && root.querySelector(".shwo-scroll-area");
-      if (scroller) scroller.scrollTop = top;
-    });
-  }
-
   function renderAreaContouredFrameHtml(areaCode) {
     const isO = String(areaCode || "").toUpperCase() === "O";
     const prefix = isO ? "shwoAreaO" : "shwoAreaA";
@@ -673,9 +658,7 @@
     const [moved] = loc.outlets.splice(fromIdx, 1);
     loc.outlets.splice(toIdx, 0, moved);
     if (saveData(data)) {
-      const prevScroll = captureOutletScrollTop();
       renderOutlets(NS.state.currentLocationId, false);
-      restoreOutletScrollTop(prevScroll);
       showNeonCard(`"${moved.name}" ကို #${clampedPos} နေရာသို့ ရွှေ့ပြီးပါပြီ`, "အစီအစဉ် သိမ်းဆည်းပြီး", "cyan");
       return true;
     }
@@ -906,52 +889,6 @@
         background-repeat: no-repeat !important;
       }
 
-      /* PATCH 1: Sticky + Add Outlet & Controls */
-      #shWayOutletView .shwo-panel-fixed-head {
-        position: sticky !important;
-        top: 0 !important;
-        z-index: 22 !important;
-        padding: 4px 2px 6px !important;
-        margin-bottom: 6px !important;
-        background: linear-gradient(180deg, rgba(6, 22, 46, 0.96) 0%, rgba(4, 15, 34, 0.92) 86%, rgba(4, 15, 34, 0) 100%) !important;
-        backdrop-filter: blur(10px) !important;
-        -webkit-backdrop-filter: blur(10px) !important;
-      }
-
-      /* PATCH 4: A & O 3D Back Button unified styling */
-      #shWayOutletView .shwo-ways-header.is-area-a .shwo-back-btn,
-      #shWayOutletView .shwo-ways-header.is-area-o .shwo-back-btn {
-        width: 56px !important;
-        height: 70px !important;
-        flex: 0 0 56px !important;
-        margin: 0 !important;
-        padding: 4px !important;
-        border: 1.5px solid rgba(56, 189, 248, 0.85) !important;
-        border-bottom: 3.5px solid rgba(14, 165, 233, 0.98) !important;
-        border-radius: 15px !important;
-        background: rgba(4, 14, 32, 0.90) !important;
-        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.65), 0 0 12px rgba(56, 189, 248, 0.28) !important;
-        color: #f8fafc !important;
-        cursor: pointer;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-      }
-      #shWayOutletView .shwo-ways-header.is-area-a .shwo-hex-arrow,
-      #shWayOutletView .shwo-ways-header.is-area-o .shwo-hex-arrow {
-        display: grid !important;
-        place-items: center !important;
-        width: 100%;
-        height: 100%;
-        border-radius: 11px;
-        border: 1.2px solid rgba(250, 204, 21, 0.72);
-        background: linear-gradient(180deg, rgba(24, 60, 102, 0.95), rgba(8, 22, 42, 0.98));
-        color: #f8fafc;
-        font-size: 20px;
-        font-weight: 900;
-        line-height: 1;
-      }
-
       #shWayOutletView .shwo-inline-icon {
         display: inline-grid;
         place-items: center;
@@ -962,6 +899,7 @@
       }
       #shWayOutletView .shwo-nowrap { white-space: nowrap !important; }
 
+      /* 3D Gold Embossed Subtitle for O Area */
       #shWayOutletView .shwo-gold-3d-sub {
         display: inline-block;
         margin-top: 3px;
@@ -977,6 +915,7 @@
           drop-shadow(0 2px 6px rgba(250, 204, 21, 0.45));
       }
 
+      /* Ways 3D Neon Header & Shell */
       #shWayOutletView .shwo-ways-shell {
         position: relative;
         display: flex;
@@ -993,6 +932,7 @@
         z-index: 25;
         padding: 0 0 4px !important;
       }
+      /* Combined Container: Scrollable Way Cards & Panel */
       #shWayOutletView .shwo-ways-combined-wrap {
         flex: 1 1 auto;
         min-height: 0;
@@ -1071,6 +1011,32 @@
         z-index: 5;
         min-width: 0;
       }
+
+      #shWayOutletView .shwo-ways-header.is-area-a .shwo-back-btn,
+      #shWayOutletView .shwo-ways-header.is-area-o .shwo-back-btn {
+        width: 62px !important;
+        height: 76px !important;
+        flex: 0 0 62px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        border-radius: 16px !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        color: transparent !important;
+        text-shadow: none !important;
+        animation: none !important;
+        cursor: pointer;
+      }
+      #shWayOutletView .shwo-ways-header.is-area-a .shwo-hex-arrow,
+      #shWayOutletView .shwo-ways-header.is-area-o .shwo-hex-arrow {
+        display: none;
+      }
+      #shWayOutletView .shwo-ways-header.is-area-a .shwo-back-btn:active,
+      #shWayOutletView .shwo-ways-header.is-area-o .shwo-back-btn:active {
+        transform: scale(0.94) !important;
+        background: rgba(56, 189, 248, 0.14) !important;
+      }
       #shWayOutletView .shwo-ways-header.is-area-a .shwo-ways-brand-stack,
       #shWayOutletView .shwo-ways-header.is-area-a .shwo-header-trailing,
       #shWayOutletView .shwo-ways-header.is-area-o .shwo-ways-brand-stack,
@@ -1079,6 +1045,7 @@
         pointer-events: none;
       }
 
+      /* Header Badge Styling */
       #shWayOutletView .shwo-hdr-badge-wrap {
         display: inline-flex;
         align-items: center;
@@ -1102,6 +1069,7 @@
         display: block;
       }
 
+      /* O Way Header Badge: full-bleed border fit + animated gold light beam */
       #shWayOutletView .shwo-hdr-way-badge-wrap.is-way-o {
         position: relative;
         display: flex;
@@ -1157,6 +1125,7 @@
         display: block;
       }
 
+      /* A Way Header Badge: full-bleed border fit + animated purple light beam */
       #shWayOutletView .shwo-hdr-way-badge-wrap.is-way-a {
         position: relative;
         display: flex;
@@ -1212,6 +1181,7 @@
         display: block;
       }
 
+      /* Locations Header: External Double-Framed Back + Full-Width Edge-to-Edge Header Banner */
       #shWayOutletView .shwo-loc-header-outer {
         display: flex !important;
         align-items: stretch !important;
@@ -1903,6 +1873,7 @@
       #shWayOutletView #shwoDynamicForm .shwo-form-actions { margin-top: 6px !important; gap: 8px !important; }
       #shWayOutletView #shwoDynamicForm .shwo-form-actions .shwo-btn { min-height: 36px !important; padding: 6px 12px !important; font-size: 13px !important; }
 
+      /* A & O နှစ်ဘက်လုံးအတွက် Locations Header Background (css bg.jpg) + Pill အမည်း ဖြုတ်ခြင်း */
       #shWayOutletView .shwo-header.shwo-locations-header {
         position: relative !important;
         background-color: #061630 !important;
@@ -2240,17 +2211,8 @@
     ], values => {
       const name = (values.name || "").trim();
       if (!name) return;
-      const freshData = ensureStructure(loadData());
-      const freshWay = freshData.areas[NS.state.currentArea]?.ways.find(item => item.id === NS.state.currentWayId);
-      const freshLoc = freshWay && ensureWayLocations(freshWay).find(item => item.id === locId);
-      if (!freshLoc) return;
-      freshLoc.name = name;
-      if (saveData(freshData)) {
-        const prevScroll = captureOutletScrollTop();
-        closeEditorScreen();
-        renderLocations(NS.state.currentWayId, false);
-        restoreOutletScrollTop(prevScroll);
-      }
+      loc.name = name;
+      if (saveData(data)) { closeEditorScreen(); renderLocations(NS.state.currentWayId, false); }
     }, formEl => {
       NS.bindSingleGpsButton(formEl, {
         btnSelector: "#shwoLocGpsBtn",
@@ -2578,7 +2540,6 @@
   }
 
   function addOutlet() {
-    const prevScroll = captureOutletScrollTop();
     const currentData = ensureStructure(loadData());
     const fields = [
       { name: "name", label: "Outlet Name", placeholder: "ဆိုင်အမည်", required: true },
@@ -2618,11 +2579,7 @@
         visited: Boolean(visitDateTrim || hasPositiveQty(pgTrim) || hasPositiveQty(rubyTrim)),
         pg: pgTrim, ruby: rubyTrim, notes: (values.notes || "").trim(), createdAt: new Date().toISOString()
       });
-      if (saveData(data)) {
-        closeEditorScreen();
-        renderOutlets(NS.state.currentLocationId, false);
-        restoreOutletScrollTop(prevScroll);
-      }
+      if (saveData(data)) { closeEditorScreen(); renderOutlets(NS.state.currentLocationId, false); }
     }, formEl => {
       bindChannelAutoForm(formEl, currentData, "CC", "", getChannelLabelForCode("CC", currentData));
       NS.bindGpsAddressButton(formEl);
@@ -2631,7 +2588,6 @@
   }
 
   function editOutlet(id) {
-    const prevScroll = captureOutletScrollTop();
     const data = ensureStructure(loadData());
     const loc = getCurrentLocationObj(data);
     const outlet = loc && loc.outlets.find(item => item.id === id);
@@ -2695,7 +2651,6 @@
       if (saveData(freshData)) {
         closeEditorScreen();
         renderOutlets(NS.state.currentLocationId, false);
-        restoreOutletScrollTop(prevScroll);
         if (gpsCleared) showNeonCard(`${freshOutlet.name} — GPS ဖျက်ပြီး သိမ်းဆည်းပြီးပါပြီ`, "", "cyan");
       }
     }, formEl => {
@@ -2769,7 +2724,6 @@
   }
 
   async function deleteOutlet(id) {
-    const prevScroll = captureOutletScrollTop();
     const data = ensureStructure(loadData());
     const loc = getCurrentLocationObj(data);
     if (!loc) return;
@@ -2778,34 +2732,22 @@
     const ok = await shwoConfirm(`"${outlet.name}" ကို ဖျက်မှာ သေချာပါသလား။`, "Outlet ဖျက်ရန်", "Delete");
     if (!ok) return;
     loc.outlets = loc.outlets.filter(item => item.id !== id);
-    if (saveData(data)) {
-      renderOutlets(NS.state.currentLocationId, false);
-      restoreOutletScrollTop(prevScroll);
-    }
+    if (saveData(data)) renderOutlets(NS.state.currentLocationId, false);
   }
 
   function toggleOutletVisited(outletId) {
-    const prevScroll = captureOutletScrollTop();
     const data = ensureStructure(loadData());
     const outlet = getCurrentLocationObj(data)?.outlets.find(item => item.id === outletId);
     if (!outlet) return;
     if (!isOutletVisited(outlet)) {
       outlet.visited = true;
       if (!String(outlet.visitDate || "").trim()) outlet.visitDate = getTodayDateString();
-      if (saveData(data)) {
-        renderOutlets(NS.state.currentLocationId, false);
-        restoreOutletScrollTop(prevScroll);
-        showNeonCard(`${outlet.name} — ဝင်ပြီး မှတ်သားပြီးပါပြီ`, `Date: ${outlet.visitDate}`, "cyan");
-      }
+      if (saveData(data)) { renderOutlets(NS.state.currentLocationId, false); showNeonCard(`${outlet.name} — ဝင်ပြီး မှတ်သားပြီးပါပြီ`, `Date: ${outlet.visitDate}`, "cyan"); }
     } else {
       outlet.visited = false;
       outlet.visitDate = "";
       if (hasPositiveQty(outlet.pg) || hasPositiveQty(outlet.ruby)) { outlet.pg = ""; outlet.ruby = ""; }
-      if (saveData(data)) {
-        renderOutlets(NS.state.currentLocationId, false);
-        restoreOutletScrollTop(prevScroll);
-        showNeonCard(`${outlet.name} — ကျန်သေး အခြေအနေ ပြန်ပြောင်းပြီး`, "", "cyan");
-      }
+      if (saveData(data)) { renderOutlets(NS.state.currentLocationId, false); showNeonCard(`${outlet.name} — ကျန်သေး အခြေအနေ ပြန်ပြောင်းပြီး`, "", "cyan"); }
     }
   }
 
@@ -2929,13 +2871,7 @@
     if (!target) return;
 
     if (root && root.contains(target)) {
-      if (target.dataset.visitFilter) {
-        const prevScroll = captureOutletScrollTop();
-        NS.state.visitFilter = target.dataset.visitFilter;
-        const loc = getCurrentLocationObj(ensureStructure(loadData()));
-        if (loc) { renderOutlets(loc.id, false); restoreOutletScrollTop(prevScroll); }
-        return;
-      }
+      if (target.dataset.visitFilter) { NS.state.visitFilter = target.dataset.visitFilter; const loc = getCurrentLocationObj(ensureStructure(loadData())); if (loc) renderOutlets(loc.id, false); return; }
       if (target.dataset.saveOutletSnap) { saveCurrentLocationOutletSnapshot(target.dataset.saveOutletSnap); return; }
       if (target.dataset.openOutletSnaps) { openOutletSnapshotsModal(target.dataset.openOutletSnaps); return; }
       if (target.dataset.openAreaOrder) { openAreaOrderAndWayModal(target.dataset.openAreaOrder); return; }
@@ -3048,12 +2984,7 @@
     NS.closeFullScreenMap();
     NS.closeStockScopeMenu();
     ["shwoPositionModal", "shwoAreaOrderModal", "shwoOutletSnapshotsModal"].forEach(id => document.getElementById(id)?.remove());
-    if (NS.state.editorOpen) {
-      closeEditorScreen();
-      if (NS.state.currentLocationId) renderOutlets(NS.state.currentLocationId, false);
-      else if (NS.state.currentWayId) renderLocations(NS.state.currentWayId, false);
-      return;
-    }
+    if (NS.state.editorOpen) { closeEditorScreen(); return; }
     if (event.state?.shwoModule) {
       NS.state.moduleOpen = true;
       const stack = Array.isArray(NS.state.viewStack) ? NS.state.viewStack : [];
