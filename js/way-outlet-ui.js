@@ -48,6 +48,65 @@
   const WAY_LIST_A_SRC = "./A%20way%20list.jpg";
   const OUTLET_SNAPSHOTS_KEY = STORAGE_KEY + "_outlet_snapshots_v1";
 
+  const scrollPosMap = Object.create(null);
+  let lastSavedOutletId = null;
+
+  function getScrollKeyForCurrentView() {
+    const stack = Array.isArray(NS.state.viewStack) ? NS.state.viewStack : [];
+    const top = stack[stack.length - 1];
+    if (!top) return "home";
+    if (top.type === "ways") return `ways:${top.area || NS.state.currentArea || ""}`;
+    if (top.type === "locations") return `locations:${top.area || NS.state.currentArea || ""}:${top.wayId || NS.state.currentWayId || ""}`;
+    if (top.type === "outlets") return `outlets:${top.area || NS.state.currentArea || ""}:${top.wayId || NS.state.currentWayId || ""}:${top.locationId || NS.state.currentLocationId || ""}`;
+    return top.type || "home";
+  }
+
+  function captureCurrentScrollPosition() {
+    const root = getRoot();
+    if (!root) return;
+    const key = getScrollKeyForCurrentView();
+    const outletList = root.querySelector("#shwoOutletList");
+    const locList = root.querySelector("#shwoLocationList");
+    const waysWrap = root.querySelector(".shwo-ways-combined-wrap");
+    const scrollArea = root.querySelector(".shwo-scroll-area");
+    scrollPosMap[key] = {
+      listTop: outletList ? outletList.scrollTop : (locList ? locList.scrollTop : 0),
+      wrapTop: waysWrap ? waysWrap.scrollTop : 0,
+      areaTop: scrollArea ? scrollArea.scrollTop : 0
+    };
+  }
+
+  function restoreScrollPositionForView(key) {
+    const root = getRoot();
+    if (!root) return;
+    const saved = scrollPosMap[key];
+    if (!saved) return;
+    requestAnimationFrame(() => {
+      const outletList = root.querySelector("#shwoOutletList");
+      const locList = root.querySelector("#shwoLocationList");
+      const waysWrap = root.querySelector(".shwo-ways-combined-wrap");
+      const scrollArea = root.querySelector(".shwo-scroll-area");
+      if (outletList && typeof saved.listTop === "number") outletList.scrollTop = saved.listTop;
+      if (locList && typeof saved.listTop === "number") locList.scrollTop = saved.listTop;
+      if (waysWrap && typeof saved.wrapTop === "number") waysWrap.scrollTop = saved.wrapTop;
+      if (scrollArea && typeof saved.areaTop === "number") scrollArea.scrollTop = saved.areaTop;
+    });
+  }
+
+  function restoreLastSavedOutletPosition(root) {
+    if (!lastSavedOutletId || !root) return;
+    const targetId = lastSavedOutletId;
+    lastSavedOutletId = null;
+    requestAnimationFrame(() => {
+      const list = root.querySelector("#shwoOutletList");
+      if (!list) return;
+      const card = Array.from(list.querySelectorAll("article.shwo-outlet")).find(el => el.dataset.outletId === targetId);
+      if (card) {
+        card.scrollIntoView({ block: "center", behavior: "auto" });
+      }
+    });
+  }
+
   const ASSETS_3D = {
     shopO: "./img1o.png",
     shopA: "./img2a.png",
@@ -658,6 +717,7 @@
     const [moved] = loc.outlets.splice(fromIdx, 1);
     loc.outlets.splice(toIdx, 0, moved);
     if (saveData(data)) {
+      lastSavedOutletId = moved.id;
       renderOutlets(NS.state.currentLocationId, false);
       showNeonCard(`"${moved.name}" ကို #${clampedPos} နေရာသို့ ရွှေ့ပြီးပါပြီ`, "အစီအစဉ် သိမ်းဆည်းပြီး", "cyan");
       return true;
@@ -887,6 +947,36 @@
         background-position: center top !important;
         background-size: cover !important;
         background-repeat: no-repeat !important;
+      }
+
+      /* Outlet List Scroll Lock (O Way & A Way) */
+      #shWayOutletView .shwo-outlets-shell {
+        display: flex !important;
+        flex-direction: column !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+      }
+      #shWayOutletView .shwo-outlets-body {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        display: flex !important;
+        flex-direction: column !important;
+      }
+      #shWayOutletView .shwo-outlets-panel {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        display: flex !important;
+        flex-direction: column !important;
+      }
+      #shWayOutletView #shwoOutletList.shwo-scroll-list {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 18px;
       }
 
       #shWayOutletView .shwo-inline-icon {
@@ -1954,6 +2044,7 @@
   }
 
   function renderStockView(pushHistory) {
+    captureCurrentScrollPosition();
     closeEditorScreen();
     if (pushHistory && NS.state.moduleOpen) pushModuleState({ type: "stock" });
     NS.state.currentArea = null;
@@ -1976,9 +2067,11 @@
         <div class="shwo-scroll-area">${NS.renderLiveStockTrackerHtml(data)}</div>
       </div>`;
     fitSingleLineTitles(root);
+    restoreScrollPositionForView("stock");
   }
 
   function renderHome(pushHistory) {
+    captureCurrentScrollPosition();
     closeEditorScreen();
     if (pushHistory && NS.state.moduleOpen) pushModuleState({ type: "home" });
     NS.state.currentArea = null;
@@ -2025,9 +2118,11 @@
         </div>
       </div>`;
     fitSingleLineTitles(root);
+    restoreScrollPositionForView("home");
   }
 
   function renderWays(areaCode, pushHistory) {
+    captureCurrentScrollPosition();
     closeEditorScreen();
     if (!FIXED_WAYS[areaCode]) return renderHome(false);
     if (pushHistory && NS.state.moduleOpen) pushModuleState({ type: "ways", area: areaCode });
@@ -2095,9 +2190,11 @@
         </div>
       </div>`;
     fitSingleLineTitles(root);
+    restoreScrollPositionForView(`ways:${areaCode}`);
   }
 
   function renderLocations(wayId, pushHistory) {
+    captureCurrentScrollPosition();
     closeEditorScreen();
     const data = ensureStructure(loadData());
     const area = data.areas[NS.state.currentArea];
@@ -2150,6 +2247,7 @@
         </div>
       </div>`;
     fitSingleLineTitles(root);
+    restoreScrollPositionForView(`locations:${areaUpper}:${wayId}`);
   }
 
   function locationMarkup(locations) {
@@ -2239,6 +2337,7 @@
   }
 
   function renderOutlets(locationId, pushHistory) {
+    captureCurrentScrollPosition();
     closeEditorScreen();
     const data = ensureStructure(loadData());
     const area = data.areas[NS.state.currentArea];
@@ -2255,7 +2354,7 @@
     const root = getRoot();
     if (!root) return;
     root.innerHTML = `
-      <div class="shwo-shell">
+      <div class="shwo-shell shwo-outlets-shell">
         <header class="shwo-header">
           <div class="shwo-header-leading"><button class="shwo-back-btn" type="button" data-action="back">←</button></div>
           <div class="shwo-brand">
@@ -2264,8 +2363,8 @@
           </div>
           <div class="shwo-mark">♛</div>
         </header>
-        <div class="shwo-scroll-area">
-          <section class="shwo-panel">
+        <div class="shwo-scroll-area shwo-outlets-body">
+          <section class="shwo-panel shwo-outlets-panel">
             <div class="shwo-panel-fixed-head">
               <div class="shwo-section-head">
                 <div>
@@ -2301,6 +2400,8 @@
         </div>
       </div>`;
     fitSingleLineTitles(root);
+    restoreScrollPositionForView(`outlets:${NS.state.currentArea || ""}:${way.id}:${locationId}`);
+    restoreLastSavedOutletPosition(root);
   }
 
   function sanitizePhone(phone) {
@@ -2571,15 +2672,20 @@
       const rubyTrim = (values.ruby || "").trim();
       const visitDateTrim = values.visitDate || "";
 
+      const newOutletId = makeId("outlet");
       loc.outlets.push({
-        id: makeId("outlet"), name, channel: channelCode, channelDesc, address: addressStr,
+        id: newOutletId, name, channel: channelCode, channelDesc, address: addressStr,
         lat: latVal != null && !Number.isNaN(latVal) ? latVal : null,
         lng: lngVal != null && !Number.isNaN(lngVal) ? lngVal : null,
         contact: (values.contact || "").trim(), visitDate: visitDateTrim,
         visited: Boolean(visitDateTrim || hasPositiveQty(pgTrim) || hasPositiveQty(rubyTrim)),
         pg: pgTrim, ruby: rubyTrim, notes: (values.notes || "").trim(), createdAt: new Date().toISOString()
       });
-      if (saveData(data)) { closeEditorScreen(); renderOutlets(NS.state.currentLocationId, false); }
+      if (saveData(data)) {
+        lastSavedOutletId = newOutletId;
+        closeEditorScreen();
+        renderOutlets(NS.state.currentLocationId, false);
+      }
     }, formEl => {
       bindChannelAutoForm(formEl, currentData, "CC", "", getChannelLabelForCode("CC", currentData));
       NS.bindGpsAddressButton(formEl);
@@ -2649,6 +2755,7 @@
       else if (visitDateTrim || hasPositiveQty(pgTrim) || hasPositiveQty(rubyTrim)) freshOutlet.visited = true;
       freshOutlet.notes = (values.notes || "").trim();
       if (saveData(freshData)) {
+        lastSavedOutletId = freshOutlet.id;
         closeEditorScreen();
         renderOutlets(NS.state.currentLocationId, false);
         if (gpsCleared) showNeonCard(`${freshOutlet.name} — GPS ဖျက်ပြီး သိမ်းဆည်းပြီးပါပြီ`, "", "cyan");
@@ -2712,8 +2819,6 @@
     fitSingleLineTitles(screen);
     screen.scrollTop = 0;
 
-    try { history.pushState({ shwoEditor: true, shwoModule: true, depth: Math.max(0, NS.state.viewStack.length - 1) }, "", location.href); } catch (e) {}
-
     const formEl = $("#shwoDynamicForm", screen);
     if (typeof onReady === "function") onReady(formEl, screen);
     formEl.addEventListener("submit", event => {
@@ -2742,12 +2847,12 @@
     if (!isOutletVisited(outlet)) {
       outlet.visited = true;
       if (!String(outlet.visitDate || "").trim()) outlet.visitDate = getTodayDateString();
-      if (saveData(data)) { renderOutlets(NS.state.currentLocationId, false); showNeonCard(`${outlet.name} — ဝင်ပြီး မှတ်သားပြီးပါပြီ`, `Date: ${outlet.visitDate}`, "cyan"); }
+      if (saveData(data)) { lastSavedOutletId = outlet.id; renderOutlets(NS.state.currentLocationId, false); showNeonCard(`${outlet.name} — ဝင်ပြီး မှတ်သားပြီးပါပြီ`, `Date: ${outlet.visitDate}`, "cyan"); }
     } else {
       outlet.visited = false;
       outlet.visitDate = "";
       if (hasPositiveQty(outlet.pg) || hasPositiveQty(outlet.ruby)) { outlet.pg = ""; outlet.ruby = ""; }
-      if (saveData(data)) { renderOutlets(NS.state.currentLocationId, false); showNeonCard(`${outlet.name} — ကျန်သေး အခြေအနေ ပြန်ပြောင်းပြီး`, "", "cyan"); }
+      if (saveData(data)) { lastSavedOutletId = outlet.id; renderOutlets(NS.state.currentLocationId, false); showNeonCard(`${outlet.name} — ကျန်သေး အခြေအနေ ပြန်ပြောင်းပြီး`, "", "cyan"); }
     }
   }
 
@@ -2833,7 +2938,6 @@
     ["shwoPositionModal", "shwoAreaOrderModal", "shwoOutletSnapshotsModal"].forEach(id => document.getElementById(id)?.remove());
     if (NS.state.editorOpen) {
       closeEditorScreen();
-      if (history.state?.shwoEditor) { try { history.back(); } catch (e) {} }
       return;
     }
     const stack = Array.isArray(NS.state.viewStack) ? NS.state.viewStack : [];
