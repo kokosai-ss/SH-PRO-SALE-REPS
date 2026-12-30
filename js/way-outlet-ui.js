@@ -949,7 +949,7 @@
         background-repeat: no-repeat !important;
       }
 
-      /* Outlet List Scroll Lock (O Way & A Way) */
+      /* Restore original single-flow scroll: ONLY top header stays fixed/sticky */
       #shWayOutletView .shwo-outlets-shell {
         display: flex !important;
         flex-direction: column !important;
@@ -957,26 +957,33 @@
         min-height: 0 !important;
         overflow: hidden !important;
       }
+      #shWayOutletView .shwo-outlets-shell > .shwo-header {
+        flex: 0 0 auto !important;
+        z-index: 25 !important;
+      }
       #shWayOutletView .shwo-outlets-body {
-        flex: 1 1 auto !important;
-        min-height: 0 !important;
-        overflow: hidden !important;
-        display: flex !important;
-        flex-direction: column !important;
-      }
-      #shWayOutletView .shwo-outlets-panel {
-        flex: 1 1 auto !important;
-        min-height: 0 !important;
-        overflow: hidden !important;
-        display: flex !important;
-        flex-direction: column !important;
-      }
-      #shWayOutletView #shwoOutletList.shwo-scroll-list {
         flex: 1 1 auto !important;
         min-height: 0 !important;
         overflow-y: auto !important;
         -webkit-overflow-scrolling: touch;
-        padding-bottom: 18px;
+        display: block !important;
+        padding-bottom: 24px !important;
+      }
+      #shWayOutletView .shwo-outlets-panel {
+        display: block !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+      }
+      #shWayOutletView #shwoOutletList.shwo-scroll-list {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 9px !important;
+        height: auto !important;
+        max-height: none !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        padding-bottom: 12px;
       }
 
       #shWayOutletView .shwo-inline-icon {
